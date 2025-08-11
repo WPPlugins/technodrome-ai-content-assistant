@@ -1,0 +1,195 @@
+=== Technodrome AI Content Assistant ===
+Contributors: technodrome
+Tags: ai, content, generation, openai, writing
+Requires at least: 6.0
+Tested up to: 6.8
+Requires PHP: 8.0
+Stable tag: 1.0.0
+License: GPL v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Professional AI-powered content generation with multiple AI providers, custom writing rules, and 40+ language support.
+
+== Description ==
+
+Technodrome AI Content Assistant is a powerful content generation plugin that integrates multiple AI providers to help you create high-quality blog posts, pages, and content for your site. This plugin is not affiliated with OpenAI, Anthropic, Google, DeepSeek, or Cohere.
+
+= Key Features =
+
+* **Multiple AI Providers**: OpenAI GPT-4, Anthropic Claude, Google Gemini, DeepSeek, Cohere
+* **40+ Languages**: Generate content in English, Spanish, French, German, Italian, Portuguese, Russian, Chinese, Japanese, Korean, Arabic, Hindi, and 30+ more languages
+* **Content Types**: Blog posts, pages, product descriptions, reviews, tutorials, news articles
+* **Writing Tones**: Professional, friendly, casual, formal, enthusiastic, informative
+* **Word Count Options**: 300, 500, 800, 1200 words
+* **Demo Mode**: Template-based generation without API keys
+* **Full Integration**: Seamless integration with categories and post management
+* **Smart Language Selector**: Search by language name, country, or flag
+* **Content History**: Track and manage all generated content
+
+= AI Provider Support =
+
+* **OpenAI**: GPT-4.1, GPT-4.1 Mini, GPT-4o, GPT-4 Turbo
+* **Anthropic**: Claude 4 Opus, Claude 4 Sonnet, Claude 3.5 Sonnet
+* **Google**: Gemini 2.5 Pro, Gemini 2.0 Flash, Gemini 1.5 Pro
+* **DeepSeek**: DeepSeek R1, DeepSeek V3, DeepSeek Coder
+* **Cohere**: Command R+, Command R, Command Light
+
+= Use Cases =
+
+* **Blog Management**: Generate consistent blog posts and maintain brand voice
+* **E-commerce**: Create product descriptions and marketing copy
+* **Multilingual Sites**: Generate content in 40+ languages for international markets
+* **Content Marketing**: Social media content, newsletters, landing pages
+* **SEO**: Optimized articles and meta descriptions
+
+= Free vs Pro =
+
+**Free Version includes:**
+* Unlimited demo mode generation
+* All content types and tones
+* Basic AI provider support
+* 40+ language support
+* Full integration
+* Content management
+* Generation history
+
+**Pro Version (Coming Soon):**
+* Unlimited content rules
+* Advanced AI templates
+* Bulk content generation
+* Custom brand voice training
+* Priority AI processing
+* Advanced analytics
+* Team collaboration
+* Premium support
+
+== Installation ==
+
+= Automatic Installation =
+
+1. Go to Plugins > Add New in your admin area
+2. Search for "Technodrome AI Content Assistant"
+3. Click Install and then Activate
+4. Go to Technodrome AI Content Assistant in the admin menu to start generating content
+
+= Manual Installation =
+
+1. Download the plugin ZIP file
+2. Go to Plugins > Add New > Upload Plugin
+3. Choose the ZIP file and click Install Now
+4. Activate the plugin
+5. Access via Technodrome AI Content Assistant in admin menu
+
+= Requirements =
+
+* WordPress 6.0 or higher
+* PHP 8.0 or higher
+* MySQL 5.7 or higher
+* Editor role or higher for content generation
+
+== Frequently Asked Questions ==
+
+= Do I need API keys to use this plugin? =
+
+No! The plugin includes a demo mode that works without any API keys. For advanced features and unlimited generation, you can add API keys from supported providers.
+
+= Which AI providers are supported? =
+
+We support OpenAI (ChatGPT), Anthropic (Claude), Google (Gemini), DeepSeek, and Cohere. Each provider offers different models and pricing options.
+
+= How many languages are supported? =
+
+The plugin supports 40+ languages including English, Spanish, French, German, Italian, Portuguese, Russian, Chinese, Japanese, Korean, Arabic, Hindi, and many more.
+
+= Is the generated content SEO-optimized? =
+
+Yes, the plugin generates SEO-friendly content with proper structure, headings, and meta descriptions. You can also specify SEO requirements in your content prompts.
+
+= Can I edit the generated content? =
+
+Absolutely! All generated content can be edited in the standard editor. The plugin creates regular posts/pages that you have full control over.
+
+= Is my data secure? =
+
+Yes. Your site communicates directly with AI providers. We don't store or access your API communications. All API keys are stored securely in your database.
+
+= What about API costs? =
+
+API usage costs depend on your chosen provider. Most providers offer free tier credits, and costs are typically very low for content generation.
+
+= Can I use custom writing styles? =
+
+The Pro version (coming soon) will include custom content rules and brand voice training. The free version offers multiple built-in writing tones.
+
+== Screenshots ==
+
+1. Main dashboard with content generation options
+2. AI provider selection and settings
+3. Language selector with 40+ options  
+4. Generated content preview and editing
+5. Content history and management
+6. Settings and configuration panel
+
+== Changelog ==
+
+= 1.0.0 =
+* Initial release
+* Multiple AI provider support (OpenAI, Anthropic, Google, DeepSeek, Cohere)
+* 40+ language support with smart language selector
+* Demo mode for testing without API keys
+* Content types: posts, pages, products, reviews, tutorials, news
+* Writing tones: professional, friendly, casual, formal, enthusiastic, informative
+* Word count options: 300, 500, 800, 1200 words
+* Full category integration
+* Content history and management
+* Secure API key storage
+* Mobile-responsive admin interface
+
+== Upgrade Notice ==
+
+= 1.0.0 =
+Initial release of AI Content Assistant. Start generating high-quality content with multiple AI providers and 40+ language support.
+
+== Third-Party Services ==
+
+This plugin integrates with the following third-party services:
+
+= OpenAI =
+* Service: https://platform.openai.com
+* Privacy Policy: https://openai.com/privacy/
+* Terms of Service: https://openai.com/terms/
+
+= Anthropic =
+* Service: https://console.anthropic.com
+* Privacy Policy: https://www.anthropic.com/privacy
+* Terms of Service: https://www.anthropic.com/terms
+
+= Google AI =
+* Service: https://ai.google.dev
+* Privacy Policy: https://policies.google.com/privacy
+* Terms of Service: https://policies.google.com/terms
+
+= DeepSeek =
+* Service: https://platform.deepseek.com
+* Privacy Policy: https://www.deepseek.com/privacy
+* Terms of Service: https://www.deepseek.com/terms
+
+= Cohere =
+* Service: https://dashboard.cohere.ai  
+* Privacy Policy: https://cohere.ai/privacy
+* Terms of Service: https://cohere.ai/terms
+
+Note: API keys and content generation requests are sent directly to these services. Please review their privacy policies and terms of service before use.
+
+== Support ==
+
+For support, documentation, and feature requests:
+
+* Website: https://technodrome.nasrpskom.com
+* Support Forum: Use the support tab on this plugin page
+* Documentation: Included in plugin admin area
+
+== Credits ==
+
+Developed by Technodrome Team
+Special thanks to the AI community and all contributors.
