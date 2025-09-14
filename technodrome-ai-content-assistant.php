@@ -1,22 +1,21 @@
 <?php
 /**
  * Plugin Name: Technodrome AI Content Assistant
- * Plugin URI: https://technodrome.nasrpskom.com/wordpress-plugins-1/ai-content-assistant-wordpress-plugin
- * Description: Professional AI-powered content generation for WordPress with multiple AI providers, custom content rules, and 40+ language support. This plugin is not affiliated with OpenAI, Anthropic, Google, DeepSeek, or Cohere.
- * Version: 1.0.0
- * Author: Technodrome
- * Author URI: https://technodrome.nasrpskom.com
- * License: GPL v2 or later
- * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ * Plugin URI: https://technodrome.org/ai-content-assistant
+ * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
+ * Version: 2.0.0
+ * Author: Technodrome Team
+ * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
  * Domain Path: /languages
  * Requires at least: 6.0
  * Tested up to: 6.8
  * Requires PHP: 8.0
- * 
- * @package TAICS_Content_Assistant
- * @version 1.0.0
- * @author Technodrome
+ * License: GPL v2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ *
+ * @package TechnodromeAIContentAssistant
+ * @since 2.0.0
  */
 
 // Prevent direct access
@@ -24,25 +23,31 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-// Define plugin constants
+// Plugin constants
+define('TAICS_VERSION', '2.0.0');
 define('TAICS_PLUGIN_FILE', __FILE__);
-define('TAICS_PLUGIN_PATH', plugin_dir_path(__FILE__));
+define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
-define('TAICS_PLUGIN_VERSION', '1.0.0');
 define('TAICS_PLUGIN_BASENAME', plugin_basename(__FILE__));
+define('TAICS_MIN_WP_VERSION', '6.0');
+define('TAICS_MIN_PHP_VERSION', '8.0');
 
 /**
- * Main AI Content Assistant Class
+ * Main plugin class
  */
-class TAICS_Content_Assistant {
-    
+class TechnodromeAIContentAssistant {
+
     /**
-     * Single instance of the class
+     * Plugin instance
+     *
+     * @var TechnodromeAIContentAssistant
      */
     private static $instance = null;
-    
+
     /**
-     * Get single instance
+     * Get plugin instance
+     *
+     * @return TechnodromeAIContentAssistant
      */
     public static function get_instance() {
         if (null === self::$instance) {
@@ -50,296 +55,672 @@ class TAICS_Content_Assistant {
         }
         return self::$instance;
     }
-    
+
     /**
      * Constructor
      */
     private function __construct() {
+        $this->check_requirements();
         $this->init_hooks();
-        $this->includes();
     }
-    
+
+    /**
+     * Check plugin requirements
+     */
+    private function check_requirements(): bool {
+        $wp_ok = true;
+
+        // Check WordPress version
+        if (version_compare(get_bloginfo('version'), TAICS_MIN_WP_VERSION, '<')) {
+            add_action('admin_notices', array($this, 'wp_version_notice'));
+            $wp_ok = false;
+        }
+
+        // Check PHP version
+        if (version_compare(PHP_VERSION, TAICS_MIN_PHP_VERSION, '<')) {
+            add_action('admin_notices', array($this, 'php_version_notice'));
+            $wp_ok = false;
+        }
+
+        return $wp_ok;
+    }
+
     /**
      * Initialize hooks
      */
     private function init_hooks() {
-        add_action('init', array($this, 'init'));
+        // Core hooks
+        add_action('init', array($this, 'init_plugin'));
         add_action('admin_menu', array($this, 'admin_menu'));
         add_action('admin_enqueue_scripts', array($this, 'admin_scripts'));
-        add_action('wp_ajax_taics_generate_content', array($this, 'ajax_generate_content'));
-        add_action('wp_ajax_taics_save_settings', array($this, 'ajax_save_settings'));
-        add_action('wp_ajax_taics_delete_post', array($this, 'ajax_delete_post'));
         
-        // Plugin activation/deactivation
+        // Activation/Deactivation hooks
         register_activation_hook(__FILE__, array($this, 'activate'));
-        register_deactivation_hook(__FILE__, array($this, 'deactivate'));
+        register_deactivation_hook(__FILE__, 'taics_deactivate');
+        register_uninstall_hook(__FILE__, 'taics_uninstall');
     }
-    
-    /**
-     * Include required files
-     */
-    private function includes() {
-        require_once TAICS_PLUGIN_PATH . 'includes/class-content-generator.php';
-        require_once TAICS_PLUGIN_PATH . 'includes/class-ai-providers.php';
-        require_once TAICS_PLUGIN_PATH . 'includes/class-language-handler.php';
-        require_once TAICS_PLUGIN_PATH . 'includes/class-settings.php';
-    }
-    
+
     /**
      * Initialize plugin
      */
-    public function init() {
-        // Textdomain is automatically loaded by WordPress for .org plugins
-        // No need for manual load_plugin_textdomain() since WP 4.6
+    public function init_plugin() {
+        // Load required files
+        $this->load_dependencies();
+        
+        // Initialize components
+        $this->init_components();
     }
-    
+
+    /**
+     * Load plugin dependencies
+     */
+    private function load_dependencies() {
+        // Core classes
+        require_once TAICS_PLUGIN_DIR . 'includes/class-content-generator.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-ai-providers.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-profile-manager.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-template-manager.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-history-manager.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-language-handler.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-settings.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-ajax-handler.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-database.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-security.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-license-manager.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-photo-manager.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-websources.php';
+    }
+
+    /**
+     * Initialize plugin components
+     */
+    private function init_components() {
+        // Initialize AJAX handler only
+        if (class_exists('TAICS_Ajax_Handler')) {
+            TAICS_Ajax_Handler::init();
+        }
+    }
+
     /**
      * Add admin menu
      */
     public function admin_menu() {
         add_menu_page(
-            __('Technodrome AI Content Assistant', 'technodrome-ai-content-assistant'),
-            __('Technodrome AI Content Assistant', 'technodrome-ai-content-assistant'),
-            'edit_posts',
-            'technodrome-ai-content-assistant',
-            array($this, 'admin_page'),
-            'data:image/svg+xml;base64,' . base64_encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>'),
-            30
+            esc_html__('AI Content Assistant', 'technodrome-ai-content-assistant'),
+            esc_html__('AI Content', 'technodrome-ai-content-assistant'),
+            'manage_options',
+            'taics-dashboard',
+            array($this, 'dashboard_page'),
+            'dashicons-edit-large',
+            25
         );
     }
-    
+
     /**
-     * Admin page content
+     * Dashboard page callback
      */
-    public function admin_page() {
-        include TAICS_PLUGIN_PATH . 'admin/dashboard.php';
+    public function dashboard_page() {
+        // Check user capabilities
+        if (!current_user_can('manage_options')) {
+            wp_die(esc_html__('You do not have sufficient permissions to access this page.', 'technodrome-ai-content-assistant'));
+        }
+
+        // Load dashboard
+        require_once TAICS_PLUGIN_DIR . 'dashboard/dashboard.php';
     }
-    
+
     /**
-     * Load admin scripts and styles
+     * Enqueue admin scripts and styles
      */
-    public function admin_scripts($hook) {
-        if ('toplevel_page_technodrome-ai-content-assistant' !== $hook) {
+    public function admin_scripts($hook): void {
+        // Only load on our plugin page
+        if ('toplevel_page_taics-dashboard' !== $hook) {
             return;
         }
-        
+
+        // REMOVED: FontAwesome completely - using Unicode icons only
+
+        // Enqueue main dashboard CSS
+        wp_enqueue_style(
+            'taics-dashboard-css',
+            TAICS_PLUGIN_URL . 'dashboard/dashboard.css',
+            array(),
+            TAICS_VERSION,
+            'all'
+        );
+
+        // Enqueue module CSS files
+        $this->enqueue_module_styles();
+
+        // Enqueue jQuery
+        wp_enqueue_script('jquery');
+
+        // Language select script
+        wp_enqueue_script('taics-language-select', TAICS_PLUGIN_URL . 'features/generate-tab/language-select.js', array('jquery'), TAICS_VERSION, true);
+
+        // Main dashboard JS
         wp_enqueue_script(
-            'taics-admin-js',
-            TAICS_PLUGIN_URL . 'assets/js/admin.js',
-            array('jquery'),
-            TAICS_PLUGIN_VERSION,
+            'taics-dashboard-js',
+            TAICS_PLUGIN_URL . 'features/dashboard.js',
+            array('jquery', 'taics-language-select'),
+            TAICS_VERSION,
             true
         );
-        
-        wp_enqueue_style(
-            'taics-admin-css',
-            TAICS_PLUGIN_URL . 'assets/css/admin.css',
-            array(),
-            TAICS_PLUGIN_VERSION
+
+        // Enqueue notifications system
+        wp_enqueue_script(
+            'taics-notifications',
+            TAICS_PLUGIN_URL . 'features/notifications.js',
+            array('jquery'),
+            TAICS_VERSION,
+            true
         );
+
+        // Enqueue all feature scripts
+        $this->enqueue_feature_scripts();
+
+        // Localize scripts
+        $this->localize_dashboard_data();
+        $this->localize_ajax_scripts();
+    }
+
+    /**
+     * Enqueue module CSS files
+     */
+    private function enqueue_module_styles() {
+        $modules = array(
+            'header' => 'header/header.css',
+            'footer' => 'footer/footer.css',
+            'generate' => 'generate-tab/generate.css',
+            'content-rules' => 'content-rules-tab/content-rules.css',
+            'layout-templates' => 'layout-templates-tab/layout-templates.css',
+            'extras' => 'extras-tab/extras.css',
+            'history' => 'history-tab/history.css'
+        );
+
+        foreach ($modules as $handle => $file) {
+            wp_enqueue_style(
+                'taics-' . $handle . '-css',
+                TAICS_PLUGIN_URL . 'dashboard/modules/' . $file,
+                array('taics-dashboard-css'),
+                TAICS_VERSION,
+                'all'
+            );
+        }
+    }
+
+    /**
+     * Enqueue feature JavaScript files - CLEANED VERSION with photo-positions.js added and 'save-edit-button.js' renamed to 'save-button.js'
+     */
+    private function enqueue_feature_scripts() {
+        $features = array(
+            // Header features
+            'add-licence' => 'header/add-licence.js',
+            'toast-notifications' => 'header/toast-notifications.js',
+            
+            // Footer features
+            'generate-button' => 'footer/generate-button.js',
+            'api-status' => 'footer/api-status.js',
+            'dark-mode-toggle' => 'footer/dark-mode-toggle.js',
+            'publish-toggle' => 'footer/publish-toggle.js',
+            'save-button' => 'footer/save-button.js',
+            'profile-buttons' => 'footer/profile-buttons.js',
+
+            // Generate tab features
+            'add-content-title' => 'generate-tab/add-content-title.js',
+            'content-type' => 'generate-tab/content-type.js',
+            'content-length' => 'generate-tab/content-length.js',
+            'default-tone' => 'generate-tab/default-tone.js',
+            'category-article' => 'generate-tab/category-article.js',
+            'generation-mode' => 'generate-tab/generation-mode.js',
+            'ai-provider-select' => 'generate-tab/ai-provider-select.js',
+            
+            // Content rules features
+            'headings-editor' => 'content-rules-tab/headings-editor.js',
+            'guidelines-editor' => 'content-rules-tab/guidelines-editor.js',
+            'websources-input' => 'content-rules-tab/websources-input.js',
+            
+            // Layout templates features
+            'template-selector' => 'layout-templates-tab/template-selector.js',
+            'photo-positions' => 'layout-templates-tab/photo-positions.js', // NOVO
+            
+            // Extras features
+            'schedule-picker' => 'extras-tab/schedule-picker.js',
+            'bulk-generator' => 'extras-tab/bulk-generator.js',
+            
+            // History features - CLEANED: Only load_more needed
+            'history-load-more' => 'history-tab/history-load-more.js'
+            // REMOVED: delete-post.js, edit-post.js, history-exporter.js, history-filter.js
+        );
+
+        foreach ($features as $handle => $file) {
+            wp_enqueue_script(
+                'taics-' . $handle,
+                TAICS_PLUGIN_URL . 'features/' . $file,
+                array('jquery', 'taics-dashboard-js'),
+                TAICS_VERSION,
+                true
+            );
+        }
+    }
+
+    /**
+     * Localize AJAX scripts - CLEANED VERSION with photo-positions added and save-edit-button renamed to save-button
+     */
+    private function localize_ajax_scripts(): void {
+        $ajax_scripts = [
+            'taics-dashboard-js',
+            'taics-dark-mode-toggle',
+            'taics-generate-button',
+            'taics-api-status',
+            'taics-publish-toggle',
+            'taics-save-button',
+            'taics-profile-buttons',
+            'taics-add-content-title',
+            'taics-language-select',
+            'taics-content-type',
+            'taics-content-length',
+            'taics-default-tone',
+            'taics-category-article',
+            'taics-generation-mode',
+            'taics-ai-provider-select',
+            'taics-headings-editor',
+            'taics-guidelines-editor',
+            'taics-websources-input',
+            'taics-template-selector',
+            'taics-photo-positions', // NOVO
+            'taics-schedule-picker',
+            'taics-bulk-generator',
+            'taics-history-load-more'
+            // REMOVED: taics-delete-post, taics-edit-post, taics-history-exporter, taics-history-filter
+        ];
+
+        // Get language handler safely
+        $language_handler = null;
+        if (class_exists('TAICS_Language_Handler')) {
+            $language_handler = new TAICS_Language_Handler();
+        }
         
-        // Localize script
-        wp_localize_script('taics-admin-js', 'taics_ajax', array(
+        $all_languages = $language_handler ? $language_handler->get_languages_for_js() : array();
+        
+        $localized_data = array(
             'ajax_url' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('taics_nonce'),
-            'strings' => array(
-                'generating' => __('🤖 Generating...', 'technodrome-ai-content-assistant'),
-                'success' => __('✅ Content generated successfully!', 'technodrome-ai-content-assistant'),
-                'error' => __('❌ Generation failed. Please try again.', 'technodrome-ai-content-assistant'),
-                'api_key_required' => __('⚠️ API key required for selected provider!', 'technodrome-ai-content-assistant'),
-                'topic_required' => __('Please enter a topic!', 'technodrome-ai-content-assistant'),
-                'settings_saved' => __('🎉 Settings saved successfully!', 'technodrome-ai-content-assistant'),
-                'language_saved' => __('🌍 Language preference saved!', 'technodrome-ai-content-assistant'),
-                'language_cleared' => __('🗑️ Language preference cleared!', 'technodrome-ai-content-assistant')
-            )
-        ));
-    }
-    
-    /**
-     * AJAX handler for content generation
-     */
-    public function ajax_generate_content() {
-        check_ajax_referer('taics_nonce', 'nonce');
-        
-        if (!current_user_can('edit_posts')) {
-            wp_die(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-        }
-        
-        $topic = sanitize_text_field(wp_unslash($_POST['topic'] ?? ''));
-        $type = sanitize_text_field(wp_unslash($_POST['type'] ?? 'post'));
-        $word_count = intval(wp_unslash($_POST['word_count'] ?? 500));
-        $tone = sanitize_text_field(wp_unslash($_POST['tone'] ?? 'professional'));
-        $category = intval(wp_unslash($_POST['category'] ?? 1));
-        $provider = sanitize_text_field(wp_unslash($_POST['provider'] ?? 'demo'));
-        $api_key = sanitize_text_field(wp_unslash($_POST['api_key'] ?? ''));
-        $model = sanitize_text_field(wp_unslash($_POST['model'] ?? ''));
-        $language = sanitize_text_field(wp_unslash($_POST['language'] ?? 'en-US'));
-        $publish = filter_var(wp_unslash($_POST['publish'] ?? true), FILTER_VALIDATE_BOOLEAN);
-        
-        try {
-            $generator = new TAICS_Content_Generator();
-            $result = $generator->generate_content(array(
-                'topic' => $topic,
-                'type' => $type,
-                'word_count' => $word_count,
-                'tone' => $tone,
-                'category' => $category,
-                'provider' => $provider,
-                'api_key' => $api_key,
-                'model' => $model,
-                'language' => $language,
-                'publish' => $publish
-            ));
-            
-            wp_send_json_success($result);
-            
-        } catch (Exception $e) {
-            wp_send_json_error($e->getMessage());
-        }
-    }
-    
-    /**
-     * AJAX handler for saving settings
-     */
-    public function ajax_save_settings() {
-        check_ajax_referer('taics_nonce', 'nonce');
-        
-        if (!current_user_can('manage_options')) {
-            wp_die(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-        }
-        
-        // Initialize settings array
-        $clean_settings = array();
-        
-        // Get and sanitize POST data in one step
-        $post_data = filter_input_array(INPUT_POST, FILTER_UNSAFE_RAW);
-        
-        // Check if settings data exists and is array
-        if (isset($post_data['settings']) && is_array($post_data['settings'])) {
-            // Process each setting individually with proper sanitization
-            foreach ($post_data['settings'] as $key => $value) {
-                $sanitized_key = sanitize_key($key);
-                
-                // Apply specific sanitization based on setting type
-                if (in_array($sanitized_key, array('api_key_openai', 'api_key_anthropic', 'api_key_google', 'api_key_deepseek', 'api_key_cohere'), true)) {
-                    // API keys - allow alphanumeric, hyphens, underscores
-                    $clean_settings[$sanitized_key] = preg_replace('/[^a-zA-Z0-9\-_]/', '', sanitize_text_field($value));
-                } elseif (in_array($sanitized_key, array('default_word_count'), true)) {
-                    // Numeric values
-                    $clean_settings[$sanitized_key] = intval($value);
-                } elseif (in_array($sanitized_key, array('auto_publish'), true)) {
-                    // Boolean values
-                    $clean_settings[$sanitized_key] = filter_var($value, FILTER_VALIDATE_BOOLEAN);
-                } else {
-                    // Text values
-                    $clean_settings[$sanitized_key] = sanitize_text_field($value);
-                }
+            'selected_language' => get_user_meta(get_current_user_id(), 'taics_current_language', true) ?: 'en-US',
+            'user' => array(
+                'id' => get_current_user_id(),
+                'plan' => get_user_meta(get_current_user_id(), 'taics_user_plan', true) ?: 'free'
+            ),
+            'languages' => $all_languages
+        );
+
+        foreach ($ajax_scripts as $script) {
+            if (wp_script_is($script, 'enqueued')) {
+                wp_localize_script($script, 'taics_generate', $localized_data);
             }
         }
-        
-        update_option('taics_settings', $clean_settings);
-        
-        wp_send_json_success(esc_html__('Settings saved successfully', 'technodrome-ai-content-assistant'));
     }
-    
+
     /**
-     * AJAX handler for deleting posts
+     * Localize dashboard data for JavaScript
      */
-    public function ajax_delete_post() {
-        check_ajax_referer('taics_nonce', 'nonce');
-        
-        if (!current_user_can('delete_posts')) {
-            wp_die(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-        }
-        
-        $post_id = intval(wp_unslash($_POST['post_id'] ?? 0));
-        
-        if (!$post_id) {
-            wp_send_json_error(esc_html__('Invalid post ID', 'technodrome-ai-content-assistant'));
-            return;
-        }
-        
-        // Check if post exists and user owns it
-        $post = get_post($post_id);
-        if (!$post) {
-            wp_send_json_error(esc_html__('Post not found', 'technodrome-ai-content-assistant'));
-            return;
-        }
-        
+    private function localize_dashboard_data() {
         $current_user = wp_get_current_user();
-        if ($post->post_author != $current_user->ID && !current_user_can('delete_others_posts')) {
-            wp_send_json_error(esc_html__('You can only delete your own posts', 'technodrome-ai-content-assistant'));
-            return;
-        }
         
-        // Move to trash
-        $result = wp_trash_post($post_id);
+        $localized_data = array(
+            'ajax_url' => admin_url('admin-ajax.php'),
+            'nonce' => wp_create_nonce('taics_nonce'),
+            'plugin_url' => TAICS_PLUGIN_URL,
+            'user' => array(
+                'id' => $current_user->ID,
+                'name' => $current_user->display_name,
+                'email' => $current_user->user_email,
+                'plan' => get_user_meta($current_user->ID, 'taics_user_plan', true) ?: 'free',
+                'dark_mode' => get_user_meta($current_user->ID, 'taics_dark_mode', true) ?: 'false'
+            ),
+            'license' => array(
+                'key' => get_option('taics_license_key', ''),
+                'status' => get_option('taics_license_status', 'inactive'),
+                'expires' => get_option('taics_license_expires', '')
+            ),
+            'categories' => $this->get_wordpress_categories(),
+            'languages' => $this->get_supported_languages(),
+            'ai_models' => $this->get_ai_models(),
+            'strings' => array(
+                'generate_success' => esc_html__('Content generated successfully!', 'technodrome-ai-content-assistant'),
+                'generate_error' => esc_html__('Error generating content. Please try again.', 'technodrome-ai-content-assistant'),
+                'profile_saved' => esc_html__('Profile saved successfully!', 'technodrome-ai-content-assistant'),
+                'profile_loaded' => esc_html__('Profile loaded successfully!', 'technodrome-ai-content-assistant'),
+                'processing' => esc_html__('Processing...', 'technodrome-ai-content-assistant'),
+                'error_occurred' => esc_html__('An error occurred. Please try again.', 'technodrome-ai-content-assistant'),
+                'upgrade_required' => esc_html__('This feature requires a higher plan.', 'technodrome-ai-content-assistant') // NOVO
+            )
+        );
+
+        wp_localize_script('taics-dashboard-js', 'taicsData', $localized_data);
+
+        // FIXED: Clean inline script without FontAwesome dependencies
+        $additional_script = "
+        // Ensure global objects exist
+        window.taics_ajax = window.taicsData;
+        window.taics_history = window.taicsData;
+        window.taics_generate = window.taicsData;
+        window.taics_profiles = window.taicsData;
+        ";
         
-        if ($result) {
-            wp_send_json_success(esc_html__('Post moved to trash successfully', 'technodrome-ai-content-assistant'));
-        } else {
-            wp_send_json_error(esc_html__('Failed to move post to trash', 'technodrome-ai-content-assistant'));
-        }
+        wp_add_inline_script('taics-dashboard-js', $additional_script);
     }
-    
+
+    /**
+     * Get WordPress categories
+     */
+    private function get_wordpress_categories() {
+        $categories = get_categories(array(
+            'hide_empty' => false,
+            'orderby' => 'name',
+            'order' => 'ASC'
+        ));
+
+        $category_list = array();
+        foreach ($categories as $category) {
+            $category_list[] = array(
+                'id' => $category->term_id,
+                'name' => $category->name,
+                'slug' => $category->slug
+            );
+        }
+
+        return $category_list;
+    }
+
+    /**
+     * Get supported languages
+     */
+    private function get_supported_languages() {
+        return array(
+            'en' => esc_html__('English', 'technodrome-ai-content-assistant'),
+            'es' => esc_html__('Spanish', 'technodrome-ai-content-assistant'),
+            'fr' => esc_html__('French', 'technodrome-ai-content-assistant'),
+            'de' => esc_html__('German', 'technodrome-ai-content-assistant'),
+            'it' => esc_html__('Italian', 'technodrome-ai-content-assistant'),
+            'pt' => esc_html__('Portuguese', 'technodrome-ai-content-assistant'),
+            'ru' => esc_html__('Russian', 'technodrome-ai-content-assistant'),
+            'ja' => esc_html__('Japanese', 'technodrome-ai-content-assistant'),
+            'ko' => esc_html__('Korean', 'technodrome-ai-content-assistant'),
+            'zh' => esc_html__('Chinese', 'technodrome-ai-content-assistant'),
+            'ar' => esc_html__('Arabic', 'technodrome-ai-content-assistant'),
+            'hi' => esc_html__('Hindi', 'technodrome-ai-content-assistant'),
+            'nl' => esc_html__('Dutch', 'technodrome-ai-content-assistant'),
+            'sv' => esc_html__('Swedish', 'technodrome-ai-content-assistant'),
+            'da' => esc_html__('Danish', 'technodrome-ai-content-assistant'),
+            'no' => esc_html__('Norwegian', 'technodrome-ai-content-assistant'),
+            'fi' => esc_html__('Finnish', 'technodrome-ai-content-assistant'),
+            'pl' => esc_html__('Polish', 'technodrome-ai-content-assistant'),
+            'cs' => esc_html__('Czech', 'technodrome-ai-content-assistant'),
+            'hu' => esc_html__('Hungarian', 'technodrome-ai-content-assistant'),
+            'ro' => esc_html__('Romanian', 'technodrome-ai-content-assistant'),
+            'bg' => esc_html__('Bulgarian', 'technodrome-ai-content-assistant'),
+            'hr' => esc_html__('Croatian', 'technodrome-ai-content-assistant'),
+            'sk' => esc_html__('Slovak', 'technodrome-ai-content-assistant'),
+            'sl' => esc_html__('Slovenian', 'technodrome-ai-content-assistant'),
+            'et' => esc_html__('Estonian', 'technodrome-ai-content-assistant'),
+            'lv' => esc_html__('Latvian', 'technodrome-ai-content-assistant'),
+            'lt' => esc_html__('Lithuanian', 'technodrome-ai-content-assistant'),
+            'uk' => esc_html__('Ukrainian', 'technodrome-ai-content-assistant'),
+            'tr' => esc_html__('Turkish', 'technodrome-ai-content-assistant'),
+            'el' => esc_html__('Greek', 'technodrome-ai-content-assistant'),
+            'he' => esc_html__('Hebrew', 'technodrome-ai-content-assistant'),
+            'th' => esc_html__('Thai', 'technodrome-ai-content-assistant')
+        );
+    }
+
+    /**
+     * Get AI models
+     */
+    private function get_ai_models() {
+        return array(
+            'openai' => array(
+                'name' => 'OpenAI',
+                'models' => array(
+                    'gpt-4' => 'GPT-4',
+                    'gpt-4-turbo' => 'GPT-4 Turbo',
+                    'gpt-3.5-turbo' => 'GPT-3.5 Turbo'
+                )
+            ),
+            'anthropic' => array(
+                'name' => 'Anthropic',
+                'models' => array(
+                    'claude-3-opus' => 'Claude 3 Opus',
+                    'claude-3-sonnet' => 'Claude 3 Sonnet',
+                    'claude-3-haiku' => 'Claude 3 Haiku'
+                )
+            ),
+            'google' => array(
+                'name' => 'Google',
+                'models' => array(
+                    'gemini-pro' => 'Gemini Pro',
+                    'gemini-pro-vision' => 'Gemini Pro Vision'
+                )
+            ),
+            'deepseek' => array(
+                'name' => 'DeepSeek',
+                'models' => array(
+                    'deepseek-coder' => 'DeepSeek Coder',
+                    'deepseek-chat' => 'DeepSeek Chat'
+                )
+            ),
+            'cohere' => array(
+                'name' => 'Cohere',
+                'models' => array(
+                    'command' => 'Command',
+                    'command-light' => 'Command Light'
+                )
+            )
+        );
+    }
+
     /**
      * Plugin activation
      */
-    public function activate() {
+    public function activate(): void {
+        // Check requirements
+        if (!$this->check_requirements()) {
+            deactivate_plugins(plugin_basename(__FILE__));
+            wp_die(esc_html__('Plugin cannot be activated because the requirements are not met.', 'technodrome-ai-content-assistant'));
+        }
+
+        // Create necessary database tables
+        $this->create_database_tables();
+
         // Set default options
-        $default_settings = array(
-            'default_provider' => 'demo',
-            'default_language' => 'en-US',
-            'default_word_count' => 500,
-            'default_tone' => 'professional'
+        $this->set_default_options();
+
+        // Create upload directories
+        $this->create_upload_directories();
+
+        // Schedule events
+        $this->schedule_events();
+
+        // Flush rewrite rules
+        flush_rewrite_rules();
+    }
+
+    /**
+     * Create database tables
+     */
+    private function create_database_tables() {
+        if (class_exists('TAICS_Database')) {
+            $database = TAICS_Database::get_instance();
+            $database->create_tables();
+        }
+    }
+
+    /**
+     * Set default options
+     */
+    private function set_default_options() {
+        $defaults = array(
+            'taics_version' => TAICS_VERSION,
+            'taics_license_status' => 'inactive',
+            'taics_license_key' => '',
+            'taics_default_language' => 'en',
+            'taics_default_ai_provider' => 'openai',
+            'taics_max_content_length' => 5000,
+            'taics_enable_debug' => false
         );
+
+        foreach ($defaults as $option => $value) {
+            if (get_option($option) === false) {
+                add_option($option, $value);
+            }
+        }
+    }
+
+    /**
+     * Create upload directories
+     */
+    private function create_upload_directories() {
+        $upload_dir = wp_upload_dir();
+        $taics_dir = $upload_dir['basedir'] . '/taics/';
         
-        add_option('taics_settings', $default_settings);
+        if (!file_exists($taics_dir)) {
+            wp_mkdir_p($taics_dir);
+            
+            // Create .htaccess for security
+            $htaccess_content = "Options -Indexes\nDeny from all\n";
+            $wp_filesystem = $this->get_wp_filesystem();
+            if ($wp_filesystem) {
+                $wp_filesystem->put_contents($taics_dir . '.htaccess', $htaccess_content);
+            }
+        }
+    }
+
+    /**
+     * Get WP_Filesystem instance
+     */
+    private function get_wp_filesystem() {
+        global $wp_filesystem;
         
-        // Create custom table if needed
-        $this->create_tables();
+        if (!function_exists('WP_Filesystem')) {
+            require_once ABSPATH . 'wp-admin/includes/file.php';
+        }
+        
+        if (!WP_Filesystem()) {
+            return false;
+        }
+        
+        return $wp_filesystem;
+    }
+
+    /**
+     * Schedule events
+     */
+    private function schedule_events() {
+        if (!wp_next_scheduled('taics_daily_cleanup')) {
+            wp_schedule_event(time(), 'daily', 'taics_daily_cleanup');
+        }
+    }
+
+    /**
+     * WordPress version notice
+     */
+    public function wp_version_notice() {
+        $message = sprintf(
+            /* translators: 1: minimum WordPress version required, 2: current WordPress version */
+            esc_html__('Technodrome AI Content Assistant requires WordPress %1$s or higher. You are running version %2$s.', 'technodrome-ai-content-assistant'),
+            esc_html(TAICS_MIN_WP_VERSION),
+            esc_html(get_bloginfo('version'))
+        );
+        printf('<div class="notice notice-error"><p>%s</p></div>', esc_html($message));
     }
     
     /**
-     * Plugin deactivation
+     * PHP version notice
      */
-    public function deactivate() {
-        // Clean up if needed
+    public function php_version_notice() {
+        $message = sprintf(
+            /* translators: 1: minimum PHP version required, 2: current PHP version */
+            esc_html__('Technodrome AI Content Assistant requires PHP %1$s or higher. You are running version %2$s.', 'technodrome-ai-content-assistant'),
+            esc_html(TAICS_MIN_PHP_VERSION),
+            esc_html(PHP_VERSION)
+        );
+        printf('<div class="notice notice-error"><p>%s</p></div>', esc_html($message));
+    }
+}
+
+/**
+ * Plugin deactivation
+ */
+function taics_deactivate() {
+    // Clear scheduled events
+    wp_clear_scheduled_hook('taics_daily_cleanup');
+    
+    // Flush rewrite rules
+    flush_rewrite_rules();
+}
+
+/**
+ * Plugin uninstall
+ */
+function taics_uninstall() {
+    // Remove options
+    $options = array(
+        'taics_version',
+        'taics_license_status',
+        'taics_license_key',
+        'taics_default_language',
+        'taics_default_ai_provider',
+        'taics_max_content_length',
+        'taics_enable_debug'
+    );
+
+    foreach ($options as $option) {
+        delete_option($option);
+    }
+
+    // Remove user meta using WordPress cache-safe method
+    delete_metadata('user', 0, 'taics_profile_1', '', true);
+    delete_metadata('user', 0, 'taics_profile_2', '', true);
+    delete_metadata('user', 0, 'taics_profile_3', '', true);
+    delete_metadata('user', 0, 'taics_profile_4', '', true);
+    delete_metadata('user', 0, 'taics_profile_5', '', true);
+    delete_metadata('user', 0, 'taics_profile_6', '', true);
+    delete_metadata('user', 0, 'taics_user_plan', '', true);
+    delete_metadata('user', 0, 'taics_dark_mode', '', true);
+
+    // Remove custom posts
+    $posts = get_posts(array(
+        'post_type' => 'taics_history',
+        'posts_per_page' => -1,
+        'post_status' => 'any'
+    ));
+
+    foreach ($posts as $post) {
+        wp_delete_post($post->ID, true);
+    }
+
+    // Remove upload directory using WP_Filesystem
+    $upload_dir = wp_upload_dir();
+    $taics_dir = $upload_dir['basedir'] . '/taics/';
+    
+    if (!function_exists('WP_Filesystem')) {
+        require_once ABSPATH . 'wp-admin/includes/file.php';
     }
     
-    /**
-     * Create custom tables
-     */
-    private function create_tables() {
-        global $wpdb;
-        
-        $table_name = $wpdb->prefix . 'taics_content_history';
-        
-        $charset_collate = $wpdb->get_charset_collate();
-        
-        $sql = "CREATE TABLE $table_name (
-            id mediumint(9) NOT NULL AUTO_INCREMENT,
-            post_id bigint(20) UNSIGNED NOT NULL,
-            user_id bigint(20) UNSIGNED NOT NULL,
-            topic varchar(255) NOT NULL,
-            content_type varchar(50) NOT NULL,
-            word_count int(11) NOT NULL,
-            tone varchar(50) NOT NULL,
-            language varchar(10) NOT NULL,
-            provider varchar(50) NOT NULL,
-            created_at datetime DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY (id)
-        ) $charset_collate;";
-        
-        require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
-        dbDelta($sql);
+    if (WP_Filesystem()) {
+        global $wp_filesystem;
+        if ($wp_filesystem->exists($taics_dir)) {
+            $wp_filesystem->rmdir($taics_dir, true);
+        }
     }
+}
+
+/**
+ * Initialize plugin
+ */
+function taics_init() {
+    return TechnodromeAIContentAssistant::get_instance();
 }
 
 // Initialize the plugin
-function taics_content_assistant_init() {
-    return TAICS_Content_Assistant::get_instance();
-}
-
-// Start the plugin
-taics_content_assistant_init();
+taics_init();

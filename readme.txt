@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 1.0.0
+Stable tag: 2.0.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,16 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 
 == Changelog ==
 
+= 2.0.0 =
+* Major refactor and rewrite for WordPress plugin compatibility.
+* Modularized architecture with separated header, footer, dashboard modules.
+* Added toast notification system with global header visibility.
+* AJAX nonce fixes for security and functionality.
+* Fixed various JS initialization and AJAX bugs.
+* Removed unused or missing files and dependencies.
+* Improved UI/UX responsiveness and styling.
+* Removed shared.css enqueue due to lack of usage.
+* Deprecated old Joomla code references.
 = 1.0.0 =
 * Initial release
 * Multiple AI provider support (OpenAI, Anthropic, Google, DeepSeek, Cohere)

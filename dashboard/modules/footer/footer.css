@@ -1,0 +1,799 @@
+/**
+ * Footer Module Styles - FIXED with Unicode Icons & Reduced Text
+ * TAICS v2.0.0 - Clean Footer With Working Unicode Icons
+ * 
+ * @package TAICS_Content_Assistant
+ * @version 2.0.0
+ */
+
+/* Fix footer font size and button size to prevent inheritance from header changes */
+.taics-footer-compact {
+    font-size: 1rem !important;
+    line-height: 1.4 !important;
+}
+
+.taics-footer-compact * {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+    font-size: inherit !important;
+    line-height: inherit !important;
+}
+
+/* Ensure buttons and texts in footer keep their own sizes */
+.taics-footer-compact button,
+.taics-footer-compact h1,
+.taics-footer-compact h2,
+.taics-footer-compact h3,
+.taics-footer-compact p,
+.taics-footer-compact span {
+    font-size: inherit !important;
+    line-height: inherit !important;
+}
+
+/* ===== UNICODE ICON STYLING ===== */
+.taics-icon,
+.taics-unicode-icon {
+    display: inline-block;
+    font-size: 16px !important;
+    line-height: 1 !important;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+
+.taics-generate-icon {
+    display: inline-block !important;
+    font-size: 22px !important;
+    line-height: 1 !important;
+    animation: iconPulse 2s infinite;
+}
+
+.taics-status-refresh {
+    display: inline-block !important;
+    font-size: 10px !important;
+    opacity: 0.7;
+    transition: all 0.3s ease;
+}
+
+/* ===== COMPACT FOOTER MAIN STYLES ===== */
+.taics-footer-compact {
+    background: var(--taics-bg-secondary);
+    margin: 0 20px 20px;
+    border-radius: 0 0 var(--taics-border-radius) var(--taics-border-radius);
+    box-shadow: var(--taics-shadow-light);
+    border-top: 1px solid var(--taics-border);
+    position: relative;
+}
+
+.taics-footer-main-content {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "left center right";
+    align-items: center;
+    padding: 14px 20px;
+    gap: 20px;
+}
+
+/* ===== FOOTER LEFT - WIDE PROFILE BUTTONS ===== */
+.taics-footer-left {
+    grid-area: left;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* Wide Profile Buttons Layout */
+.taics-profile-buttons-wide {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    grid-gap: 10px !important;
+    max-width: 360px !important;
+}
+
+.taics-profile-btn-wide {
+    width: 110px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding-left: 12px !important;
+    border: 1px solid var(--taics-border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+/* Profile Number Colors */
+.taics-profile-number {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 4px !important;
+    font-weight: 800;
+    color: white;
+    flex-shrink: 0;
+}
+
+.taics-profile-number-green {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+}
+
+.taics-profile-number-blue {
+    background: linear-gradient(135deg, #007bff 0%, #6c5ce7 100%);
+}
+
+.taics-profile-number-orange {
+    background: linear-gradient(135deg, #fd7e14 0%, #ff6b6b 100%);
+}
+
+.taics-profile-text {
+    font-size: 14px !important;
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
+    font-weight: 600;
+    color: var(--taics-text-primary);
+}
+
+/* Light Mode Profile Buttons */
+.taics-profile-btn-wide {
+    background: white;
+    border-color: var(--taics-border);
+}
+    
+.taics-profile-btn-wide:hover {
+    background: var(--taics-bg-tertiary);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+    
+.taics-profile-btn-wide.active {
+    background: var(--taics-bg-tertiary);
+    border-color: var(--taics-primary);
+    box-shadow: 0 0 0 1px var(--taics-primary);
+}
+
+/* Dark Mode Profile Buttons */
+body.taics-dark-mode .taics-profile-btn-wide {
+    background: var(--taics-bg-tertiary);
+    border-color: var(--taics-border);
+}
+
+body.taics-dark-mode .taics-profile-text {
+    color: var(--taics-text-primary);
+}
+
+body.taics-dark-mode .taics-profile-btn-wide:hover {
+    background: var(--taics-bg-secondary);
+}
+
+/* ===== LARGER Save Profile Button ===== */
+.taics-save-edit-profile {
+    display: flex;
+    align-items: center;
+    margin-right: 15px; /* Adjust as needed */
+}
+
+.taics-save-edit-btn-large {
+    background: linear-gradient(135deg, var(--taics-success) 0%, #20c997 100%);
+    color: white;
+    padding: 16px 24px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 160px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.taics-save-edit-btn-large:hover {
+    background: linear-gradient(135deg, #20c997 0%, #17a2b8 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+.taics-save-edit-btn-large .taics-icon {
+    font-size: 24px;
+    margin-right: 10px;
+    line-height: 1;
+}
+
+.taics-save-edit-btn-large .taics-btn-text-double {
+    display: flex;
+        flex-direction: column;
+    text-align: left;
+    }
+
+.taics-save-edit-btn-large .taics-btn-text-main {
+    font-size: 14px;
+    font-weight: bold;
+    line-height: 1.2;
+    }
+    
+.taics-save-edit-btn-large .taics-btn-text-sub {
+    font-size: 11px;
+    opacity: 0.8;
+    line-height: 1.2;
+    }
+
+/* ===== FOOTER CENTER - XL GENERATE BUTTON ===== */
+.taics-footer-center {
+    grid-area: center;
+    display: flex;
+    justify-content: center;
+}
+
+.taics-generate-btn-xl {
+    background: linear-gradient(135deg, var(--taics-success) 0%, #20c997 100%);
+    color: white;
+    border: none;
+    padding: 20px 45px;
+    border-radius: 12px;
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 6px 20px rgba(40, 167, 69, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    position: relative;
+    overflow: hidden;
+    min-width: 280px;
+    justify-content: center;
+}
+
+.taics-generate-btn-xl::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left 0.6s ease;
+}
+
+.taics-generate-btn-xl:hover::before {
+    left: 100%;
+}
+
+.taics-generate-btn-xl:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.01);
+    box-shadow: 0 8px 25px rgba(40, 167, 69, 0.4);
+}
+
+.taics-generate-btn-xl:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+@keyframes iconPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+}
+
+/* ===== FOOTER RIGHT - TOGGLES IN ROW + API STATUS ===== */
+.taics-footer-right {
+    grid-area: right;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+    min-width: 200px;
+}
+
+/* Toggles in One Row */
+.taics-toggles-row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+}
+
+.taics-publish-control,
+.taics-dark-mode-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--taics-text-primary);
+}
+
+.taics-toggle-label {
+    min-width: 60px;
+    text-align: right;
+    font-weight: 600;
+    color: var(--taics-text-primary);
+}
+
+.taics-toggle-container {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ===== FIXED WORKING TOGGLE SWITCHES ===== */
+.taics-toggle-switch {
+    width: 50px;
+    height: 26px;
+    background: #6c757d;
+    border: none;
+    border-radius: 13px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    outline: none;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.taics-toggle-slider {
+    width: 22px;
+    height: 22px;
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    will-change: transform;
+    z-index: 2;
+}
+
+.taics-toggle-status {
+    font-size: 10px; 
+    font-weight: 700;
+    color: var(--taics-text-primary);
+    min-width: 25px;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+/* ===== TOGGLE ON STATES - PROPERLY FIXED ===== */
+.taics-toggle-switch.taics-toggle-on {
+    background: linear-gradient(135deg, var(--taics-success) 0%, #20c997 100%) !important;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1), 0 0 12px rgba(40, 167, 69, 0.3);
+}
+
+.taics-toggle-switch.taics-toggle-on .taics-toggle-slider {
+    transform: translateX(24px) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* ===== TOGGLE OFF STATES - PROPERLY FIXED ===== */
+.taics-toggle-switch.taics-toggle-off {
+    background: #6c757d !important;
+}
+
+.taics-toggle-switch.taics-toggle-off .taics-toggle-slider {
+    transform: translateX(0px) !important;
+}
+
+/* Toggle Hover Effects */
+.taics-toggle-switch:hover {
+    transform: scale(1.03);
+}
+
+.taics-toggle-switch.taics-toggle-off:hover {
+    background: #5a6268 !important;
+}
+
+.taics-toggle-switch.taics-toggle-on:hover {
+    background: linear-gradient(135deg, #20c997 0%, var(--taics-success) 100%) !important;
+}
+
+/* Specific Dark Mode Toggle States */
+#taics-dark-mode-toggle.taics-toggle-on {
+    background: linear-gradient(135deg, var(--taics-success) 0%, #20c997 100%) !important;
+}
+
+#taics-dark-mode-toggle.taics-toggle-on .taics-toggle-slider {
+    transform: translateX(24px) !important;
+}
+
+#taics-dark-mode-toggle.taics-toggle-off {
+    background: #6c757d !important;
+}
+
+#taics-dark-mode-toggle.taics-toggle-off .taics-toggle-slider {
+    transform: translateX(0px) !important;
+}
+
+/* Specific Publish Toggle States */
+#taics-publish-toggle.taics-toggle-on {
+    background: linear-gradient(135deg, var(--taics-success) 0%, #20c997 100%) !important;
+}
+
+#taics-publish-toggle.taics-toggle-on .taics-toggle-slider {
+    transform: translateX(24px) !important;
+}
+
+#taics-publish-toggle.taics-toggle-off {
+    background: #6c757d !important;
+}
+
+#taics-publish-toggle.taics-toggle-off .taics-toggle-slider {
+    transform: translateX(0px) !important;
+}
+
+/* ===== API STATUS BUTTON - FULL WIDTH ===== */
+.taics-api-status-container {
+    width: 100%;
+    margin-top: 4px;
+}
+
+.taics-api-status-btn {
+    width: 100%;
+    height: 32px;
+    border: 1px solid var(--taics-border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    position: relative;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+/* API Status Colors */
+.taics-api-status-green {
+    background: linear-gradient(135deg, var(--taics-success) 0%, #20c997 100%);
+    color: white;
+    border-color: var(--taics-success);
+}
+
+.taics-api-status-yellow {
+    background: linear-gradient(135deg, var(--taics-warning) 0%, #ffc107 100%);
+    color: #212529;
+    border-color: var(--taics-warning);
+}
+
+.taics-api-status-red {
+    background: linear-gradient(135deg, var(--taics-danger) 0%, #dc3545 100%);
+    color: white;
+    border-color: var(--taics-danger);
+}
+
+.taics-api-status-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+}
+
+.taics-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    animation: statusPulse 2s infinite;
+}
+
+.taics-status-dot-green {
+    background: rgba(255, 255, 255, 0.9);
+}
+
+.taics-status-dot-yellow {
+    background: rgba(33, 37, 41, 0.8);
+}
+
+.taics-status-dot-red {
+    background: rgba(255, 255, 255, 0.9);
+}
+
+@keyframes statusPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.2); }
+}
+
+.taics-status-text {
+    flex: 1;
+    text-align: center;
+}
+
+.taics-api-status-btn:hover .taics-status-refresh {
+    opacity: 1;
+    transform: rotate(90deg);
+}
+
+/* ===== COMPACT PROFILE INTEGRATION FOOTER - REDUCED TEXT SIZE BY 40% ===== */
+.taics-profile-integration-footer-compact {
+    font-size: 9.6px !important; /* REDUCED by 40% from 16px to 9.6px */
+    padding: 6px 12px !important; /* REDUCED padding */
+    line-height: 1.2 !important; /* REDUCED line height */
+    background: var(--taics-bg-tertiary);
+    border-top: 1px solid var(--taics-border-light);
+    color: var(--taics-text-secondary);
+}
+
+.taics-integration-info-compact {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px; /* REDUCED gap */
+}
+
+.taics-info-item-compact {
+    display: flex;
+    align-items: center;
+    gap: 3px; /* REDUCED gap */
+    color: var(--taics-text-secondary);
+    font-size: inherit !important;
+    margin-bottom: 2px !important; /* REDUCED margin */
+}
+
+/* FIXED: Unicode icons in footer integration */
+.taics-info-item-compact .taics-unicode-icon {
+    color: var(--taics-primary);
+    width: 8px; /* REDUCED width */
+    text-align: center;
+    font-size: 7px !important; /* REDUCED font size */
+    display: inline-block !important;
+    margin-right: 3px;
+}
+
+.taics-info-item-compact strong {
+    font-weight: 600;
+    color: var(--taics-text-primary);
+}
+
+/* ===== RESPONSIVE DESIGN ===== */
+@media (max-width: 1200px) {
+    .taics-footer-main-content {
+        gap: 16px;
+        padding: 12px 18px;
+    }
+    
+    .taics-profile-buttons-wide {
+        max-width: 360px !important;
+    }
+    
+    .taics-profile-btn-wide {
+        width: 105px !important;
+        height: 33px !important;
+        font-size: 13px !important;
+        gap: 7px !important;
+        padding-left: 10px !important;
+    }
+    
+    .taics-profile-number {
+        width: 22px !important;
+        height: 22px !important;
+        font-size: 13px !important;
+        border-radius: 4px !important;
+    }
+
+    .taics-profile-text {
+        font-size: 13px !important;
+        white-space: nowrap !important;
+    }
+
+    .taics-generate-btn-xl {
+        padding: 18px 38px;
+        font-size: 18px;
+        min-width: 250px;
+    }
+    
+    .taics-save-edit-btn-large {
+        min-width: 140px;
+        padding: 14px 20px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .taics-footer-main-content {
+        grid-template-columns: 1fr;
+        grid-template-areas: 
+            "center"
+            "left" 
+            "right";
+        gap: 14px;
+        text-align: center;
+        padding: 14px 16px;
+    }
+    
+    .taics-footer-left {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    
+    .taics-footer-right {
+        align-items: center;
+    }
+    
+    .taics-profile-buttons-wide {
+        max-width: 100%;
+        justify-content: center;
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        grid-gap: 10px !important;
+    }
+    
+    .taics-toggles-row {
+        justify-content: center;
+    }
+    
+    .taics-api-status-container {
+        max-width: 200px;
+    }
+}
+
+@media (max-width: 992px) {
+    .taics-save-edit-btn-large {
+        padding: 12px 18px;
+        min-width: 130px;
+    }
+    .taics-save-edit-btn-large .taics-btn-text-main {
+        font-size: 13px;
+    }
+    .taics-save-edit-btn-large .taics-btn-text-sub {
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 768px) {
+    .taics-footer-main-content {
+        padding: 12px 14px;
+        gap: 12px;
+    }
+    
+    .taics-profile-btn-wide {
+        width: 95px !important;
+        height: 31px !important;
+        font-size: 12px !important;
+        gap: 6px !important;
+        padding-left: 9px !important;
+    }
+    
+    .taics-profile-number {
+        width: 20px !important;
+        height: 20px !important;
+        font-size: 12px !important;
+        border-radius: 4px !important;
+    }
+    
+    .taics-profile-text {
+        font-size: 12px !important;
+        white-space: nowrap !important;
+    }
+
+    .taics-save-edit-btn-large {
+        min-width: 120px;
+        padding: 10px 16px;
+        margin-right: 10px;
+    }
+    
+    .taics-generate-btn-xl {
+        padding: 16px 30px;
+        font-size: 16px;
+        min-width: 220px;
+    }
+    
+    .taics-generate-icon {
+        font-size: 20px;
+    }
+    
+    .taics-toggles-row {
+        gap: 12px;
+    }
+    
+    .taics-toggle-switch {
+        width: 45px;
+        height: 24px;
+    }
+    
+    .taics-toggle-slider {
+        width: 20px;
+        height: 20px;
+    }
+    
+    .taics-toggle-switch.taics-toggle-on .taics-toggle-slider {
+        transform: translateX(21px) !important;
+    }
+    
+    .taics-api-status-btn {
+        height: 28px;
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .taics-footer-main-content {
+        padding: 10px 12px;
+        gap: 10px;
+    }
+    
+    .taics-profile-btn-wide {
+        width: 85px !important;
+        height: 28px !important;
+        font-size: 11px !important;
+        gap: 5px !important;
+        padding-left: 8px !important;
+    }
+    
+    .taics-profile-number {
+        width: 18px !important;
+        height: 18px !important;
+        font-size: 11px !important;
+        border-radius: 4px !important;
+    }
+    
+    .taics-profile-text {
+        font-size: 11px !important;
+        white-space: nowrap !important;
+    }
+
+    .taics-generate-btn-xl {
+        padding: 14px 26px;
+        font-size: 14px;
+        min-width: 200px;
+        gap: 8px;
+    }
+    
+    .taics-btn-text-main {
+        font-size: 10px;
+    }
+    
+    .taics-btn-text-sub {
+        font-size: 8px;
+    }
+    
+    .taics-toggle-label {
+        min-width: 50px;
+        font-size: 10px;
+    }
+    
+    .taics-toggle-status {
+        font-size: 9px;
+    }
+    
+    .taics-api-status-btn {
+        height: 26px;
+        font-size: 9px;
+    }
+    
+    /* MOBILE: Footer integration text reduced by 50% instead of 40% for mobile readability */
+    .taics-profile-integration-footer-compact {
+        padding: 4px 10px !important;
+        font-size: 7px !important; /* Further reduced for mobile */
+        line-height: 1.1 !important;
+    }
+    
+    .taics-integration-info-compact {
+        flex-direction: column;
+        gap: 4px;
+        text-align: center;
+    }
+
+    .taics-info-item-compact {
+        font-size: inherit !important;
+        margin-bottom: 1px !important;
+    }
+    
+    .taics-info-item-compact .taics-unicode-icon {
+        font-size: 6px !important;
+        width: 6px;
+    }
+}

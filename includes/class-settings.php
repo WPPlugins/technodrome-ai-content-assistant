@@ -3,8 +3,7 @@
  * Settings Handler Class
  *
  * @package TAICS_Content_Assistant
- * @version 1.0.0
- * @author Technodrome
+ * @version 2.0.0
  */
 
 // Prevent direct access
@@ -15,635 +14,353 @@ if (!defined('ABSPATH')) {
 class TAICS_Settings {
     
     /**
-     * Option name for plugin settings
+     * Get user plan from user meta
+     *
+     * @param int $user_id
+     * @return string
      */
-    const OPTION_NAME = 'taics_settings';
+    public function get_user_plan($user_id) {
+        $plan = get_user_meta($user_id, 'taics_user_plan', true);
+        return !empty($plan) ? sanitize_text_field($plan) : 'free';
+    }
     
     /**
-     * Option name for user preferences
+     * Set user plan
+     *
+     * @param int $user_id
+     * @param string $plan
+     * @return bool
      */
-    const USER_PREFS_NAME = 'taics_user_prefs';
+    public function set_user_plan($user_id, $plan) {
+        $valid_plans = array('free', 'pro', 'premium');
+        if (!in_array($plan, $valid_plans)) {
+            return false;
+        }
+        
+        return update_user_meta($user_id, 'taics_user_plan', sanitize_text_field($plan));
+    }
     
     /**
-     * Cache group for plugin data
+     * Get plugin option with fallback
+     *
+     * @param string $option_name
+     * @param mixed $default
+     * @return mixed
      */
-    const CACHE_GROUP = 'taics_plugin';
+    public function get_option($option_name, $default = '') {
+        return get_option('taics_' . $option_name, $default);
+    }
     
     /**
-     * Get default settings
+     * Set plugin option
+     *
+     * @param string $option_name
+     * @param mixed $value
+     * @return bool
      */
-    public function get_default_settings() {
+    public function set_option($option_name, $value) {
+        return update_option('taics_' . $option_name, $value);
+    }
+    
+    /**
+     * Get user setting
+     *
+     * @param int $user_id
+     * @param string $setting_name
+     * @param mixed $default
+     * @return mixed
+     */
+    public function get_user_setting($user_id, $setting_name, $default = '') {
+        return get_user_meta($user_id, 'taics_' . $setting_name, true) ?: $default;
+    }
+    
+    /**
+     * Set user setting
+     *
+     * @param int $user_id
+     * @param string $setting_name
+     * @param mixed $value
+     * @return bool
+     */
+    public function set_user_setting($user_id, $setting_name, $value) {
+        return update_user_meta($user_id, 'taics_' . $setting_name, $value);
+    }
+    
+    /**
+     * Get all user profiles
+     *
+     * @param int $user_id
+     * @return array
+     */
+    public function get_user_profiles($user_id) {
+        $profiles = array();
+        
+        for ($i = 1; $i <= 6; $i++) {
+            $profile = get_user_meta($user_id, "taics_profile_{$i}", true);
+            $profiles[$i] = !empty($profile) ? $profile : $this->get_default_profile();
+        }
+        
+        return $profiles;
+    }
+    
+    /**
+     * Get specific user profile
+     *
+     * @param int $user_id
+     * @param int $profile_number
+     * @return array
+     */
+    public function get_user_profile($user_id, $profile_number) {
+        if ($profile_number < 1 || $profile_number > 6) {
+            return $this->get_default_profile();
+        }
+        
+        $profile = get_user_meta($user_id, "taics_profile_{$profile_number}", true);
+        return !empty($profile) ? $profile : $this->get_default_profile();
+    }
+    
+    /**
+     * Save user profile
+     *
+     * @param int $user_id
+     * @param int $profile_number
+     * @param array $profile_data
+     * @return bool
+     */
+    public function save_user_profile($user_id, $profile_number, $profile_data) {
+        if ($profile_number < 1 || $profile_number > 6) {
+            return false;
+        }
+        
+        // Sanitize profile data
+        $sanitized_data = $this->sanitize_profile_data($profile_data);
+        
+        return update_user_meta($user_id, "taics_profile_{$profile_number}", $sanitized_data);
+    }
+    
+    /**
+     * Get default profile structure
+     *
+     * @return array
+     */
+    public function get_default_profile() {
         return array(
-            'default_provider' => 'demo',
-            'default_language' => 'en-US',
-            'default_word_count' => 500,
-            'default_tone' => 'professional',
-            'default_type' => 'post',
-            'default_category' => 1,
-            'auto_publish' => true,
-            'save_api_keys' => false,
-            'show_word_count' => true,
-            'show_generation_time' => true,
-            'enable_statistics' => true,
-            'max_history_items' => 50,
-            'delete_on_uninstall' => false,
-            'api_timeout' => 60,
-            'retry_attempts' => 3,
-            'cache_models' => true,
-            'debug_mode' => false
+            'profile_name' => __('New Profile', 'technodrome-ai-content-assistant'),
+            'generation_mode' => 'ai_only',
+            'ai_provider' => 'demo',
+            'ai_model' => '',
+            'content_length' => 'medium',
+            'language' => 'en',
+            'content_type' => 'post',
+            'category' => '',
+            'tone' => 'professional',
+            'content_rules' => array(
+                'headings' => '',
+                'guidelines' => '',
+                'web_sources' => array()
+            ),
+            'layout_template' => array(
+                'template_id' => 1,
+                'photos' => array()
+            ),
+            'extras' => array(
+                'schedule_publishing' => false,
+                'auto_publish' => false
+            ),
+            'created' => current_time('mysql'),
+            'modified' => current_time('mysql')
         );
     }
     
     /**
-     * Get all plugin settings
+     * Sanitize profile data
+     *
+     * @param array $data
+     * @return array
      */
-    public function get_settings() {
-        $defaults = $this->get_default_settings();
-        $saved = get_option(self::OPTION_NAME, array());
+    private function sanitize_profile_data($data) {
+        $sanitized = array();
         
-        return wp_parse_args($saved, $defaults);
-    }
-    
-    /**
-     * Get specific setting value
-     */
-    public function get_setting($key, $default = null) {
-        $settings = $this->get_settings();
+        // Basic settings
+        $sanitized['profile_name'] = isset($data['profile_name']) ? sanitize_text_field($data['profile_name']) : '';
+        $sanitized['generation_mode'] = isset($data['generation_mode']) ? sanitize_text_field($data['generation_mode']) : 'ai_only';
+        $sanitized['ai_provider'] = isset($data['ai_provider']) ? sanitize_text_field($data['ai_provider']) : 'demo';
+        $sanitized['ai_model'] = isset($data['ai_model']) ? sanitize_text_field($data['ai_model']) : '';
+        $sanitized['content_length'] = isset($data['content_length']) ? sanitize_text_field($data['content_length']) : 'medium';
+        $sanitized['language'] = isset($data['language']) ? sanitize_text_field($data['language']) : 'en';
+        $sanitized['content_type'] = isset($data['content_type']) ? sanitize_text_field($data['content_type']) : 'post';
+        $sanitized['category'] = isset($data['category']) ? absint($data['category']) : 0;
+        $sanitized['tone'] = isset($data['tone']) ? sanitize_text_field($data['tone']) : 'professional';
         
-        if (isset($settings[$key])) {
-            return $settings[$key];
-        }
-        
-        return $default;
-    }
-    
-    /**
-     * Update plugin settings
-     */
-    public function update_settings($new_settings) {
-        $current_settings = $this->get_settings();
-        $updated_settings = wp_parse_args($new_settings, $current_settings);
-        
-        // Validate settings before saving
-        $validated_settings = $this->validate_settings($updated_settings);
-        
-        return update_option(self::OPTION_NAME, $validated_settings);
-    }
-    
-    /**
-     * Update single setting
-     */
-    public function update_setting($key, $value) {
-        $settings = $this->get_settings();
-        $settings[$key] = $value;
-        
-        return $this->update_settings($settings);
-    }
-    
-    /**
-     * Delete all plugin settings
-     */
-    public function delete_settings() {
-        return delete_option(self::OPTION_NAME);
-    }
-    
-    /**
-     * Validate settings array
-     */
-    private function validate_settings($settings) {
-        $defaults = $this->get_default_settings();
-        $validated = array();
-        
-        foreach ($defaults as $key => $default_value) {
-            if (!isset($settings[$key])) {
-                $validated[$key] = $default_value;
-                continue;
-            }
-            
-            $value = $settings[$key];
-            
-            switch ($key) {
-                case 'default_provider':
-                    $validated[$key] = in_array($value, array('demo', 'openai', 'anthropic', 'google', 'deepseek', 'cohere')) ? $value : 'demo';
-                    break;
-                    
-                case 'default_language':
-                    $language_handler = new TAICS_Language_Handler();
-                    $validated[$key] = $language_handler->is_valid_language_code($value) ? $value : 'en-US';
-                    break;
-                    
-                case 'default_word_count':
-                    $validated[$key] = in_array($value, array(300, 500, 800, 1200)) ? intval($value) : 500;
-                    break;
-                    
-                case 'default_tone':
-                    $validated[$key] = in_array($value, array('professional', 'friendly', 'casual', 'formal', 'enthusiastic', 'informative')) ? $value : 'professional';
-                    break;
-                    
-                case 'default_type':
-                    $validated[$key] = in_array($value, array('post', 'page', 'product', 'review', 'tutorial', 'news')) ? $value : 'post';
-                    break;
-                    
-                case 'default_category':
-                    $validated[$key] = intval($value) > 0 ? intval($value) : 1;
-                    break;
-                    
-                case 'max_history_items':
-                    $validated[$key] = max(10, min(200, intval($value)));
-                    break;
-                    
-                case 'api_timeout':
-                    $validated[$key] = max(30, min(300, intval($value)));
-                    break;
-                    
-                case 'retry_attempts':
-                    $validated[$key] = max(1, min(5, intval($value)));
-                    break;
-                    
-                case 'auto_publish':
-                case 'save_api_keys':
-                case 'show_word_count':
-                case 'show_generation_time':
-                case 'enable_statistics':
-                case 'delete_on_uninstall':
-                case 'cache_models':
-                case 'debug_mode':
-                    $validated[$key] = (bool) $value;
-                    break;
-                    
-                default:
-                    $validated[$key] = $value;
-            }
-        }
-        
-        return $validated;
-    }
-    
-    /**
-     * Get user preferences (per-user settings)
-     */
-    public function get_user_preferences($user_id = null) {
-        if (!$user_id) {
-            $user_id = get_current_user_id();
-        }
-        
-        $defaults = array(
-            'preferred_provider' => '',
-            'preferred_language' => '',
-            'preferred_tone' => '',
-            'preferred_word_count' => '',
-            'saved_api_keys' => array(),
-            'recent_topics' => array(),
-            'favorite_models' => array(),
-            'dashboard_layout' => 'default',
-            'show_tooltips' => true,
-            'compact_view' => false
+        // Content rules
+        $sanitized['content_rules'] = array(
+            'headings' => isset($data['content_rules']['headings']) ? wp_kses_post($data['content_rules']['headings']) : '',
+            'guidelines' => isset($data['content_rules']['guidelines']) ? wp_kses_post($data['content_rules']['guidelines']) : '',
+            'web_sources' => isset($data['content_rules']['web_sources']) && is_array($data['content_rules']['web_sources']) 
+                ? array_map('esc_url_raw', $data['content_rules']['web_sources']) 
+                : array()
         );
         
-        $saved = get_user_meta($user_id, self::USER_PREFS_NAME, true);
-        if (!is_array($saved)) {
-            $saved = array();
-        }
+        // Layout template
+        $sanitized['layout_template'] = array(
+            'template_id' => isset($data['layout_template']['template_id']) ? absint($data['layout_template']['template_id']) : 1,
+            'photos' => isset($data['layout_template']['photos']) && is_array($data['layout_template']['photos']) 
+                ? array_map('absint', $data['layout_template']['photos']) 
+                : array()
+        );
         
-        return wp_parse_args($saved, $defaults);
+        // Extras
+        $sanitized['extras'] = array(
+            'schedule_publishing' => isset($data['extras']['schedule_publishing']) ? (bool)$data['extras']['schedule_publishing'] : false,
+            'auto_publish' => isset($data['extras']['auto_publish']) ? (bool)$data['extras']['auto_publish'] : false
+        );
+        
+        // Timestamps
+        $sanitized['modified'] = current_time('mysql');
+        $sanitized['created'] = isset($data['created']) ? sanitize_text_field($data['created']) : current_time('mysql');
+        
+        return $sanitized;
     }
     
     /**
-     * Update user preferences
+     * Get plugin version
+     *
+     * @return string
      */
-    public function update_user_preferences($preferences, $user_id = null) {
-        if (!$user_id) {
-            $user_id = get_current_user_id();
-        }
-        
-        $current_prefs = $this->get_user_preferences($user_id);
-        $updated_prefs = wp_parse_args($preferences, $current_prefs);
-        
-        // Validate preferences
-        $validated_prefs = $this->validate_user_preferences($updated_prefs);
-        
-        return update_user_meta($user_id, self::USER_PREFS_NAME, $validated_prefs);
+    public function get_plugin_version() {
+        return $this->get_option('plugin_version', '2.0.0');
     }
     
     /**
-     * Get user preference
+     * Set plugin version
+     *
+     * @param string $version
+     * @return bool
      */
-    public function get_user_preference($key, $default = null, $user_id = null) {
-        $preferences = $this->get_user_preferences($user_id);
-        
-        return isset($preferences[$key]) ? $preferences[$key] : $default;
+    public function set_plugin_version($version) {
+        return $this->set_option('plugin_version', sanitize_text_field($version));
     }
     
     /**
-     * Update single user preference
+     * Get active profile for user
+     *
+     * @param int $user_id
+     * @return int
      */
-    public function update_user_preference($key, $value, $user_id = null) {
-        $preferences = $this->get_user_preferences($user_id);
-        $preferences[$key] = $value;
-        
-        return $this->update_user_preferences($preferences, $user_id);
+    public function get_active_profile($user_id) {
+        $active_profile = get_user_meta($user_id, 'taics_active_profile', true);
+        return !empty($active_profile) ? intval($active_profile) : 1;
     }
     
     /**
-     * Validate user preferences
+     * Set active profile for user
+     *
+     * @param int $user_id
+     * @param int $profile_number
+     * @return bool
      */
-    private function validate_user_preferences($preferences) {
-        $validated = array();
-        
-        // Validate provider
-        if (isset($preferences['preferred_provider'])) {
-            $validated['preferred_provider'] = in_array($preferences['preferred_provider'], 
-                array('', 'demo', 'openai', 'anthropic', 'google', 'deepseek', 'cohere')) ? 
-                $preferences['preferred_provider'] : '';
-        }
-        
-        // Validate language
-        if (isset($preferences['preferred_language'])) {
-            $language_handler = new TAICS_Language_Handler();
-            $validated['preferred_language'] = $language_handler->is_valid_language_code($preferences['preferred_language']) ? 
-                $preferences['preferred_language'] : '';
-        }
-        
-        // Validate tone
-        if (isset($preferences['preferred_tone'])) {
-            $validated['preferred_tone'] = in_array($preferences['preferred_tone'], 
-                array('', 'professional', 'friendly', 'casual', 'formal', 'enthusiastic', 'informative')) ? 
-                $preferences['preferred_tone'] : '';
-        }
-        
-        // Validate word count
-        if (isset($preferences['preferred_word_count'])) {
-            $validated['preferred_word_count'] = in_array($preferences['preferred_word_count'], 
-                array('', 300, 500, 800, 1200)) ? $preferences['preferred_word_count'] : '';
-        }
-        
-        // Validate API keys (ensure they're properly formatted)
-        if (isset($preferences['saved_api_keys']) && is_array($preferences['saved_api_keys'])) {
-            $validated['saved_api_keys'] = array();
-            $ai_providers = new TAICS_AI_Providers();
-            
-            foreach ($preferences['saved_api_keys'] as $provider => $key) {
-                if ($ai_providers->validate_api_key_format($provider, $key)) {
-                    $validated['saved_api_keys'][$provider] = $key;
-                }
-            }
-        }
-        
-        // Validate recent topics (limit to 20 items)
-        if (isset($preferences['recent_topics']) && is_array($preferences['recent_topics'])) {
-            $validated['recent_topics'] = array_slice($preferences['recent_topics'], 0, 20);
-        }
-        
-        // Validate favorite models
-        if (isset($preferences['favorite_models']) && is_array($preferences['favorite_models'])) {
-            $validated['favorite_models'] = array_slice($preferences['favorite_models'], 0, 10);
-        }
-        
-        // Validate dashboard layout
-        if (isset($preferences['dashboard_layout'])) {
-            $validated['dashboard_layout'] = in_array($preferences['dashboard_layout'], 
-                array('default', 'compact', 'expanded')) ? $preferences['dashboard_layout'] : 'default';
-        }
-        
-        // Validate boolean preferences
-        foreach (array('show_tooltips', 'compact_view') as $bool_key) {
-            if (isset($preferences[$bool_key])) {
-                $validated[$bool_key] = (bool) $preferences[$bool_key];
-            }
-        }
-        
-        return $validated;
-    }
-    
-    /**
-     * Save API key for user
-     */
-    public function save_api_key($provider, $api_key, $user_id = null) {
-        $preferences = $this->get_user_preferences($user_id);
-        
-        if (!isset($preferences['saved_api_keys'])) {
-            $preferences['saved_api_keys'] = array();
-        }
-        
-        // Validate API key format
-        $ai_providers = new TAICS_AI_Providers();
-        if (!$ai_providers->validate_api_key_format($provider, $api_key)) {
+    public function set_active_profile($user_id, $profile_number) {
+        if ($profile_number < 1 || $profile_number > 6) {
             return false;
         }
         
-        $preferences['saved_api_keys'][$provider] = $api_key;
-        
-        return $this->update_user_preferences($preferences, $user_id);
+        return update_user_meta($user_id, 'taics_active_profile', intval($profile_number));
     }
     
     /**
-     * Get saved API key for user
+     * Check if dark mode is enabled for user
+     *
+     * @param int $user_id
+     * @return bool
      */
-    public function get_saved_api_key($provider, $user_id = null) {
-        $preferences = $this->get_user_preferences($user_id);
-        
-        if (isset($preferences['saved_api_keys'][$provider])) {
-            return $preferences['saved_api_keys'][$provider];
-        }
-        
-        return '';
+    public function is_dark_mode_enabled($user_id) {
+        return get_user_meta($user_id, 'taics_dark_mode', true) === '1';
     }
     
     /**
-     * Remove saved API key
+     * Set dark mode for user
+     *
+     * @param int $user_id
+     * @param bool $enabled
+     * @return bool
      */
-    public function remove_api_key($provider, $user_id = null) {
-        $preferences = $this->get_user_preferences($user_id);
-        
-        if (isset($preferences['saved_api_keys'][$provider])) {
-            unset($preferences['saved_api_keys'][$provider]);
-            return $this->update_user_preferences($preferences, $user_id);
-        }
-        
-        return true;
+    public function set_dark_mode($user_id, $enabled) {
+        return update_user_meta($user_id, 'taics_dark_mode', $enabled ? '1' : '0');
     }
     
     /**
-     * Add recent topic
+     * Check if auto publish is enabled for user
+     *
+     * @param int $user_id
+     * @return bool
      */
-    public function add_recent_topic($topic, $user_id = null) {
-        $preferences = $this->get_user_preferences($user_id);
-        
-        if (!isset($preferences['recent_topics'])) {
-            $preferences['recent_topics'] = array();
-        }
-        
-        // Remove if already exists
-        $key = array_search($topic, $preferences['recent_topics']);
-        if ($key !== false) {
-            unset($preferences['recent_topics'][$key]);
-        }
-        
-        // Add to beginning
-        array_unshift($preferences['recent_topics'], $topic);
-        
-        // Limit to 20 items
-        $preferences['recent_topics'] = array_slice($preferences['recent_topics'], 0, 20);
-        
-        return $this->update_user_preferences($preferences, $user_id);
+    public function is_auto_publish_enabled($user_id) {
+        return get_user_meta($user_id, 'taics_auto_publish', true) === '1';
     }
     
     /**
-     * Get recent topics
+     * Set auto publish for user
+     *
+     * @param int $user_id
+     * @param bool $enabled
+     * @return bool
      */
-    public function get_recent_topics($limit = 10, $user_id = null) {
-        $preferences = $this->get_user_preferences($user_id);
-        
-        if (isset($preferences['recent_topics']) && is_array($preferences['recent_topics'])) {
-            return array_slice($preferences['recent_topics'], 0, $limit);
-        }
-        
-        return array();
+    public function set_auto_publish($user_id, $enabled) {
+        return update_user_meta($user_id, 'taics_auto_publish', $enabled ? '1' : '0');
     }
     
     /**
-     * Export user settings
+     * Get API connection status for user
+     *
+     * @param int $user_id
+     * @return string
      */
-    public function export_user_settings($user_id = null) {
-        if (!$user_id) {
-            $user_id = get_current_user_id();
-        }
+    public function get_api_status($user_id) {
+        $status = get_user_meta($user_id, 'taics_api_status', true);
+        $valid_statuses = array('ready', 'connecting', 'connected', 'error', 'demo');
         
-        $user = get_userdata($user_id);
-        if (!$user) {
+        return in_array($status, $valid_statuses) ? $status : 'ready';
+    }
+    
+    /**
+     * Set API connection status for user
+     *
+     * @param int $user_id
+     * @param string $status
+     * @return bool
+     */
+    public function set_api_status($user_id, $status) {
+        $valid_statuses = array('ready', 'connecting', 'connected', 'error', 'demo');
+        
+        if (!in_array($status, $valid_statuses)) {
             return false;
         }
         
-        $export_data = array(
-            'plugin_version' => TAICS_PLUGIN_VERSION,
-            'export_date' => current_time('c'),
-            'user_email' => $user->user_email,
-            'preferences' => $this->get_user_preferences($user_id),
-            'global_settings' => $this->get_settings()
+        return update_user_meta($user_id, 'taics_api_status', sanitize_text_field($status));
+    }
+    
+    /**
+     * Check if user has capability for specific feature
+     *
+     * @param int $user_id
+     * @param string $feature
+     * @return bool
+     */
+    public function user_can_use_feature($user_id, $feature) {
+        $user_plan = $this->get_user_plan($user_id);
+        
+        $feature_requirements = array(
+            'web_sources' => array('pro', 'premium'),
+            'bulk_generation' => array('pro', 'premium'),
+            'advanced_templates' => array('premium'),
+            'multi_user' => array('premium'),
+            'api_integrations' => array('premium')
         );
         
-        // Remove sensitive data
-        if (isset($export_data['preferences']['saved_api_keys'])) {
-            unset($export_data['preferences']['saved_api_keys']);
+        if (!isset($feature_requirements[$feature])) {
+            return true; // Feature available for all plans
         }
         
-        return $export_data;
-    }
-    
-    /**
-     * Import user settings
-     */
-    public function import_user_settings($import_data, $user_id = null) {
-        if (!$user_id) {
-            $user_id = get_current_user_id();
-        }
-        
-        if (!is_array($import_data) || !isset($import_data['preferences'])) {
-            return false;
-        }
-        
-        // Validate import data
-        if (!isset($import_data['plugin_version']) || !isset($import_data['preferences'])) {
-            return false;
-        }
-        
-        // Import preferences (excluding API keys for security)
-        $preferences = $import_data['preferences'];
-        if (isset($preferences['saved_api_keys'])) {
-            unset($preferences['saved_api_keys']);
-        }
-        
-        return $this->update_user_preferences($preferences, $user_id);
-    }
-    
-    /**
-     * Reset user preferences to defaults
-     */
-    public function reset_user_preferences($user_id = null) {
-        if (!$user_id) {
-            $user_id = get_current_user_id();
-        }
-        
-        return delete_user_meta($user_id, self::USER_PREFS_NAME);
-    }
-    
-    /**
-     * Get plugin capabilities for current user
-     */
-    public function get_user_capabilities($user_id = null) {
-        if (!$user_id) {
-            $user_id = get_current_user_id();
-        }
-        
-        $user = get_userdata($user_id);
-        if (!$user) {
-            return array();
-        }
-        
-        return array(
-            'can_generate_content' => user_can($user, 'edit_posts'),
-            'can_publish_content' => user_can($user, 'publish_posts'),
-            'can_edit_others_content' => user_can($user, 'edit_others_posts'),
-            'can_delete_content' => user_can($user, 'delete_posts'),
-            'can_manage_settings' => user_can($user, 'manage_options'),
-            'can_use_api_providers' => user_can($user, 'edit_posts'),
-            'can_export_settings' => user_can($user, 'edit_posts'),
-            'can_view_statistics' => user_can($user, 'edit_posts')
-        );
-    }
-    
-    /**
-     * Check if user has specific capability
-     */
-    public function user_can($capability, $user_id = null) {
-        $capabilities = $this->get_user_capabilities($user_id);
-        return isset($capabilities[$capability]) ? $capabilities[$capability] : false;
-    }
-    
-    /**
-     * Get plugin status information
-     */
-    public function get_plugin_status() {
-        return array(
-            'version' => TAICS_PLUGIN_VERSION,
-            'active' => is_plugin_active(TAICS_PLUGIN_BASENAME),
-            'settings_exist' => (bool) get_option(self::OPTION_NAME),
-            'total_users' => $this->get_total_users_count(),
-            'total_generated_posts' => $this->get_total_generated_posts(),
-            'last_generation' => $this->get_last_generation_date(),
-            'database_version' => get_option('taics_db_version', '1.0.0')
-        );
-    }
-    
-    /**
-     * Get total users who have used the plugin (with caching)
-     */
-    private function get_total_users_count() {
-        $cache_key = 'taics_total_users_count';
-        $count = wp_cache_get($cache_key, self::CACHE_GROUP);
-        
-        if (false === $count) {
-            // Use WordPress user meta API instead of direct query
-            $users_with_prefs = get_users(array(
-                'meta_key' => self::USER_PREFS_NAME,
-                'fields' => 'ID',
-                'count_total' => true
-            ));
-            
-            $count = is_object($users_with_prefs) ? $users_with_prefs->get_total() : count($users_with_prefs);
-            $count = intval($count);
-            
-            // Cache for 1 hour
-            wp_cache_set($cache_key, $count, self::CACHE_GROUP, HOUR_IN_SECONDS);
-        }
-        
-        return $count;
-    }
-    
-    /**
-     * Get total generated posts (with caching)
-     */
-    private function get_total_generated_posts() {
-        $cache_key = 'taics_total_generated_posts';
-        $count = wp_cache_get($cache_key, self::CACHE_GROUP);
-        
-        if (false === $count) {
-            // Use WordPress post query instead of direct database query
-            $generated_posts = get_posts(array(
-                'meta_key' => '_taics_generated',
-                'meta_value' => '1',
-                'post_status' => 'any',
-                'posts_per_page' => -1,
-                'fields' => 'ids',
-                'no_found_rows' => true,
-                'update_post_meta_cache' => false,
-                'update_post_term_cache' => false
-            ));
-            
-            $count = count($generated_posts);
-            
-            // Cache for 30 minutes
-            wp_cache_set($cache_key, $count, self::CACHE_GROUP, 30 * MINUTE_IN_SECONDS);
-        }
-        
-        return $count;
-    }
-    
-    /**
-     * Get last generation date (with caching)
-     */
-    private function get_last_generation_date() {
-        $cache_key = 'taics_last_generation_date';
-        $date = wp_cache_get($cache_key, self::CACHE_GROUP);
-        
-        if (false === $date) {
-            // Use WordPress post query instead of direct database query
-            $recent_posts = get_posts(array(
-                'meta_key' => '_taics_generation_date',
-                'posts_per_page' => 1,
-                'orderby' => 'meta_value',
-                'order' => 'DESC',
-                'post_status' => 'any',
-                'fields' => 'ids',
-                'no_found_rows' => true,
-                'update_post_term_cache' => false
-            ));
-            
-            if (!empty($recent_posts)) {
-                $date = get_post_meta($recent_posts[0], '_taics_generation_date', true);
-            } else {
-                $date = '';
-            }
-            
-            // Cache for 15 minutes
-            wp_cache_set($cache_key, $date, self::CACHE_GROUP, 15 * MINUTE_IN_SECONDS);
-        }
-        
-        return $date;
-    }
-    
-    /**
-     * Clean up old data (using WordPress functions)
-     */
-    public function cleanup_old_data($days = 90) {
-        $date_threshold = gmdate('Y-m-d H:i:s', strtotime("-{$days} days"));
-        
-        // Get trashed posts older than threshold with generation metadata
-        $old_posts = get_posts(array(
-            'meta_key' => '_taics_generation_date',
-            'meta_value' => $date_threshold,
-            'meta_compare' => '<',
-            'post_status' => 'trash',
-            'posts_per_page' => -1,
-            'fields' => 'ids',
-            'no_found_rows' => true,
-            'update_post_meta_cache' => false,
-            'update_post_term_cache' => false
-        ));
-        
-        // Clean up metadata for old trashed posts
-        foreach ($old_posts as $post_id) {
-                    delete_post_meta($post_id, '_taics_generated');
-        delete_post_meta($post_id, '_taics_generation_date');
-        delete_post_meta($post_id, '_taics_provider');
-        delete_post_meta($post_id, '_taics_settings');
-        }
-        
-        // Clear related caches
-        wp_cache_delete('taics_total_generated_posts', self::CACHE_GROUP);
-        wp_cache_delete('taics_last_generation_date', self::CACHE_GROUP);
-        
-        return true;
-    }
-    
-    /**
-     * Clear all plugin caches
-     */
-    public function clear_cache() {
-        wp_cache_delete('taics_total_users_count', self::CACHE_GROUP);
-        wp_cache_delete('taics_total_generated_posts', self::CACHE_GROUP);
-        wp_cache_delete('taics_last_generation_date', self::CACHE_GROUP);
-        
-        return true;
+        return in_array($user_plan, $feature_requirements[$feature]);
     }
 }

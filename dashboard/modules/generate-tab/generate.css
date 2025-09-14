@@ -1,0 +1,499 @@
+/**
+ * Generate Tab Styles - TAICS Only
+ * Fixed Layout to Match Joomla v2.0.0
+ * 
+ * @package TAICS_Content_Assistant
+ * @version 2.0.0
+ */
+
+/* Generate Tab Layout Fix */
+.taics-form-row-three {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.taics-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+/* Topic field specific styling */
+#taics-topic {
+    min-height: 100px;
+    font-family: inherit;
+    line-height: 1.6;
+    font-size: 15px;
+    resize: vertical;
+}
+
+/* Default Tone Field Enhancement */
+#taics-default-tone {
+        width: 100%;
+    height: 36px;
+    padding: 6px 10px;
+    box-sizing: border-box;
+    font-size: 14px;
+    border: 1px solid var(--taics-border);
+    border-radius: var(--taics-border-radius);
+    background-color: var(--taics-bg-input);
+    color: var(--taics-text-primary);
+    transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+
+#taics-default-tone.taics-field-locked {
+    background-color: var(--taics-bg-disabled);
+    border-color: var(--taics-border-disabled);
+    color: var(--taics-text-disabled);
+    cursor: not-allowed;
+}
+
+#taics-default-tone:not(.taics-field-locked) {
+    background-color: var(--taics-bg-input);
+    border-color: var(--taics-border);
+    color: var(--taics-text-primary);
+    cursor: text;
+}
+
+body.taics-dark-mode #taics-default-tone:not(.taics-field-locked) {
+    background-color: #fff !important;
+    color: #000 !important;
+}
+
+body.taics-dark-mode #taics-default-tone.taics-field-locked {
+    background-color: #2c2c2c !important;
+    color: #ccc !important;
+}
+
+/* Language Support Section Enhancement */
+#taics-language {
+    padding-left: 40px; /* prostor za zastavu */
+}
+
+#taics-selected-flag {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 24px;
+}
+
+.taics-language-controls {
+    position: relative;
+        width: 100%;
+    }
+    
+    .taics-language-selector {
+    position: relative;
+    display: inline-block;
+    }
+    
+    .taics-language-flag {
+    font-size: 20px;
+    width: 24px;
+    text-align: center;
+    flex-shrink: 0;
+    }
+    
+.taics-language-input {
+    width: 100%;
+    box-sizing: border-box;
+    flex: 1;
+    padding-left: 15px;
+}
+
+.taics-language-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 32px;
+    right: 0;
+    background: var(--taics-bg-secondary);
+    border: 1px solid var(--taics-border);
+    border-radius: 6px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.taics-language-option {
+    padding: 12px 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.2s ease;
+    border-bottom: 1px solid var(--taics-border-light);
+}
+
+.taics-language-option:last-child {
+    border-bottom: none;
+}
+
+.taics-language-option:hover {
+    background: var(--taics-bg-tertiary);
+}
+
+.taics-language-option .flag {
+    font-size: 18px;
+    width: 25px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.taics-language-option .name {
+    flex: 1;
+    font-weight: 500;
+}
+
+.taics-language-option .native {
+    font-size: 12px;
+    color: var(--taics-text-secondary);
+    font-style: italic;
+}
+
+.taics-language-option.selected {
+    background: rgba(102, 126, 234, 0.1);
+    color: var(--taics-primary);
+    font-weight: 600;
+}
+
+.taics-language-status {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--taics-text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* API Provider Panel Enhancement */
+.taics-provider-info {
+    background: rgba(102, 126, 234, 0.05);
+    padding: 15px;
+    border-radius: 6px;
+    margin-top: 15px;
+    border-left: 4px solid var(--taics-primary);
+}
+
+.taics-provider-info-title {
+    font-weight: 600;
+    color: var(--taics-text-primary);
+    margin-bottom: 8px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#taics-provider-info-content {
+    font-size: 12px;
+    color: var(--taics-text-secondary);
+    line-height: 1.4;
+}
+
+/* API Key Field Enhancement */
+.taics-api-key-wrapper {
+    position: relative;
+}
+
+.taics-toggle-password {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--taics-text-secondary);
+    cursor: pointer;
+    padding: 5px;
+    transition: var(--taics-transition);
+}
+
+.taics-toggle-password:hover {
+    color: var(--taics-primary);
+}
+
+/* Status Indicators */
+.taics-settings-status {
+    margin: 15px 0;
+    text-align: center;
+}
+
+.taics-status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.taics-status-demo {
+    background: rgba(23, 162, 184, 0.1);
+    color: var(--taics-info);
+    border: 1px solid rgba(23, 162, 184, 0.2);
+}
+
+.taics-status-connected {
+    background: rgba(40, 167, 69, 0.1);
+    color: var(--taics-success);
+    border: 1px solid rgba(40, 167, 69, 0.2);
+}
+
+.taics-status-error {
+    background: rgba(220, 53, 69, 0.1);
+    color: var(--taics-danger);
+    border: 1px solid rgba(220, 53, 69, 0.2);
+}
+
+.taics-status-indicator i {
+    font-size: 8px;
+    animation: pulse 2s infinite;
+}
+
+/* Generation Mode Enhancements */
+select#taics-generation-mode option[disabled] {
+    color: var(--taics-text-secondary);
+    font-style: italic;
+}
+
+/* Content Preview Section */
+.taics-content-preview {
+    background: var(--taics-bg-secondary);
+    border: 1px solid var(--taics-border);
+    border-radius: var(--taics-border-radius);
+    margin-top: 25px;
+    padding: 20px;
+    grid-column: 1 / -1;
+}
+
+.taics-preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--taics-border-light);
+}
+
+.taics-preview-header h3 {
+    color: var(--taics-text-primary);
+    font-size: 1.2em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    padding: 0;
+}
+
+.taics-preview-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.taics-btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--taics-transition);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid transparent;
+    text-decoration: none;
+}
+
+.taics-btn-primary {
+    background: var(--taics-primary);
+    color: white;
+}
+
+.taics-btn-primary:hover {
+    background: var(--taics-secondary);
+    transform: translateY(-1px);
+    text-decoration: none;
+}
+
+.taics-btn-secondary {
+    background: var(--taics-bg-tertiary);
+    color: var(--taics-text-primary);
+    border-color: var(--taics-border);
+}
+
+.taics-btn-secondary:hover {
+    background: var(--taics-border);
+    transform: translateY(-1px);
+    text-decoration: none;
+}
+
+.taics-preview-content {
+    background: var(--taics-bg-tertiary);
+    border-radius: 6px;
+    padding: 20px;
+    min-height: 200px;
+    color: var(--taics-text-primary);
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+/* Loading States */
+.taics-field.loading {
+    background-image: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+    background-size: 200% 100%;
+    animation: fieldLoading 1.5s infinite;
+}
+
+@keyframes fieldLoading {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+/* Error and Success States */
+.taics-field.error {
+    border-color: var(--taics-danger) !important;
+    box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.15) !important;
+}
+
+.taics-field.success {
+    border-color: var(--taics-success) !important;
+    box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.15) !important;
+}
+
+/* Character Counter Enhancement */
+.taics-character-count.warning {
+    color: var(--taics-warning);
+}
+
+.taics-character-count.danger {
+    color: var(--taics-danger);
+}
+
+/* API Field Conditional Display */
+.taics-api-field {
+    display: none;
+}
+
+.taics-api-field.show {
+    display: block;
+}
+
+/* Responsive Design for Generate Tab */
+@media (max-width: 1200px) {
+    .taics-form-row-three {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+    
+    .taics-form-row-three .taics-form-group:nth-child(3) {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 1024px) {
+    .taics-generate-layout {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    
+    .taics-settings-panel {
+        position: static;
+        order: -1;
+    }
+    
+    .taics-form-row-three {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    
+    .taics-form-row {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+}
+
+@media (max-width: 768px) {
+    .taics-language-dropdown {
+        left: 0;
+        max-height: 200px;
+    }
+    
+    .taics-language-option {
+        padding: 10px 12px;
+        gap: 10px;
+    }
+    
+    .taics-language-option .flag {
+        font-size: 16px;
+        width: 20px;
+    }
+    
+    .taics-settings-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    
+    .taics-preview-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    
+    .taics-preview-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+    
+    .taics-form-row-three {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+    
+    .taics-form-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    .taics-content-form {
+        padding: 15px;
+    }
+    
+    .taics-settings-panel .taics-settings-content {
+        padding: 15px;
+    }
+    
+    .taics-section-header h2 {
+        font-size: 1.4em;
+    }
+    
+    .taics-section-header h3 {
+        font-size: 1.0em;
+        padding: 12px 15px;
+    }
+    
+    .taics-language-selector {
+        gap: 5px;
+    }
+    
+    .taics-language-flag {
+        font-size: 18px;
+        width: 20px;
+    }
+    
+    #taics-topic {
+        min-height: 80px;
+        font-size: 14px;
+    }
+}
+

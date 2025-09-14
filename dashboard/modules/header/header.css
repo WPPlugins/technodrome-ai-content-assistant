@@ -1,0 +1,288 @@
+/**
+ * TAICS Header Module - FIXED No Duplicate Icons
+ * 
+ * @package TAICS_Content_Assistant
+ * @version 2.0.0
+ */
+
+/* COMPLETE RESET - NO WordPress interference */
+.taics-header-main,
+.taics-header,
+.taics-header *,
+.taics-header *::before,
+.taics-header *::after {
+    all: unset !important;
+    display: block !important;
+    box-sizing: border-box !important;
+}
+
+/* MAIN HEADER CONTAINER - NO MARGINS */
+.taics-header-main {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+    overflow: hidden !important;
+    position: relative !important;
+}
+
+/* EXACT DASHBOARD CONTENT ALIGNMENT */
+.taics-header {
+    width: calc(100% - 40px) !important; /* Exact same as dashboard content */
+    margin: 0 20px !important; /* Exact same as dashboard content */
+    padding: 20px 0 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    background: transparent !important;
+    color: white !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+    min-height: 80px !important;
+    position: relative !important;
+}
+
+/* LEFT SECTION - TIGHT LAYOUT */
+.taics-header-left {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 2px !important; /* Minimal gap */
+    flex: 1 !important;
+    color: white !important;
+}
+
+.taics-header-top-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 15px !important;
+}
+
+/* FIXED: Only style Unicode emoji, no CSS-generated icons */
+.taics-header-icon {
+    font-size: 2.2em !important;
+    color: white !important;
+    line-height: 1 !important;
+    display: inline-block !important;
+}
+
+/* REMOVED: CSS ::before that was adding duplicate FontAwesome icon */
+
+.taics-header-component-name {
+    font-size: 1.6rem !important;
+    font-weight: 700 !important;
+    color: white !important;
+    white-space: nowrap !important;
+    line-height: 1 !important;
+}
+
+/* ABSOLUTE SINGLE LINE SUBTITLE */
+.taics-header-subtitle {
+    font-size: 0.7rem !important; /* Even smaller to fit */
+    font-weight: 300 !important;
+    color: rgba(255, 255, 255, 0.95) !important;
+    line-height: 1 !important;
+    margin-top: 0 !important;
+    white-space: nowrap !important; /* ABSOLUTE NO WRAPPING */
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 400px !important; /* Strict width limit */
+    display: block !important;
+}
+
+/* FORCE INLINE FOR LINKS - NO WRAPPING */
+.taics-header-subtitle a {
+    color: rgba(255, 255, 255, 0.95) !important;
+    text-decoration: none !important;
+    font-weight: 400 !important;
+    white-space: nowrap !important;
+    display: inline !important; /* Force inline */
+}
+
+.taics-header-subtitle a:hover {
+    color: white !important;
+    text-decoration: underline !important;
+}
+
+/* RIGHT SECTION - ABSOLUTE POSITIONING */
+.taics-header-right {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 15px !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+}
+
+.taics-header-user-info {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    gap: 6px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: white !important;
+    margin-right: 15px !important;
+}
+
+.taics-header-user-name {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+}
+
+.taics-header-version {
+    font-size: 11px !important;
+    padding: 4px 10px !important;
+    border-radius: 12px !important;
+    text-transform: uppercase !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.5px !important;
+}
+
+/* PLAN BADGES */
+.taics-header-version.taics-plan-free {
+    background: #28a745 !important;
+    color: white !important;
+}
+
+.taics-header-version.taics-plan-pro {
+    background: #007bff !important;
+    color: white !important;
+}
+
+.taics-header-version.taics-plan-premium {
+    background: #fd7e14 !important;
+    color: white !important;
+}
+
+/* LICENSE FIELDS */
+.taics-header-license-fields {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+
+.taics-header-license-input {
+    width: 180px !important;
+    height: 38px !important;
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    border-radius: 6px !important;
+    background: rgba(255, 255, 255, 0.15) !important;
+    color: white !important;
+    font-family: 'Segoe UI', sans-serif !important;
+}
+
+.taics-header-license-input::placeholder {
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.taics-header-license-input:focus {
+    background: rgba(255, 255, 255, 0.25) !important;
+    border-color: rgba(255, 255, 255, 0.5) !important;
+    outline: none !important;
+}
+
+/* FIXED: License button uses Unicode emoji from HTML, no CSS-generated icon */
+.taics-header-license-btn {
+    width: 42px !important;
+    height: 38px !important;
+    padding: 10px !important;
+    font-size: 16px !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    border-radius: 6px !important;
+    background: rgba(255, 255, 255, 0.2) !important;
+    color: white !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: all 0.3s ease !important;
+}
+
+.taics-header-license-btn:hover {
+    background: rgba(255, 255, 255, 0.3) !important;
+    border-color: rgba(255, 255, 255, 0.5) !important;
+    transform: translateY(-1px) !important;
+}
+
+/* REMOVED: All CSS ::before pseudo-elements that were generating duplicate icons */
+
+/* RESPONSIVE */
+@media (max-width: 1200px) {
+    .taics-header {
+        margin: 0 15px !important;
+        width: calc(100% - 30px) !important;
+    }
+}
+
+@media (max-width: 1024px) {
+    .taics-header {
+        flex-direction: column !important;
+        gap: 15px !important;
+        margin: 0 15px !important;
+        text-align: center !important;
+        align-items: center !important;
+    }
+    
+    .taics-header-left {
+        width: 100% !important;
+        align-items: center !important;
+        text-align: center !important;
+    }
+    
+    .taics-header-right {
+        width: 100% !important;
+        justify-content: center !important;
+        margin: 0 !important;
+    }
+    
+    .taics-header-license-fields {
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+    }
+    
+    .taics-header-user-info {
+        align-items: center !important;
+        margin-right: 0 !important;
+    }
+    
+    .taics-header-subtitle {
+        white-space: normal !important;
+        max-width: none !important;
+        text-align: center !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .taics-header-component-name {
+        font-size: 1.4rem !important;
+    }
+    
+    .taics-header-subtitle {
+        font-size: 0.65rem !important;
+    }
+    
+    .taics-header-license-input {
+        width: 150px !important;
+        font-size: 12px !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .taics-header-subtitle {
+        font-size: 0.6rem !important;
+        line-height: 1.2 !important;
+    }
+    
+    .taics-header-license-fields {
+        gap: 5px !important;
+    }
+    
+    .taics-header-license-input {
+        width: 120px !important;
+    }
+}

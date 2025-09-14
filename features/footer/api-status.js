@@ -1,0 +1,225 @@
+(function($) {
+    'use strict';
+
+    const TAICS_API_Status = {
+        isInitialized: false,
+        statusElement: null,
+        statusDot: null,
+        checkInterval: null,
+
+        init: function() {
+            if (this.isInitialized) {
+                console.log('TAICS API Status already initialized, skipping...');
+                return;
+            }
+            
+            console.log('Initializing API Status module');
+            
+            // Cache DOM elements
+            this.statusElement = $('#taics-status-text');
+            this.statusDot = $('#taics-status-dot');
+            
+            // Bind events
+            this.bindEvents();
+            
+            // Start monitoring provider changes
+            this.startMonitoring();
+            
+            this.isInitialized = true;
+            console.log('API Status module initialized successfully');
+        },
+
+        bindEvents: function() {
+            const self = this;
+            
+            // Manual refresh button
+            const btn = document.getElementById('taics-api-status-btn');
+            if (btn) {
+                btn.removeEventListener('click', this.refresh.bind(this));
+                btn.addEventListener('click', this.refresh.bind(this));
+            }
+            
+            // Listen for AI provider changes
+            $(document).on('change', '#taics-ai-provider', function() {
+                setTimeout(() => self.checkCurrentProvider(), 200);
+            });
+            
+            $(document).on('change', '#taics-ai-model', function() {
+                setTimeout(() => self.checkCurrentProvider(), 200);
+            });
+            
+            $(document).on('input blur', '#taics-api-key', function() {
+                setTimeout(() => self.checkCurrentProvider(), 300);
+            });
+            
+            // Listen for provider module events if available
+            $(document).on('taics_provider_changed.api-status', (e, provider) => {
+                setTimeout(() => self.checkCurrentProvider(), 100);
+            });
+            
+            $(document).on('taics_model_changed.api-status', (e, model) => {
+                setTimeout(() => self.checkCurrentProvider(), 100);
+            });
+        },
+
+        startMonitoring: function() {
+            const self = this;
+            
+            // Initial check
+            setTimeout(() => {
+                self.checkCurrentProvider();
+            }, 500);
+            
+            // Periodic check every 3 seconds
+            this.checkInterval = setInterval(() => {
+                self.checkCurrentProvider();
+            }, 3000);
+        },
+
+        checkCurrentProvider: function() {
+            // Get current values directly from DOM
+            const provider = $('#taics-ai-provider').val() || 'demo';
+            const model = $('#taics-ai-model').val() || '';
+            const apiKey = $('#taics-api-key').val() || '';
+            
+            let status = 'disconnected';
+            let displayText = 'Disconnected';
+            
+            if (provider === 'demo') {
+                status = 'demo';
+                displayText = 'Demo Mode';
+            } else if (apiKey && apiKey.trim().length > 10) {
+                // Basic validation that API key exists and has reasonable length
+                if (this.validateApiKeyFormat(provider, apiKey)) {
+                    status = 'connected';
+                    displayText = this.getProviderDisplayName(provider) + ' Ready';
+                } else {
+                    status = 'error';
+                    displayText = 'Invalid API Key';
+                }
+            } else {
+                status = 'disconnected';
+                displayText = 'No API Key';
+            }
+            
+            this.setStatus(status, displayText);
+        },
+
+        validateApiKeyFormat: function(provider, apiKey) {
+            const formats = {
+                openai: /^sk-[a-zA-Z0-9]{48,}$/,
+                anthropic: /^sk-ant-[a-zA-Z0-9_-]{95,}$/,
+                google: /^[A-Za-z0-9_-]{20,}$/,
+                deepseek: /^sk-[a-zA-Z0-9]{48,}$/,
+                cohere: /^[A-Za-z0-9]{30,}$/
+            };
+            
+            if (!formats[provider]) {
+                return apiKey.length > 10; // Basic length check for unknown providers
+            }
+            
+            return formats[provider].test(apiKey);
+        },
+
+        getProviderDisplayName: function(provider) {
+            const names = {
+                demo: 'Demo',
+                openai: 'OpenAI',
+                anthropic: 'Claude',
+                google: 'Gemini',
+                deepseek: 'DeepSeek',
+                cohere: 'Cohere'
+            };
+            
+            return names[provider] || provider.charAt(0).toUpperCase() + provider.slice(1);
+        },
+
+        refresh: function() {
+            console.log('API Status refresh clicked');
+            this.setStatus('checking', 'Checking...');
+            
+            // Add visual feedback
+            const refreshIcon = $('#taics-status-refresh');
+            refreshIcon.addClass('fa-spin');
+            
+            setTimeout(() => {
+                this.checkCurrentProvider();
+                refreshIcon.removeClass('fa-spin');
+            }, 1000);
+        },
+
+        setStatus: function(status, customText = null) {
+            const statusTextMap = {
+                demo: 'Demo Mode',
+                ready: 'Ready',
+                checking: 'Checking...',
+                connected: 'Connected', 
+                disconnected: 'No API Key',
+                error: 'Invalid Key'
+            };
+            
+            const statusClassMap = {
+                demo: 'taics-api-status-yellow',
+                ready: 'taics-api-status-green',
+                checking: 'taics-api-status-yellow',
+                connected: 'taics-api-status-green',
+                disconnected: 'taics-api-status-red',
+                error: 'taics-api-status-red'
+            };
+            
+            // Use custom text if provided, otherwise use default
+            const displayText = customText || statusTextMap[status] || 'Unknown';
+            
+            if (this.statusElement && this.statusElement.length) {
+                this.statusElement.text(displayText);
+            }
+            
+            // Update dot color
+            if (this.statusDot && this.statusDot.length) {
+                this.statusDot.removeClass('taics-status-dot-green taics-status-dot-yellow taics-status-dot-red');
+                const dotClass = statusClassMap[status] ? statusClassMap[status].replace('taics-api-status-', 'taics-status-dot-') : 'taics-status-dot-red';
+                this.statusDot.addClass(dotClass);
+            }
+            
+            // Update button background
+            const $btn = $('#taics-api-status-btn');
+            if ($btn.length) {
+                $btn.removeClass('taics-api-status-green taics-api-status-yellow taics-api-status-red');
+                $btn.addClass(statusClassMap[status] || 'taics-api-status-red');
+            }
+        },
+
+        cleanup: function() {
+            const btn = document.getElementById('taics-api-status-btn');
+            if (btn) {
+                btn.removeEventListener('click', this.refresh.bind(this));
+            }
+            
+            $(document).off('.api-status');
+            $(document).off('change', '#taics-ai-provider');
+            $(document).off('change', '#taics-ai-model');
+            $(document).off('input blur', '#taics-api-key');
+            
+            if (this.checkInterval) {
+                clearInterval(this.checkInterval);
+                this.checkInterval = null;
+            }
+            
+            this.isInitialized = false;
+            console.log('API Status module cleaned up');
+        }
+    };
+
+    // Export immediately to global scope
+    window.TAICS_API_Status = TAICS_API_Status;
+
+    // Initialize when document is ready
+    $(document).ready(function() {
+        setTimeout(function() {
+            if (!TAICS_API_Status.isInitialized) {
+                TAICS_API_Status.init();
+            }
+        }, 300);
+    });
+
+})(jQuery);
