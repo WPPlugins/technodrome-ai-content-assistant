@@ -79,7 +79,7 @@ $clean_example_text = wp_strip_all_tags('<p>Some HTML content</p>');
                 echo sprintf(
                     /* translators: 1: version number, 2: author link, 3: year */
                     esc_html__('AI-powered content generation v%1$s by %2$s %3$s', 'technodrome-ai-content-assistant'),
-                    '2.0.0',
+                    esc_html(TAICS_VERSION),
                     '<a href="https://technodrome.nasrpskom.com/wordpress-plugins-1/ai-content-assistant-wordpress-plugin" target="_blank" rel="noopener noreferrer">' . esc_html__('Technodrome', 'technodrome-ai-content-assistant') . '</a>',
                     '2025'
                 );
@@ -89,7 +89,7 @@ $clean_example_text = wp_strip_all_tags('<p>Some HTML content</p>');
         
         <div class="taics-header-right">
             <div class="taics-header-user-info">
-                <span class="taics-header-user-name"><?php echo esc_html($user_name . ' v2.0.0'); ?></span>
+                <span class="taics-header-user-name"><?php echo esc_html($user_name . ' v' . esc_html(TAICS_VERSION)); ?></span>
                 <span class="taics-header-version taics-plan-<?php echo esc_attr($user_plan); ?>">
                     <?php echo esc_html(strtoupper($user_plan)); ?>
                 </span>
@@ -149,7 +149,7 @@ if (is_admin()) {
             wp_localize_script($script_handle, 'taics_header', array(
                 'user_name' => $user_name,
                 'user_plan' => $user_plan,
-                'version' => '2.0.0',
+                'version' => esc_html(TAICS_VERSION),
                 'site_url' => $site_url,
                 'has_license' => !empty($license_key)
             ));

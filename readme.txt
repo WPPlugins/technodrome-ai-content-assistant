@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 2.1.0
+Stable tag: 2.2.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -131,6 +131,17 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 6. Settings and configuration panel
 
 == Changelog ==
+
+= 2.2.0 - 2025-09-28 =
+* **Improvement:** Enhanced the footer UI with real-time information about the currently active profile and plugin usage statistics.
+* **Fix:** Corrected an issue where the plugin version was not dynamically displayed in the header. The version now correctly shows 2.2.0.
+* **Fix:** Hardened the plugin against various WordPress Plugin Check warnings, including output escaping, nonce sanitization, and fixing the stable tag mismatch.
+
+= 2.1.0 - 2025-09-28 =
+* **Improvement:** Overhauled the license validation system to be more robust and secure. All AJAX calls now use a unified nonce system, resolving critical `403 Forbidden` errors and `Invalid nonce` issues.
+* **Improvement:** Hardened the plugin against double-loading errors by implementing singleton initialization patterns, resolving `Cannot redeclare function` fatal errors.
+* **Fix:** Corrected an issue where the plugin version was hardcoded in the header and not dynamically displayed. The version now correctly shows 2.1.0.
+* **Fix:** Removed a duplicate and non-functional AJAX handler for license validation that was causing conflicts.
 
 = 2.0.0 =
 * Major refactor and rewrite for WordPress plugin compatibility.

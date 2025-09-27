@@ -354,7 +354,7 @@ class TAICS_License_Manager {
      */
     public function ajax_validate_license() {
         // Fleksibilnija nonce provera
-        if (!wp_verify_nonce(wp_unslash($_POST['nonce'] ?? ''), 'taics_ajax_nonce')) {
+        if (!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'] ?? '')), 'taics_ajax_nonce')) {
             wp_send_json_error('Invalid security token');
             return;
         }
@@ -394,7 +394,7 @@ class TAICS_License_Manager {
         // FIXED: Use dashboard nonce if available, license nonce as fallback
         $nonce_check = false;
         if (isset($_POST['nonce'])) {
-            $nonce_check = wp_verify_nonce(wp_unslash($_POST['nonce']), 'taics_ajax_nonce');
+            $nonce_check = wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'taics_ajax_nonce');
         }
         
         if (!$nonce_check) {
@@ -415,6 +415,7 @@ class TAICS_License_Manager {
      * AJAX endpoint for checking specific feature access
      */
     public function ajax_check_feature_access() {
+        $nonce_to_check = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         
         if (!current_user_can('edit_posts')) {
@@ -506,6 +507,7 @@ class TAICS_License_Manager {
      * AJAX endpoint for license activation
      */
     public function ajax_activate_license() {
+        $nonce_to_check = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -536,6 +538,7 @@ class TAICS_License_Manager {
      * AJAX endpoint for license validation with site
      */
     public function ajax_validate_license_with_site() {
+        $nonce_to_check = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -568,6 +571,7 @@ class TAICS_License_Manager {
      * AJAX endpoint for license deactivation
      */
     public function ajax_deactivate_license() {
+        $nonce_to_check = isset($_POST['nonce']) ? sanitize_text_field(wp_unslash($_POST['nonce'])) : '';
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));

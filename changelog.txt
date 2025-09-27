@@ -1,5 +1,18 @@
 # Changelog
 
+## Version 2.2.0 - UI and Security Enhancements
+
+- **Improvement:** Enhanced the footer UI with real-time information about the currently active profile and plugin usage statistics.
+- **Fix:** Corrected an issue where the plugin version was hardcoded in the header and not dynamically displayed. The version now correctly shows 2.2.0.
+- **Fix:** Hardened the plugin against various WordPress Plugin Check warnings, including output escaping, nonce sanitization, and fixing the stable tag mismatch.
+
+## Version 2.1.0 - Security and Stability Update
+
+- **Improvement:** Overhauled the license validation system to be more robust and secure. All AJAX calls now use a unified nonce system, resolving critical `403 Forbidden` errors and `Invalid nonce` issues.
+- **Improvement:** Hardened the plugin against double-loading errors by implementing singleton initialization patterns, resolving `Cannot redeclare function` fatal errors.
+- **Fix:** Corrected an issue where the plugin version was hardcoded in the header and not dynamically displayed. The version now correctly shows 2.1.0.
+- **Fix:** Removed a duplicate and non-functional AJAX handler for license validation that was causing conflicts.
+
 ## Version 2.0.0 - Full rewrite and modernization
 
 - Completely refactored plugin architecture

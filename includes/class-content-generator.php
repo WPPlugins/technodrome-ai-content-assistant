@@ -475,7 +475,6 @@ class TAICS_Content_Generator {
         $prompt .= "- Provide factual, helpful information\n";
         $prompt .= "- Write in a professional but accessible tone\n";
         $prompt .= "- Structure the content logically with introduction, main sections, and conclusion\n";
-        $prompt .= "- Use HTML formatting for headings (h2, h3) and paragraphs\n\n";
         
         if ($language !== 'en-US') {
             $prompt .= "IMPORTANT: Write the entire response in {$language_name}. Do not use English except for HTML tags.\n\n";

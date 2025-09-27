@@ -797,3 +797,177 @@ body.taics-dark-mode .taics-profile-btn-wide:hover {
         width: 6px;
     }
 }
+
+/* ===== COMPACT FOOTER BOTTOM - QUICK START GUIDE ===== */
+
+/* Hide old profile integration footer */
+.taics-profile-integration-footer-compact {
+    display: none !important;
+}
+
+/* New compact footer bottom layout */
+.taics-footer-bottom-compact {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    border-top: 1px solid var(--taics-border-light);
+    background: var(--taics-bg-tertiary);
+    font-size: 11px;
+    color: var(--taics-text-secondary);
+    margin: 0;
+    border-radius: 0;
+}
+
+/* Active Profile Info - Left Side */
+.taics-active-profile-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    color: var(--taics-text-secondary);
+}
+
+.taics-active-profile-info strong {
+    color: var(--taics-text-primary);
+    font-weight: 600;
+}
+
+#taics-active-profile-name,
+#taics-profile-ai,
+#taics-profile-length {
+    color: var(--taics-primary);
+    font-weight: 600;
+}
+
+/* Quick Start Guide - Right Side */
+.taics-quick-start-guide {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 11px;
+}
+
+.taics-quick-start-guide strong {
+    color: var(--taics-text-primary);
+    margin-right: 6px;
+    font-weight: 600;
+}
+
+.taics-guide-step {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    color: var(--taics-text-secondary);
+}
+
+.taics-step-number {
+    background: linear-gradient(135deg, var(--taics-primary) 0%, #3498db 100%);
+    color: white;
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: bold;
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Dark Mode Support */
+body.taics-dark-mode .taics-footer-bottom-compact {
+    background: var(--taics-bg-primary);
+    border-top-color: var(--taics-border);
+    color: var(--taics-text-secondary);
+}
+
+body.taics-dark-mode .taics-active-profile-info strong,
+body.taics-dark-mode .taics-quick-start-guide strong {
+    color: var(--taics-text-primary);
+}
+
+body.taics-dark-mode .taics-step-number {
+    background: linear-gradient(135deg, var(--taics-primary) 0%, #2980b9 100%);
+}
+
+/* ===== RESPONSIVE DESIGN FOR QUICK START GUIDE ===== */
+@media (max-width: 1200px) {
+    .taics-footer-bottom-compact {
+        flex-direction: column;
+        gap: 6px;
+        text-align: center;
+        padding: 10px 16px;
+    }
+    
+    .taics-quick-start-guide {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+    }
+    
+    .taics-guide-step {
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 768px) {
+    .taics-footer-bottom-compact {
+        padding: 8px 12px;
+        font-size: 10px;
+    }
+    
+    .taics-guide-step {
+        font-size: 9px;
+    }
+    
+    .taics-quick-start-guide {
+        gap: 8px;
+    }
+    
+    .taics-step-number {
+        width: 14px;
+        height: 14px;
+        font-size: 8px;
+    }
+    
+    .taics-active-profile-info {
+        gap: 4px;
+    }
+}
+
+@media (max-width: 480px) {
+    .taics-footer-bottom-compact {
+        padding: 6px 10px;
+        font-size: 9px;
+        gap: 4px;
+    }
+    
+    .taics-guide-step {
+        font-size: 8px;
+        gap: 3px;
+    }
+    
+    .taics-step-number {
+        width: 12px;
+        height: 12px;
+        font-size: 7px;
+    }
+    
+    .taics-quick-start-guide {
+        gap: 6px;
+    }
+    
+    /* Stack guide steps vertically on very small screens */
+    .taics-quick-start-guide {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .taics-footer-bottom-compact {
+        flex-direction: column;
+        gap: 8px;
+    }
+}
