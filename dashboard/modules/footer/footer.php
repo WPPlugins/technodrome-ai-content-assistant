@@ -1,9 +1,9 @@
 <?php
 /**
- * Footer Module - FIXED with Unicode Icons & Quick Start Guide
+ * Footer Module - FIXED with Unicode Icons & Reduced Text
  *
  * @package TAICS_Content_Assistant
- * @version 2.1.0
+ * @version 2.0.0
  */
 
 // Prevent direct access
@@ -84,7 +84,7 @@ $current_status = $status_config[$api_status] ?? $status_config['ready'];
                 </button>
                 <?php endfor; ?>
             </div>
-            <!-- Save/Edit Profile Button -->
+            <!-- START MODIFICATION: Save/Edit Profile Button -->
             <div class="taics-save-edit-profile">
                 <button
                     class="taics-btn taics-save-edit-btn-large"
@@ -101,17 +101,23 @@ $current_status = $status_config[$api_status] ?? $status_config['ready'];
                 </div>
                         </button>
                     </div>
+            <!-- END MODIFICATION: Save/Edit Profile Button -->
             </div>
-        <!-- Generate Content Section - Center - HIGHLIGHTED BLUE BUTTON -->
+        <!-- Generate Content Section - Center -->
         <div class="taics-footer-center">
             <button
                 class="taics-generate-btn-xl"
                 id="taics-generate-content-btn"
                 title="<?php esc_attr_e('Generate AI Content', 'technodrome-ai-content-assistant'); ?>">
                 <span class="taics-generate-icon">✨</span>
-                <span class="taics-btn-text-single">
-                    <?php esc_html_e('GENERATE CONTENT', 'technodrome-ai-content-assistant'); ?>
-                </span>
+                <div class="taics-btn-text-double">
+                    <span class="taics-btn-text-main">
+                        <?php esc_html_e('GENERATE CONTENT', 'technodrome-ai-content-assistant'); ?>
+                    </span>
+                    <span class="taics-btn-text-sub" id="taics-generate-status">
+                        <?php esc_html_e('create article', 'technodrome-ai-content-assistant'); ?>
+                    </span>
+                </div>
             </button>
         </div>
 
@@ -171,37 +177,36 @@ $current_status = $status_config[$api_status] ?? $status_config['ready'];
                     <span class="taics-status-refresh" id="taics-status-refresh">🔄</span>
                 </button>
             </div>
+
+            <!-- START MODIFICATION: Active Profile Info in Footer -->
+            <div style="font-size: 130%; margin-top: 10px; padding-top: 5px; border-top: 1px solid #ccc; color: #555;">
+                <strong><?php esc_html_e('Active Profile:', 'technodrome-ai-content-assistant'); ?></strong>
+                <span id="taics-active-profile-name">Profile <?php echo esc_html($active_profile); ?></span>
+                 | AI: <span id="taics-profile-ai">-</span>
+                 | <?php esc_html_e('Length:', 'technodrome-ai-content-assistant'); ?> <span id="taics-profile-length">-</span>
+        </div>
+            <!-- END MODIFICATION: Active Profile Info in Footer -->
         </div>
     </div>
 
-    <!-- Quick Start Guide & Active Profile Info Footer -->
-    <div class="taics-footer-bottom-compact">
-        <!-- Active Profile Info - Left Side -->
-        <div class="taics-active-profile-info">
-            <strong><?php esc_html_e('Active Profile:', 'technodrome-ai-content-assistant'); ?></strong>
-            <span id="taics-active-profile-name">Profile <?php echo esc_html($active_profile); ?></span>
-            | AI: <span id="taics-profile-ai">-</span>
-            | <?php esc_html_e('Length:', 'technodrome-ai-content-assistant'); ?> <span id="taics-profile-length">-</span>
-        </div>
-        
-        <!-- Quick Start Guide - Right Side -->
-        <div class="taics-quick-start-guide">
-            <strong><?php esc_html_e('Quick Start Guide:', 'technodrome-ai-content-assistant'); ?></strong>
-            <span class="taics-guide-step">
-                <span class="taics-step-number">1</span>
-                <?php esc_html_e('Save settings to Profile 1-6', 'technodrome-ai-content-assistant'); ?>
+    <!-- Profile Integration Info Footer - REDUCED TEXT SIZE BY 40% -->
+    <div class="taics-profile-integration-footer-compact">
+        <div class="taics-integration-info-compact">
+            <span class="taics-info-item-compact">
+                <span class="taics-unicode-icon">👤</span>
+                <strong><?php esc_html_e('Profile Integration v2.0.0', 'technodrome-ai-content-assistant'); ?></strong>
             </span>
-            <span class="taics-guide-step">
-                <span class="taics-step-number">2</span>
-                <?php esc_html_e('Select desired profile', 'technodrome-ai-content-assistant'); ?>
+            <span class="taics-info-item-compact">
+                <?php esc_html_e('All settings, content rules, templates, and photos', 'technodrome-ai-content-assistant'); ?>
             </span>
-            <span class="taics-guide-step">
-                <span class="taics-step-number">3</span>
-                <?php esc_html_e('Enter article topic', 'technodrome-ai-content-assistant'); ?>
+            <span class="taics-info-item-compact">
+                <?php esc_html_e('Auto-Save: Settings saved to profile when you click SAVE PROFILE', 'technodrome-ai-content-assistant'); ?>
             </span>
-            <span class="taics-guide-step">
-                <span class="taics-step-number">4</span>
-                <?php esc_html_e('Click Generate Content', 'technodrome-ai-content-assistant'); ?>
+            <span class="taics-info-item-compact">
+                <?php esc_html_e('32 languages with native support', 'technodrome-ai-content-assistant'); ?>
+            </span>
+            <span class="taics-info-item-compact">
+                <?php esc_html_e('9 templates with 0-3 photos each', 'technodrome-ai-content-assistant'); ?>
             </span>
         </div>
     </div>
@@ -237,8 +242,11 @@ if (is_admin() && wp_script_is('taics-dashboard-js', 'enqueued')) {
             'profile_loaded' => __('Profile loaded successfully!', 'technodrome-ai-content-assistant'),
             'api_connected' => __('API Connected', 'technodrome-ai-content-assistant'),
             'api_failed' => __('Connection Failed', 'technodrome-ai-content-assistant'),
+            /* translators: Message shown when topic field is empty on generate click. */
             'enter_topic' => __('Please enter a topic', 'technodrome-ai-content-assistant'),
+            /* translators: Message shown when no profile is loaded or created. */
             'load_create_profile' => __('Please load or create a profile first', 'technodrome-ai-content-assistant'),
+            /* translators: Message shown when profile is incomplete for generation. */
             'profile_incomplete' => __('Profile incomplete', 'technodrome-ai-content-assistant')
         )
     ));

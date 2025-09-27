@@ -150,19 +150,22 @@
         },
         
         collectLayoutTemplateData: function() {
-            // Get template ID from TAICS_Template_Selector module
-            const templateId = window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function'
-                ? window.TAICS_Template_Selector.getValue()
-                : ($('input[name="layout_template"]:checked').val() || '1');
-
-            // IMPORTANT: Photos are NOT saved in profile - they are global and persist in user_meta
-            // Photos and their links remain visible across all profiles until manually removed
-
-            console.log('Layout template data collected (save-button):', { template_id: parseInt(templateId) });
-
+            const templateId = $('.taics-template-selector:checked').val() || 
+                             $('input[name="taics-template"]:checked').val() || 1;
+            const photos = [];
+            
+            $('.taics-photo-upload-slot.has-photo').each(function() {
+                const $slot = $(this);
+                photos.push({
+                    slot: $slot.data('slot'),
+                    url: $slot.find('img').attr('src'),
+                    alt: $slot.find('img').attr('alt') || ''
+                });
+            });
+            
             return {
                 template_id: parseInt(templateId),
-                photos: [] // Photos are dynamic content, not saved in profile
+                photos: photos
             };
         },
         

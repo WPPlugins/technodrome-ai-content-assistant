@@ -201,12 +201,12 @@ if (is_admin() && wp_script_is('taics-dashboard', 'enqueued')) {
                            title="<?php esc_attr_e('View Post', 'technodrome-ai-content-assistant'); ?>">
                             🔗
                         </a>
-                        <button type="button"
-                                class="taics-action-btn taics-btn-delete"
-                                data-post-id="<?php echo esc_attr($item['id']); ?>"
-                                title="<?php esc_attr_e('Move to Trash', 'technodrome-ai-content-assistant'); ?>">
+                        <a href="<?php echo esc_url(wp_nonce_url(admin_url('post.php?post=' . $item['id'] . '&action=trash'), 'trash-post_' . $item['id'])); ?>"
+                           class="taics-action-btn taics-btn-delete"
+                           target="_blank"
+                           title="<?php esc_attr_e('Move to Trash', 'technodrome-ai-content-assistant'); ?>">
                             🗑️
-                        </button>
+                        </a>
                         <a href="<?php echo esc_url($item['edit_link']); ?>"
                            class="taics-action-btn taics-btn-edit"
                            target="_blank"

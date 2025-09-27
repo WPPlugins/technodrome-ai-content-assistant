@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 2.7.1
+Stable tag: 2.1.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -131,67 +131,6 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 6. Settings and configuration panel
 
 == Changelog ==
-
-= 2.7.1 - 2025-01-16 =
-* **NEW FEATURE:** Added photo link functionality - images in articles can now be clickable and redirect to custom URLs
-* **IMPROVEMENT:** Photo links persist across profile switches and tab navigation
-* **IMPROVEMENT:** Photo links are properly saved in user metadata and sent during content generation
-* **FIX:** Removed debug error_log calls to comply with WordPress Plugin Check requirements
-* **IMPROVEMENT:** Images with links are now wrapped in anchor tags with target="_blank" and proper security attributes
-
-= 2.6.1 - 2024-10-03 =
-*   **Enhancement:** Significantly improved the user experience in the "History" tab.
-*   **Feature:** After generating an article, the user is now automatically switched to the History tab.
-*   **Feature:** The History tab now automatically refreshes with the latest content without needing a page reload.
-*   **Feature:** Deleting articles from the History tab is now instant (via AJAX) and no longer opens a new window. The deleted item is removed from the list with an animation.
-*   **Fix:** Resolved a bug where the history list wouldn't update correctly after specific actions.
-
-= 2.6.0 - 2024-09-30 =
-* **CRITICAL FIX:** Implemented a robust HTML DOM parser (`DOMDocument` with `XPath`) for image insertion. This resolves the critical bug where images were not appearing in generated articles by correctly preserving all HTML tags (headings, lists, etc.) during manipulation.
-* **IMPROVEMENT:** Refactored the JavaScript `setValue()` function for photo positions to handle multiple data formats (Array and Object), preventing errors when loading photo data from different sources (user meta vs. AJAX responses).
-* **IMPROVEMENT:** Corrected the profile loading logic (`loadLayoutTemplateData`) to no longer interfere with photo selections, reinforcing that photos are dynamic content separate from static profiles.
-* **FIX:** Resolved a bug where the `cleanup()` function in the photo management module was incorrectly clearing selected photos during tab switching, causing the generation process to fail. Photo data now persists correctly.
-
-= 2.5.0 - 2024-09-29 =
-* **NEW FEATURE:** Added "Schedule Publishing" for PRO and PREMIUM users, allowing automated content generation and publishing at a future date and time.
-* **IMPROVEMENT:** Reworked the scheduler statistics logic to correctly filter and display user-specific scheduled articles.
-* **FIX:** Resolved a critical bug where scheduled articles were not appearing in the schedule list due to incorrect user ID filtering.
-* **SECURITY:** Hardened the AI provider class by adding escaping to error message outputs, passing WordPress Plugin Check requirements.
-
-= 2.4.2 - 2024-09-29 =
-* **UI IMPROVEMENT:** Enhanced the user interface for the "Add Content Title" field for better clarity and usability.
-* **UI IMPROVEMENT:** Redesigned the "Generate Content" button with improved visual feedback during the content generation process.
-
-= 2.4.0 - 2024-09-28 =
-* **REFACTOR:** Reworked the entire content generation logic. The system now exclusively uses settings from the saved active profile, making generation more reliable and predictable.
-* **FIX:** Resolved a series of bugs that prevented the "Generate Content" button from functioning correctly under various conditions.
-* **FIX:** Corrected the data flow for API keys and AI model settings, ensuring the correct provider is used.
-* **IMPROVEMENT:** Simplified the AJAX request for content generation, improving security and performance.
-
-= 2.3.0 - 2025-09-29 =
-* **Improvement:** Added a new 'Default Tone' selector to the Generate tab, allowing users to set a consistent writing tone across all generated content.
-* **Fix:** Resolved a persistent issue where notifications would occasionally appear duplicated upon loading the dashboard.
-* **Fix:** Addressed a CSS bug causing a "not-allowed" cursor to appear incorrectly over various input fields.
-* **Fix:** Corrected several visual and functional inconsistencies with Dark Mode, particularly within the Generate tab.
-* **UI:** Implemented minor visual enhancements to the header and footer for a cleaner user experience.
-* **Minor bug fixes
-
-= 2.2.5 - 2025-09-28 =
-* **UI:** Minor cosmetic adjustments and UI improvements across the dashboard.
-
-= 2.2.1 - 2025-09-28 =
-* **Fix:** Corrected a CSS issue where a "not-allowed" cursor was incorrectly displayed on all input fields. Cursors now display correctly (text for inputs, pointer for selects).
-
-= 2.2.0 - 2025-09-28 =
-* **Improvement:** Enhanced the footer UI with real-time information about the currently active profile and plugin usage statistics.
-* **Fix:** Corrected an issue where the plugin version was not dynamically displayed in the header. The version now correctly shows 2.2.0.
-* **Fix:** Hardened the plugin against various WordPress Plugin Check warnings, including output escaping, nonce sanitization, and fixing the stable tag mismatch.
-
-= 2.1.0 - 2025-09-28 =
-* **Improvement:** Overhauled the license validation system to be more robust and secure. All AJAX calls now use a unified nonce system, resolving critical `403 Forbidden` errors and `Invalid nonce` issues.
-* **Improvement:** Hardened the plugin against double-loading errors by implementing singleton initialization patterns, resolving `Cannot redeclare function` fatal errors.
-* **Fix:** Corrected an issue where the plugin version was hardcoded in the header and not dynamically displayed. The version now correctly shows 2.1.0.
-* **Fix:** Removed a duplicate and non-functional AJAX handler for license validation that was causing conflicts.
 
 = 2.0.0 =
 * Major refactor and rewrite for WordPress plugin compatibility.

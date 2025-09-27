@@ -67,6 +67,8 @@
     display: inline-block !important;
 }
 
+/* REMOVED: CSS ::before that was adding duplicate FontAwesome icon */
+
 .taics-header-component-name {
     font-size: 1.6rem !important;
     font-weight: 700 !important;
@@ -75,61 +77,32 @@
     line-height: 1 !important;
 }
 
-/* ORIGINAL SUBTITLE - keeping for compatibility */
+/* ABSOLUTE SINGLE LINE SUBTITLE */
 .taics-header-subtitle {
-    font-size: 0.7rem !important;
+    font-size: 0.7rem !important; /* Even smaller to fit */
     font-weight: 300 !important;
     color: rgba(255, 255, 255, 0.95) !important;
     line-height: 1 !important;
     margin-top: 0 !important;
-    white-space: nowrap !important;
+    white-space: nowrap !important; /* ABSOLUTE NO WRAPPING */
     overflow: hidden !important;
     text-overflow: ellipsis !important;
-    max-width: 400px !important;
+    max-width: 400px !important; /* Strict width limit */
     display: block !important;
 }
 
+/* FORCE INLINE FOR LINKS - NO WRAPPING */
 .taics-header-subtitle a {
     color: rgba(255, 255, 255, 0.95) !important;
     text-decoration: none !important;
     font-weight: 400 !important;
     white-space: nowrap !important;
-    display: inline !important;
+    display: inline !important; /* Force inline */
 }
 
 .taics-header-subtitle a:hover {
     color: white !important;
     text-decoration: underline !important;
-}
-
-/* IMPROVED SUBTITLE - larger and with styled link */
-.taics-header-subtitle-improved {
-    font-size: 0.8rem !important; /* Increased from 0.7rem */
-    font-weight: 400 !important; /* Increased from 300 */
-    color: rgba(255, 255, 255, 0.95) !important;
-    line-height: 1.2 !important;
-    margin-top: 4px !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    max-width: 450px !important; /* Increased from 400px */
-    display: block !important;
-}
-
-.taics-technodrome-link {
-    color: rgba(255, 255, 255, 0.95) !important;
-    text-decoration: none !important;
-    font-weight: 500 !important; /* Slightly bold */
-    transition: all 0.3s ease !important;
-    border-bottom: 1px solid transparent !important;
-    white-space: nowrap !important;
-    display: inline !important;
-}
-
-.taics-technodrome-link:hover {
-    color: white !important;
-    border-bottom-color: rgba(255, 255, 255, 0.7) !important;
-    text-decoration: none !important;
 }
 
 /* RIGHT SECTION - ABSOLUTE POSITIONING */
@@ -142,7 +115,6 @@
     white-space: nowrap !important;
 }
 
-/* ORIGINAL USER INFO - keeping for compatibility */
 .taics-header-user-info {
     display: flex !important;
     flex-direction: column !important;
@@ -168,51 +140,18 @@
     letter-spacing: 0.5px !important;
 }
 
-/* IMPROVED USER INFO - single row layout */
-.taics-header-user-info-improved {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 15px !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-    color: white !important;
-    margin-right: 15px !important;
-    white-space: nowrap !important;
-}
-
-.taics-header-user-name-large {
-    font-size: 15px !important; /* Increased from 14px */
-    font-weight: 600 !important;
-    color: white !important;
-    white-space: nowrap !important;
-}
-
-.taics-header-version-large {
-    font-size: 12px !important; /* Increased from 11px */
-    padding: 5px 12px !important; /* Increased padding */
-    border-radius: 12px !important;
-    text-transform: uppercase !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.5px !important;
-    white-space: nowrap !important;
-}
-
-/* PLAN BADGES - unified for both old and new versions */
-.taics-header-version.taics-plan-free,
-.taics-header-version-large.taics-plan-free {
+/* PLAN BADGES */
+.taics-header-version.taics-plan-free {
     background: #28a745 !important;
     color: white !important;
 }
 
-.taics-header-version.taics-plan-pro,
-.taics-header-version-large.taics-plan-pro {
+.taics-header-version.taics-plan-pro {
     background: #007bff !important;
     color: white !important;
 }
 
-.taics-header-version.taics-plan-premium,
-.taics-header-version-large.taics-plan-premium {
+.taics-header-version.taics-plan-premium {
     background: #fd7e14 !important;
     color: white !important;
 }
@@ -270,6 +209,8 @@
     transform: translateY(-1px) !important;
 }
 
+/* REMOVED: All CSS ::before pseudo-elements that were generating duplicate icons */
+
 /* RESPONSIVE */
 @media (max-width: 1200px) {
     .taics-header {
@@ -304,19 +245,12 @@
         justify-content: center !important;
     }
     
-    .taics-header-user-info,
-    .taics-header-user-info-improved {
+    .taics-header-user-info {
         align-items: center !important;
         margin-right: 0 !important;
     }
     
-    .taics-header-user-info-improved {
-        flex-direction: column !important;
-        gap: 8px !important;
-    }
-    
-    .taics-header-subtitle,
-    .taics-header-subtitle-improved {
+    .taics-header-subtitle {
         white-space: normal !important;
         max-width: none !important;
         text-align: center !important;
@@ -328,8 +262,7 @@
         font-size: 1.4rem !important;
     }
     
-    .taics-header-subtitle,
-    .taics-header-subtitle-improved {
+    .taics-header-subtitle {
         font-size: 0.65rem !important;
     }
     
@@ -337,20 +270,10 @@
         width: 150px !important;
         font-size: 12px !important;
     }
-    
-    .taics-header-user-name-large {
-        font-size: 14px !important;
-    }
-    
-    .taics-header-version-large {
-        font-size: 11px !important;
-        padding: 4px 10px !important;
-    }
 }
 
 @media (max-width: 480px) {
-    .taics-header-subtitle,
-    .taics-header-subtitle-improved {
+    .taics-header-subtitle {
         font-size: 0.6rem !important;
         line-height: 1.2 !important;
     }

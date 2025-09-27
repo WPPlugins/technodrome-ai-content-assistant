@@ -227,7 +227,7 @@ body.taics-dark-mode .taics-profile-btn-wide:hover {
     line-height: 1.2;
     }
 
-/* ===== FOOTER CENTER - HIGHLIGHTED GENERATE CONTENT BUTTON ===== */
+/* ===== FOOTER CENTER - XL GENERATE BUTTON ===== */
 .taics-footer-center {
     grid-area: center;
     display: flex;
@@ -235,26 +235,25 @@ body.taics-dark-mode .taics-profile-btn-wide:hover {
 }
 
 .taics-generate-btn-xl {
-    background: linear-gradient(135deg, var(--taics-primary-color, #5b73e8) 0%, #667eea 100%);
+    background: linear-gradient(135deg, var(--taics-success) 0%, #20c997 100%);
     color: white;
-    border: 2px solid transparent;
-    padding: 22px 50px;
+    border: none;
+    padding: 20px 45px;
     border-radius: 12px;
     font-size: 20px;
     font-weight: 800;
     cursor: pointer;
     text-transform: uppercase;
-    letter-spacing: 1.2px;
+    letter-spacing: 1px;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 8px 25px rgba(91, 115, 232, 0.35);
+    box-shadow: 0 6px 20px rgba(40, 167, 69, 0.3);
     display: flex;
     align-items: center;
     gap: 15px;
     position: relative;
     overflow: hidden;
-    min-width: 320px;
+    min-width: 280px;
     justify-content: center;
-    border: 3px solid rgba(91, 115, 232, 0.3);
 }
 
 .taics-generate-btn-xl::before {
@@ -264,7 +263,7 @@ body.taics-dark-mode .taics-profile-btn-wide:hover {
     left: -100%;
     width: 100%;
     height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
     transition: left 0.6s ease;
 }
 
@@ -273,44 +272,14 @@ body.taics-dark-mode .taics-profile-btn-wide:hover {
 }
 
 .taics-generate-btn-xl:hover:not(:disabled) {
-    transform: translateY(-3px) scale(1.02);
-    box-shadow: 0 12px 35px rgba(91, 115, 232, 0.5);
-    border-color: rgba(91, 115, 232, 0.6);
-    background: linear-gradient(135deg, #667eea 0%, var(--taics-primary-color, #5b73e8) 100%);
+    transform: translateY(-2px) scale(1.01);
+    box-shadow: 0 8px 25px rgba(40, 167, 69, 0.4);
 }
 
 .taics-generate-btn-xl:disabled {
     opacity: 0.6;
     cursor: not-allowed;
     transform: none;
-    box-shadow: 0 4px 15px rgba(91, 115, 232, 0.2);
-}
-
-/* Generate Content Button - Single Line Text */
-.taics-generate-btn-xl .taics-btn-text-single {
-    font-size: 20px;
-    font-weight: 800;
-    line-height: 1;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    white-space: nowrap;
-}
-
-/* Dark Mode Generate Button */
-body.taics-dark-mode .taics-generate-btn-xl {
-    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-    box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
-    border-color: rgba(99, 102, 241, 0.4);
-}
-
-body.taics-dark-mode .taics-generate-btn-xl:hover:not(:disabled) {
-    background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
-    box-shadow: 0 12px 35px rgba(99, 102, 241, 0.6);
-    border-color: rgba(99, 102, 241, 0.7);
-}
-
-body.taics-dark-mode .taics-generate-btn-xl:disabled {
-    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.25);
 }
 
 @keyframes iconPulse {
@@ -622,9 +591,9 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     }
 
     .taics-generate-btn-xl {
-        padding: 20px 42px;
+        padding: 18px 38px;
         font-size: 18px;
-        min-width: 280px;
+        min-width: 250px;
     }
     
     .taics-save-edit-btn-large {
@@ -717,9 +686,9 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     }
     
     .taics-generate-btn-xl {
-        padding: 18px 35px;
-        font-size: 17px;
-        min-width: 260px;
+        padding: 16px 30px;
+        font-size: 16px;
+        min-width: 220px;
     }
     
     .taics-generate-icon {
@@ -777,10 +746,10 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     }
 
     .taics-generate-btn-xl {
-        padding: 16px 30px;
-        font-size: 15px;
-        min-width: 240px;
-        gap: 10px;
+        padding: 14px 26px;
+        font-size: 14px;
+        min-width: 200px;
+        gap: 8px;
     }
     
     .taics-btn-text-main {
@@ -828,177 +797,3 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
         width: 6px;
     }
 }
-
-/* ===== COMPACT FOOTER BOTTOM - QUICK START GUIDE ===== */
-
-/* Hide old profile integration footer */
-.taics-profile-integration-footer-compact {
-    display: none !important;
-}
-
-/* New compact footer bottom layout */
-.taics-footer-bottom-compact {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 16px;
-    border-top: 1px solid var(--taics-border-light);
-    background: var(--taics-bg-tertiary);
-    font-size: 11px;
-    color: var(--taics-text-secondary);
-    margin: 0;
-    border-radius: 0;
-}
-
-/* Active Profile Info - Left Side */
-.taics-active-profile-info {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 500;
-    color: var(--taics-text-secondary);
-}
-
-.taics-active-profile-info strong {
-    color: var(--taics-text-primary);
-    font-weight: 600;
-}
-
-#taics-active-profile-name,
-#taics-profile-ai,
-#taics-profile-length {
-    color: var(--taics-primary);
-    font-weight: 600;
-}
-
-/* Quick Start Guide - Right Side */
-.taics-quick-start-guide {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 11px;
-}
-
-.taics-quick-start-guide strong {
-    color: var(--taics-text-primary);
-    margin-right: 6px;
-    font-weight: 600;
-}
-
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    white-space: nowrap;
-    color: var(--taics-text-secondary);
-}
-
-.taics-step-number {
-    background: linear-gradient(135deg, var(--taics-primary) 0%, #3498db 100%);
-    color: white;
-    border-radius: 50%;
-    width: 16px;
-    height: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 9px;
-    font-weight: bold;
-    flex-shrink: 0;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-}
-
-/* Dark Mode Support */
-body.taics-dark-mode .taics-footer-bottom-compact {
-    background: var(--taics-bg-primary);
-    border-top-color: var(--taics-border);
-    color: var(--taics-text-secondary);
-}
-
-body.taics-dark-mode .taics-active-profile-info strong,
-body.taics-dark-mode .taics-quick-start-guide strong {
-    color: var(--taics-text-primary);
-}
-
-body.taics-dark-mode .taics-step-number {
-    background: linear-gradient(135deg, var(--taics-primary) 0%, #2980b9 100%);
-}
-
-/* ===== RESPONSIVE DESIGN FOR QUICK START GUIDE ===== */
-@media (max-width: 1200px) {
-    .taics-footer-bottom-compact {
-        flex-direction: column;
-        gap: 6px;
-        text-align: center;
-        padding: 10px 16px;
-    }
-    
-    .taics-quick-start-guide {
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 10px;
-    }
-    
-    .taics-guide-step {
-        font-size: 10px;
-    }
-}
-
-@media (max-width: 768px) {
-    .taics-footer-bottom-compact {
-        padding: 8px 12px;
-        font-size: 10px;
-    }
-    
-    .taics-guide-step {
-        font-size: 9px;
-    }
-    
-    .taics-quick-start-guide {
-        gap: 8px;
-    }
-    
-    .taics-step-number {
-        width: 14px;
-        height: 14px;
-        font-size: 8px;
-    }
-    
-    .taics-active-profile-info {
-        gap: 4px;
-    }
-}
-
-@media (max-width: 480px) {
-    .taics-footer-bottom-compact {
-        padding: 6px 10px;
-        font-size: 9px;
-        gap: 4px;
-    }
-    
-    .taics-guide-step {
-        font-size: 8px;
-        gap: 3px;
-    }
-    
-    .taics-step-number {
-        width: 12px;
-        height: 12px;
-        font-size: 7px;
-    }
-    
-    .taics-quick-start-guide {
-        gap: 6px;
-    }
-    
-    /* Stack guide steps vertically on very small screens */
-    .taics-quick-start-guide {
-        flex-direction: column;
-        align-items: center;
-    }
-    
-    .taics-footer-bottom-compact {
-        flex-direction: column;
-        gap: 8px;
-    }
-}
-    

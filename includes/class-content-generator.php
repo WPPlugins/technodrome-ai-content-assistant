@@ -35,37 +35,12 @@ class TAICS_Content_Generator {
             throw new Exception(esc_html__('Topic is required', 'technodrome-ai-content-assistant'));
         }
 
-        if (empty($args['active_profile_id'])) {
-            throw new Exception(esc_html__('Active profile ID is required.', 'technodrome-ai-content-assistant'));
-        }
-
-        // Load profile settings based on the active profile ID
-        require_once plugin_dir_path(__FILE__) . 'class-profile-manager.php';
-        $profile_manager = new TAICS_Profile_Manager();
-        $profile = $profile_manager->get_profile(intval($args['active_profile_id']));
-
-        if (empty($profile)) {
-            throw new Exception(esc_html__('Could not load settings for the specified profile.', 'technodrome-ai-content-assistant'));
-        }
-        
-        // The profile itself is the array of settings
-        $generation_args = $profile;
-        $generation_args['topic'] = sanitize_text_field($args['topic']);
-        $generation_args['publish'] = !empty($args['publish']); // Sent from frontend
-        $generation_args['photos'] = $args['photos'] ?? []; // Pass photos from AJAX
-
-        $ai_provider = sanitize_text_field($generation_args['ai_settings']['ai_provider'] ?? 'demo');
-
+        $ai_provider = sanitize_text_field($args['ai_provider'] ?? 'demo');
 
         if ($ai_provider === 'demo') {
-            return self::generate_enhanced_demo_content($generation_args);
+            return self::generate_enhanced_demo_content($args);
         } else {
-            // The API key is already loaded within the profile's ai_settings.
-            // We just need to ensure it's correctly passed along.
-            $generation_args['api_key'] = $generation_args['ai_settings']['api_key'] ?? '';
-            $generation_args['ai_provider'] = $ai_provider; // Ensure ai_provider is set at the top level
-            
-            return self::generate_ai_content($generation_args);
+            return self::generate_ai_content($args);
         }
     }
 
@@ -81,7 +56,6 @@ class TAICS_Content_Generator {
         
         $category = self::analyze_topic($topic);
         $content = self::generate_smart_demo_content($topic, $category, $length, $language);
-        $content = self::insert_images_into_content($content, $args); // Insert images
         $content .= self::get_demo_notice();
 
         $title = ucfirst(trim($topic));
@@ -409,7 +383,7 @@ class TAICS_Content_Generator {
         require_once plugin_dir_path(__FILE__) . 'class-ai-providers.php';
 
         $ai_provider = strtolower($args['ai_provider']);
-        $api_key = $args['api_key'] ?? ''; // <<< THIS LINE FIXES THE BUG
+        $api_key = $args['api_key'] ?? '';
         
         if (empty($api_key)) {
             throw new Exception(esc_html__('API key is required for AI provider', 'technodrome-ai-content-assistant'));
@@ -418,40 +392,32 @@ class TAICS_Content_Generator {
         $class = 'TAICS_Provider_' . ucfirst($ai_provider);
 
         if (!class_exists($class)) {
-            /* translators: %s: AI provider name. */
+            /* translators: %s is the AI provider name that was requested */
             throw new Exception(sprintf(esc_html__('Unsupported AI provider: %s', 'technodrome-ai-content-assistant'), esc_html($ai_provider)));
         }
 
-        // Correctly map data from the loaded profile structure ($args)
         $ai_args = array(
-            'topic'           => $args['topic'] ?? '',
-            'language'        => $args['language'] ?? 'en-US',
-            'model'           => $args['ai_settings']['ai_model'] ?? '',
-            'api_key'         => $api_key,
-            'tone'            => $args['default_tone'] ?? 'professional',
-            'content_length'  => $args['content_length'] ?? 'medium',
-            'content_type'    => $args['content_type'] ?? 'blog',
-            'category'        => $args['category'] ?? 1,
-            'word_count'      => self::get_word_count_from_length($args['content_length'] ?? 'medium'),
-            'generation_mode' => $args['generation_mode'] ?? 'ai_only',
-            'headings'        => $args['content_rules']['headings'] ?? '',
-            'guidelines'      => $args['content_rules']['guidelines'] ?? '',
-            'web_sources'     => $args['content_rules']['web_sources'] ?? array()
+            'topic' => $args['topic'] ?? '',
+            'language' => $args['language'] ?? 'en-US',
+            'model' => $args['ai_model'] ?? '',
+            'api_key' => $api_key,
+            'tone' => $args['tone'] ?? 'professional',
+            'content_length' => $args['content_length'] ?? 'medium',
+            'content_type' => $args['content_type'] ?? 'blog',
+            'category' => $args['category'] ?? 1,
+            'word_count' => self::get_word_count_from_length($args['content_length'] ?? 'medium')
         );
 
         try {
             $content = call_user_func([$class, 'generate'], $ai_args);
         } catch (Exception $e) {
-            /* translators: %s: AI generation error message. */
+            /* translators: %s is the specific error message from the AI provider */
             throw new Exception(sprintf(esc_html__('AI generation failed: %s', 'technodrome-ai-content-assistant'), esc_html($e->getMessage())));
         }
 
         if (empty($content)) {
             throw new Exception(esc_html__('Failed to generate content from AI provider', 'technodrome-ai-content-assistant'));
         }
-
-        // Insert images into the generated content
-        $content = self::insert_images_into_content($content, $args);
 
         $provider_name = esc_html(ucfirst($ai_provider));
         $current_date = esc_html(current_time('F j, Y'));
@@ -461,15 +427,15 @@ class TAICS_Content_Generator {
         $post_id = self::create_post($title, $content, $args);
 
         return array(
-            'post_id'    => $post_id,
-            'title'      => $title,
+            'post_id' => $post_id,
+            'title' => $title,
             'word_count' => str_word_count(wp_strip_all_tags($content)),
-            'type'       => $args['type'] ?? 'post',
-            'tone'       => $args['default_tone'] ?? 'professional',
-            'language'   => $args['language'] ?? 'en-US',
-            'published'  => $args['publish'] ?? false,
-            'provider'   => $provider_name,
-            'api_used'   => $provider_name
+            'type' => $args['type'] ?? 'post',
+            'tone' => $args['tone'] ?? 'professional',
+            'language' => $args['language'] ?? 'en-US',
+            'published' => $args['publish'] ?? false,
+            'provider' => $provider_name,
+            'api_used' => $provider_name
         );
     }
 
@@ -495,259 +461,29 @@ class TAICS_Content_Generator {
         $language = sanitize_text_field($args['language'] ?? 'en-US');
         $content_length = sanitize_text_field($args['content_length'] ?? 'medium');
         $content_type = sanitize_text_field($args['content_type'] ?? 'blog');
-        $tone = sanitize_text_field($args['tone'] ?? 'professional');
-        $generation_mode = sanitize_text_field($args['generation_mode'] ?? 'ai_only');
         
         $language_map = self::get_language_map();
-        $language_name = $language_map[$language] ?? 'English';
+        $language_name = isset($language_map[$language]) ? $language_map[$language] : 'English';
+        
         $target_words = self::get_word_count_from_length($content_length);
         
-        $prompt = '';
-
-        // Za 'ai_only' i 'ai_with_rules' kreiramo standardni uvod
-        if ($generation_mode === 'ai_only' || $generation_mode === 'ai_with_rules') {
-            $prompt .= "You are an expert writer creating an article for a website. Your task is to write a high-quality, well-structured {$content_type}.\n\n";
-            $prompt .= "TOPIC: {$topic}\n";
-            $prompt .= "LANGUAGE: {$language_name}\n";
-            $prompt .= "TONE OF VOICE: {$tone}\n";
-            $prompt .= "APPROXIMATE WORD COUNT: {$target_words} words\n\n";
-        } else { // Za 'rules_only' fokus je na strukturi
-            $prompt .= "You are a content structuring assistant. Your task is to create a well-organized article structure based on the provided headings and guidelines.\n\n";
-            $prompt .= "TOPIC: {$topic}\n";
-            $prompt .= "LANGUAGE: {$language_name}\n\n";
+        $prompt = "Write a comprehensive {$target_words}-word {$content_type} in {$language_name} about: {$topic}\n\n";
+        $prompt .= "Requirements:\n";
+        $prompt .= "- Target word count: approximately {$target_words} words\n";
+        $prompt .= "- Use clear, engaging language appropriate for the topic\n";
+        $prompt .= "- Include relevant headings and subheadings\n";
+        $prompt .= "- Provide factual, helpful information\n";
+        $prompt .= "- Write in a professional but accessible tone\n";
+        $prompt .= "- Structure the content logically with introduction, main sections, and conclusion\n";
+        $prompt .= "- Use HTML formatting for headings (h2, h3) and paragraphs\n\n";
+        
+        if ($language !== 'en-US') {
+            $prompt .= "IMPORTANT: Write the entire response in {$language_name}. Do not use English except for HTML tags.\n\n";
         }
-
-        // Dodajemo napredna pravila ako je mod 'ai_with_rules' ili 'rules_only'
-        if ($generation_mode === 'ai_with_rules' || $generation_mode === 'rules_only') {
-            if (!empty($args['headings'])) {
-                $prompt .= "HEADINGS STRUCTURE (must be followed strictly):\n" . wp_strip_all_tags($args['headings']) . "\n\n";
-            }
-            if (!empty($args['guidelines'])) {
-                $prompt .= "CONTENT GUIDELINES (must be followed strictly):\n" . wp_strip_all_tags($args['guidelines']) . "\n\n";
-            }
-            if (!empty($args['web_sources']) && is_array($args['web_sources'])) {
-                $sources = implode(', ', array_map('esc_url', $args['web_sources']));
-                if (!empty($sources)) {
-                    $prompt .= "REFERENCE WEB SOURCES (use for information and inspiration):\n" . $sources . "\n\n";
-                }
-            }
-        }
-
-        $prompt .= "INSTRUCTIONS:\n";
-        $prompt .= "1. The entire article, including headings, MUST be written in {$language_name}.\n";
-        $prompt .= "2. The article must be formatted in clean HTML. Use `<h2>` for main headings and `<p>` for paragraphs.\n";
-        $prompt .= "3. IMPORTANT: Start the response DIRECTLY with the article's HTML content. Do NOT include any introductory phrases, explanations, or markdown formatting like ```html.\n";
-        $prompt .= "4. The response must contain ONLY the raw HTML of the article itself. Nothing before it, nothing after it.\n\n";
-        $prompt .= "BEGIN ARTICLE:\n";
-
+        
+        $prompt .= "Content:";
+        
         return $prompt;
-    }
-
-    /**
-     * Insert images into content based on layout template
-     * Preserves ALL HTML structure (headings, lists, etc.)
-     */
-    private static function insert_images_into_content($content, $args) {
-        $template_id = isset($args['layout_template']['template_id']) ? intval($args['layout_template']['template_id']) : 1;
-        $photos = isset($args['photos']) && is_array($args['photos']) ? $args['photos'] : [];
-
-        // Template 1 or no photos
-        if ($template_id == 1 || empty($photos)) {
-            return $content;
-        }
-
-        // Prepare image HTML blocks
-        $image_blocks = [];
-        foreach ($photos as $photo) {
-            if (isset($photo['url']) && !empty($photo['url'])) {
-                $slot = isset($photo['slot']) ? intval($photo['slot']) : 0;
-                $has_link = !empty($photo['link']);
-
-                // Build image tag
-                $img_tag = sprintf(
-                    '<img src="%s" alt="%s" class="wp-image-%d"/>',
-                    esc_url($photo['url']),
-                    esc_attr($photo['alt'] ?? ''),
-                    intval($photo['id'])
-                );
-
-                // Wrap in link if photo has a link
-                if ($has_link) {
-                    $img_tag = sprintf(
-                        '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
-                        esc_url($photo['link']),
-                        $img_tag
-                    );
-                }
-
-                // Wrap in figure
-                $image_blocks[$slot] = sprintf(
-                    '<figure class="wp-block-image size-large">%s</figure>',
-                    $img_tag
-                );
-            }
-        }
-    
-        // Use DOMDocument for robust HTML manipulation
-        libxml_use_internal_errors(true);
-        $dom = new DOMDocument('1.0', 'UTF-8');
-    
-        // Wrap content to ensure proper parsing
-        $wrapped_content = '<?xml encoding="UTF-8"><body>' . $content . '</body>';
-        $dom->loadHTML($wrapped_content, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
-        libxml_clear_errors();
-    
-        $xpath = new DOMXPath($dom);
-    
-        // Find all block-level elements (p, h1-h6, ul, ol, blockquote, etc.)
-        $blocks = $xpath->query('//body/*');
-        $total_blocks = $blocks->length;
-    
-        if ($total_blocks == 0) {
-            // Fallback: simple string insertion
-            return self::insert_images_simple($content, $image_blocks, $template_id);
-        }
-
-        switch ($template_id) {
-            case 2: // Single Image - after first block
-                if (isset($image_blocks[1]) && $blocks->length > 0) {
-                    $first_block = $blocks->item(0);
-                    self::insert_after_node($dom, $first_block, $image_blocks[1]);
-                }
-                break;
-    
-            case 3: // Two Images - after first, then middle
-                if (isset($image_blocks[1]) && $blocks->length > 0) {
-                    $first_block = $blocks->item(0);
-                    self::insert_after_node($dom, $first_block, $image_blocks[1]);
-                }
-    
-                // Re-query after first insertion
-                $blocks = $xpath->query('//body/*');
-                if (isset($image_blocks[2]) && $blocks->length > 3) {
-                    $middle_index = floor($blocks->length / 2);
-                    $middle_block = $blocks->item($middle_index);
-                    self::insert_after_node($dom, $middle_block, $image_blocks[2]);
-                }
-                break;
-    
-            case 4: // Gallery - all at beginning
-                if ($blocks->length > 0) {
-                    $first_block = $blocks->item(0);
-                    $gallery = '';
-                    if (isset($image_blocks[1])) $gallery .= $image_blocks[1];
-                    if (isset($image_blocks[2])) $gallery .= $image_blocks[2];
-                    if (isset($image_blocks[3])) $gallery .= $image_blocks[3];
-    
-                    if (!empty($gallery)) {
-                        self::insert_before_node($dom, $first_block, $gallery);
-                    }
-                }
-                break;
-    
-            case 5: // Magazine - first, then distributed
-                if (isset($image_blocks[1]) && $blocks->length > 0) {
-                    $first_block = $blocks->item(0);
-                    self::insert_after_node($dom, $first_block, $image_blocks[1]);
-                }
-    
-                $blocks = $xpath->query('//body/*');
-                $total = $blocks->length;
-    
-                if (isset($image_blocks[2]) && $total > 4) {
-                    $pos = floor($total / 3);
-                    $target = $blocks->item($pos);
-                    self::insert_after_node($dom, $target, $image_blocks[2]);
-                }
-    
-                $blocks = $xpath->query('//body/*');
-                $total = $blocks->length;
-    
-                if (isset($image_blocks[3]) && $total > 6) {
-                    $pos = floor(($total * 2) / 3);
-                    $target = $blocks->item($pos);
-                    self::insert_after_node($dom, $target, $image_blocks[3]);
-                }
-                break;
-    
-            case 6: // Grid - first, then two at end
-                if (isset($image_blocks[1]) && $blocks->length > 0) {
-                    $first_block = $blocks->item(0);
-                    self::insert_after_node($dom, $first_block, $image_blocks[1]);
-                }
-    
-                $blocks = $xpath->query('//body/*');
-                if ($blocks->length > 0) {
-                    $last_block = $blocks->item($blocks->length - 1);
-                    $end_images = '';
-                    if (isset($image_blocks[2])) $end_images .= $image_blocks[2];
-                    if (isset($image_blocks[3])) $end_images .= $image_blocks[3];
-    
-                    if (!empty($end_images)) {
-                        self::insert_after_node($dom, $last_block, $end_images);
-                    }
-                }
-                break;
-        }
-    
-        // Extract only body content
-        $body = $dom->getElementsByTagName('body')->item(0);
-        $output = '';
-        if ($body) {
-            foreach ($body->childNodes as $node) {
-                $output .= $dom->saveHTML($node);
-            }
-        }
-    
-        return $output;
-    }
-    
-    /**
-     * Helper: Insert HTML after a node
-     */
-    private static function insert_after_node($dom, $node, $html) {
-        if (!$node) return;
-        $fragment = $dom->createDocumentFragment();
-        @$fragment->appendXML($html);
-    
-        if ($node->nextSibling) {
-            $node->parentNode->insertBefore($fragment, $node->nextSibling);
-        } else {
-            $node->parentNode->appendChild($fragment);
-        }
-    }
-    
-    /**
-     * Helper: Insert HTML before a node
-     */
-    private static function insert_before_node($dom, $node, $html) {
-        if (!$node) return;
-        $fragment = $dom->createDocumentFragment();
-        @$fragment->appendXML($html);
-        $node->parentNode->insertBefore($fragment, $node);
-    }
-    
-    /**
-     * Fallback: Simple string-based insertion
-     */
-    private static function insert_images_simple($content, $image_blocks, $template_id) {
-        switch ($template_id) {
-            case 2:
-                if (isset($image_blocks[1])) {
-                    $pos = strpos($content, '</p>');
-                    if ($pos !== false) {
-                        $pos += 4; // After </p>
-                        return substr_replace($content, "\n\n" . $image_blocks[1] . "\n\n", $pos, 0);
-                    }
-                }
-                break;
-    
-            // Add more fallback cases as needed
-        }
-    
-        // Default fallback: prepend all images
-        $all_images = implode("\n\n", array_reverse($image_blocks));
-        return $all_images . "\n\n" . $content;
     }
 
     /**
@@ -877,68 +613,5 @@ class TAICS_Content_Generator {
     public static function example_translation_function_4() {
         /** translators: message when no content returned from AI */
         return esc_html__('No content generated.', 'technodrome-ai-content-assistant');
-    }
-
-    /**
-     * Generate content ONLY, without creating a post.
-     * Returns the raw HTML content.
-     * This is ideal for scheduled posts where the post already exists.
-     *
-     * @param array $args Generation arguments.
-     * @return string The generated HTML content.
-     * @throws Exception If generation fails.
-     */
-    public static function generate_content_only($args) {
-        require_once plugin_dir_path(__FILE__) . 'class-ai-providers.php';
-
-        $ai_provider = strtolower($args['ai_provider']);
-        $api_key = $args['api_key'] ?? '';
-        
-        if (empty($api_key) && $ai_provider !== 'demo') {
-            throw new Exception(esc_html__('API key is required for AI provider', 'technodrome-ai-content-assistant'));
-        }
-        
-        if ($ai_provider === 'demo') {
-            $topic = sanitize_text_field($args['topic']);
-            $category = self::analyze_topic($topic);
-            $length = sanitize_text_field($args['content_length'] ?? 'medium');
-            $language = sanitize_text_field($args['language'] ?? 'en-US');
-            return self::generate_smart_demo_content($topic, $category, $length, $language);
-        }
-
-        $class = 'TAICS_Provider_' . ucfirst($ai_provider);
-
-        if (!class_exists($class)) {
-            /* translators: %s: AI provider name. */
-            throw new Exception(sprintf(esc_html__('Unsupported AI provider: %s', 'technodrome-ai-content-assistant'), esc_html($ai_provider)));
-        }
-
-        $ai_args = array(
-            'topic'           => $args['topic'] ?? '',
-            'language'        => $args['language'] ?? 'en-US',
-            'model'           => $args['ai_settings']['ai_model'] ?? '',
-            'api_key'         => $api_key,
-            'tone'            => $args['default_tone'] ?? 'professional',
-            'content_length'  => $args['content_length'] ?? 'medium',
-            'content_type'    => $args['content_type'] ?? 'blog',
-            'word_count'      => self::get_word_count_from_length($args['content_length'] ?? 'medium'),
-            'generation_mode' => $args['generation_mode'] ?? 'ai_only',
-            'headings'        => $args['content_rules']['headings'] ?? '',
-            'guidelines'      => $args['content_rules']['guidelines'] ?? '',
-            'web_sources'     => $args['content_rules']['web_sources'] ?? array()
-        );
-
-        try {
-            $content = call_user_func([$class, 'generate'], $ai_args);
-        } catch (Exception $e) {
-            /* translators: %s: AI generation error message. */
-            throw new Exception(sprintf(esc_html__('AI generation failed: %s', 'technodrome-ai-content-assistant'), esc_html($e->getMessage())));
-        }
-
-        if (empty($content)) {
-            throw new Exception(esc_html__('Failed to generate content from AI provider', 'technodrome-ai-content-assistant'));
-        }
-
-        return $content;
     }
 }
