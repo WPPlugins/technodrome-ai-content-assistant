@@ -31,7 +31,7 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_load_more_history', [self::get_instance(), 'handle_load_more_history']);
         add_action('wp_ajax_taics_save_settings', [__CLASS__, 'handle_save_settings']);
         add_action('wp_ajax_taics_load_settings', [__CLASS__, 'handle_load_settings']);
-        add_action('wp_ajax_taics_validate_license', [__CLASS__, 'handle_validate_license']);
+
         add_action('wp_ajax_taics_bulk_generate', [__CLASS__, 'handle_bulk_generate']);
     }
 
@@ -43,7 +43,7 @@ class TAICS_Ajax_Handler {
     }
         
     public static function handle_generate_content() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -85,7 +85,7 @@ class TAICS_Ajax_Handler {
     }
     
     public static function ajax_save_profile() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -225,7 +225,7 @@ class TAICS_Ajax_Handler {
     }
 
     public static function ajax_save_profile_simple() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -279,7 +279,7 @@ class TAICS_Ajax_Handler {
     }
     
     public static function handle_load_profile() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -319,7 +319,7 @@ class TAICS_Ajax_Handler {
     }
     
     public static function ajax_load_profile_simple() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -353,7 +353,7 @@ class TAICS_Ajax_Handler {
     }
 
     public static function handle_save_auto_publish() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -383,7 +383,7 @@ class TAICS_Ajax_Handler {
     }
 
     public static function handle_save_dark_mode() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -414,7 +414,7 @@ class TAICS_Ajax_Handler {
     }
 
     public static function handle_load_profiles() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -432,7 +432,7 @@ class TAICS_Ajax_Handler {
     }
 
     public static function handle_delete_profile() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -464,7 +464,7 @@ class TAICS_Ajax_Handler {
     }
 
     public static function handle_save_content_rules() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -493,7 +493,7 @@ class TAICS_Ajax_Handler {
     }
 
     public static function handle_load_content_rules() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -518,7 +518,7 @@ class TAICS_Ajax_Handler {
     }
 
     public static function handle_upload_photo() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('upload_files')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -583,7 +583,7 @@ class TAICS_Ajax_Handler {
     }
 
     public static function handle_delete_photo() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('delete_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -611,7 +611,7 @@ class TAICS_Ajax_Handler {
     }
 
     public function handle_load_more_history() {
-        check_ajax_referer('taics_history_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
 
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -670,7 +670,7 @@ class TAICS_Ajax_Handler {
     }
 
     public static function handle_save_settings() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -679,7 +679,7 @@ class TAICS_Ajax_Handler {
     }
 
     public static function handle_load_settings() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -687,17 +687,10 @@ class TAICS_Ajax_Handler {
         wp_send_json_error(esc_html__('Not implemented', 'technodrome-ai-content-assistant'));
     }
 
-    public static function handle_validate_license() {
-        check_ajax_referer('taics_nonce', 'nonce');
-        if (!current_user_can('manage_options')) {
-            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-            exit;
-        }
-        wp_send_json_error(esc_html__('Not implemented', 'technodrome-ai-content-assistant'));
-    }
+
 
     public static function handle_bulk_generate() {
-        check_ajax_referer('taics_nonce', 'nonce');
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;

@@ -66,9 +66,11 @@
                 }
             }
         },
+        
         getNonce: function() {
             return (window.taicsData && window.taicsData.nonce) ? window.taicsData.nonce : '';
         },
+        
         getAjaxUrl: function() {
             return (window.taicsData && window.taicsData.ajax_url) ? window.taicsData.ajax_url : ajaxurl || '/wp-admin/admin-ajax.php';
         },
@@ -87,12 +89,20 @@
                         this.profiles = response.data || {};
                         this.updateProfileButtonsStatus();
                         this.loadCompleteProfileData(this.activeProfile);
+                        
+                        // Show notification about profiles loaded
+                        this.showNotification(
+                            `Profiles loaded - ${Object.keys(this.profiles).length} saved profiles found`,
+                            'info'
+                        );
                     } else {
                         console.error('Failed to load profiles:', response.data);
+                        this.showNotification('Failed to load profiles', 'error');
                     }
                 },
                 error: (xhr, status, error) => {
                     console.error('Failed to load profiles:', error);
+                    this.showNotification('Error loading profiles from database', 'error');
                 }
             });
         },
@@ -139,12 +149,48 @@
 
             if (profileData && Object.keys(profileData).length > 0) {
                 this.loadCompleteProfileDataFromObject(profileData);
+                
+                // Show detailed profile loaded notification
+                this.showProfileLoadedNotification(profileNumber, profileData);
             } else {
                 this.loadCompleteProfileData(profileNumber);
+                
+                // Show empty profile notification
+                this.showNotification(
+                    `Profile ${profileNumber} loaded (empty profile)`,
+                    'info'
+                );
             }
 
             this.updateProfileStatus();
             $(document).trigger('taics_profile_changed', [profileNumber]);
+        },
+
+        showProfileLoadedNotification: function(profileNumber, profileData) {
+            // Get key information for notification
+            const aiProvider = profileData.ai_settings?.ai_provider || 'not set';
+            const contentLength = profileData.content_length || 'medium';
+            const language = profileData.language || 'en-US';
+            const templateId = profileData.layout_template?.template_id || '1';
+            
+            // Show main notification
+            if (window.TAICS_Notifications && typeof window.TAICS_Notifications.showProfileLoaded === 'function') {
+                window.TAICS_Notifications.showProfileLoaded(profileNumber);
+            }
+            
+            // Show detailed settings in a batch notification (slight delay for better UX)
+            setTimeout(() => {
+                const details = [
+                    `AI: ${aiProvider}`,
+                    `Length: ${contentLength}`,
+                    `Language: ${language}`,
+                    `Template: ${templateId}`
+                ];
+                
+                if (window.TAICS_Notifications && typeof window.TAICS_Notifications.showBatchNotification === 'function') {
+                    window.TAICS_Notifications.showBatchNotification(details, 'info', 4000);
+                }
+            }, 1000);
         },
 
         loadCompleteProfileDataFromObject: function(profileData) {
@@ -362,7 +408,7 @@
             let currentApiKey = (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.getApiKey === 'function') ?
                                  window.TAICS_AI_Provider_Select.getApiKey() : $('#taics-api-key').val();
 
-            // Sprečiti resetovanje AI provajdera/modela na demo ako nisu jasno navedeni u UI
+            // Spreciti resetovanje AI provajdera/modela na demo ako nisu jasno navedeni u UI
             if (currentAiProvider === 'demo' && currentAiModel !== 'enhanced-demo-v2') {
                 currentAiModel = $('#taics-ai-model').val(); // Ostaviti trenutno izabrani model
             }
@@ -409,17 +455,37 @@
                 },
                 success: (response) => {
                     if (response.success) {
-                        this.showNotification('Profile saved successfully', 'success');
+                        // Use enhanced notification system
+                        if (window.TAICS_Notifications && typeof window.TAICS_Notifications.showProfileSaved === 'function') {
+                            window.TAICS_Notifications.showProfileSaved(profileNumber);
+                        } else {
+                            this.showNotification('Profile saved successfully', 'success');
+                        }
+                        
                         this.profiles[profileNumber] = profileData;
                         this.updateProfileButtonsStatus();
                         this.updateProfileStatus();
                         $(document).trigger('taics_profile_saved', [profileNumber, profileData]);
+                        
+                        // Show additional details about what was saved
+                        setTimeout(() => {
+                            const savedDetails = [
+                                `AI: ${profileData.ai_settings.ai_provider}`,
+                                `Type: ${profileData.content_type}`,
+                                `Length: ${profileData.content_length}`,
+                                `Mode: ${profileData.generation_mode}`
+                            ];
+                            
+                            if (window.TAICS_Notifications && typeof window.TAICS_Notifications.showBatchNotification === 'function') {
+                                window.TAICS_Notifications.showBatchNotification(savedDetails, 'info', 3000);
+                            }
+                        }, 1000);
                     } else {
-                        this.showNotification('Failed to save profile', 'error');
+                        this.showNotification('Failed to save profile: ' + (response.data || 'Unknown error'), 'error');
                     }
                 },
                 error: (xhr, status, error) => {
-                    this.showNotification('Error saving profile', 'error');
+                    this.showNotification('Error saving profile to database', 'error');
                 }
             });
         },
@@ -493,7 +559,7 @@
         saveCurrentSettings: function() {
             if (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.saveCurrentSettings === 'function') {
                 window.TAICS_AI_Provider_Select.saveCurrentSettings();
-        }
+            }
         },
 
         showNotification: function(message, type) {

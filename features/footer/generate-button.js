@@ -1,6 +1,6 @@
 /**
- * Generate Button Functionality - Fixed with Auto History Refresh
- * TAICS v2.0.0 - Auto-refresh and switch to History tab after generation
+ * Generate Button Functionality - Enhanced with Progress Notifications
+ * TAICS v2.0.0 - Step-by-step generation progress with error handling
  * 
  * @package TAICS_Content_Assistant
  * @version 2.0.0
@@ -34,13 +34,13 @@
             const topic = $('#taics-topic').val() || ''; // Topic is always read from UI
 
             if (!topic.trim()) {
-                this.showNotification(taics_footer.messages.enter_topic, 'error'); // Use localized string
+                this.showNotification('Please enter a content title (minimum 3 characters)', 'error');
                 $('#taics-topic').focus();
                 return;
             }
 
             if (!profileData || Object.keys(profileData).length === 0) {
-                this.showNotification(taics_footer.messages.load_create_profile, 'warning'); // Use localized string
+                this.showNotification('Please load or create a profile before generating content', 'warning');
                 return;
             }
 
@@ -52,11 +52,27 @@
             const generationData = this.prepareGenerationData(profileData, topic);
             // --- END MODIFICATION ---
 
-            // Show generating state
+            // Show generating state and start progress
             this.setGeneratingState($button, true);
+            this.startGenerationProgress();
             
             // Send AJAX request
             this.sendGenerateRequest(generationData, $button);
+        },
+
+        startGenerationProgress: function() {
+            // Step 1: Generation started
+            this.showNotification('Content generation started...', 'info', 3000);
+            
+            // Step 2: Connecting to AI provider (after 500ms)
+            setTimeout(() => {
+                this.showNotification('Connecting to AI provider...', 'info', 3000);
+            }, 500);
+            
+            // Step 3: Processing request (after 1500ms)
+            setTimeout(() => {
+                this.showNotification('Processing your request...', 'info', 3000);
+            }, 1500);
         },
 
         // --- START MODIFICATION: NEW HELPER FUNCTIONS ---
@@ -79,10 +95,9 @@
             if (!profileData.content_length) {
                 missingFields.push('Content Length');
             }
-            // Add more essential fields as needed
 
             if (missingFields.length > 0) {
-                this.showNotification(`${taics_footer.messages.profile_incomplete}: ${missingFields.join(', ')}.`, 'warning');
+                this.showNotification(`Profile incomplete: ${missingFields.join(', ')}`, 'error');
                 return false;
             }
             return true;
@@ -137,47 +152,7 @@
         },
         // --- END MODIFICATION: NEW HELPER FUNCTIONS ---
 
-        // Removed the old collectFormData as it's replaced by profile-based approach
-        collectFormData: function() {
-            // This function is now deprecated and will not be used by handleGenerateClick
-            // Keeping a minimal version for compatibility if other modules might call it,
-            // but it should ideally be removed or refactored.
-            console.warn('TAICS_Generate_Button.collectFormData is deprecated. Use profile-based data collection.');
-            const selectedProvider = $('#taics-ai-provider').val() || 'google';
-            const selectedModel = $('#taics-ai-model').val() || 'gemini-1.5-flash';
-            return {
-                topic: $('#taics-topic').val() || '',
-                content_type: $('#taics-content-type').val() || 'article',
-                content_length: $('#taics-content-length').val() || 'medium',
-                language: $('#taics-language').val() || 'en-US',
-                default_tone: $('#taics-default-tone').val() || 'professional',
-                category: $('#taics-category-select').val() || '',
-                generation_mode: $('#taics-generation-mode').val() || 'ai_only',
-                ai_provider: selectedProvider,
-                ai_model: selectedModel,
-                api_key: $('#taics-api-key').val() || '',
-                headings: $('#taics-headings-editor').val() || '',
-                guidelines: $('#taics-guidelines-editor').val() || '',
-                websources: $('#taics-websources-input').val() || '',
-                template_id: $('#taics-template-selector').val() || '1',
-                auto_publish: $('#taics-publish-toggle').hasClass('taics-toggle-on') ? '1' : '0'
-            };
-        },
-
-        validateFormData: function(data) { // This function is also deprecated for profile-based generation
-            console.warn('TAICS_Generate_Button.validateFormData is deprecated for profile-based generation.');
-            if (!data.topic || data.topic.trim().length < 3) {
-                this.showNotification('Please enter a content title (minimum 3 characters)', 'error');
-                return false;
-            }
-            if (!data.ai_model || data.ai_model.trim().length === 0) {
-                this.showNotification('Please select an AI model', 'error');
-                return false;
-            }
-            return true;
-        },
-
-        sendGenerateRequest: function(generationData, $button) { // Renamed formData to generationData
+        sendGenerateRequest: function(generationData, $button) {
             const ajaxData = {
                 action: 'taics_generate_content',
                 nonce: taics_generate.nonce,
@@ -199,11 +174,16 @@
 
         handleGenerateSuccess: function(response, $button) {
             if (response.success) {
-                this.showNotification('Content generated successfully!', 'success');
+                // Step 4: Success notification
+                const articleTitle = response.data?.title || 'Article';
+                const truncatedTitle = articleTitle.length > 40 ? articleTitle.substring(0, 37) + '...' : articleTitle;
+                this.showNotification(`Article "${truncatedTitle}" generated successfully!`, 'success', 5000);
+                
                 this.refreshHistoryAndSwitch();
             } else {
+                // Step 4: Error notification with specific reason
                 const errorMessage = response.data || 'Failed to generate content. Please try again.';
-                this.showNotification(errorMessage, 'error');
+                this.showNotification(`Generation failed: ${errorMessage}`, 'error', 6000);
             }
         },
 
@@ -214,15 +194,24 @@
                 response: xhr.responseText
             });
             
-            let errorMessage = 'Error generating content. Please try again.';
+            let errorMessage = 'Generation failed: ';
+            let specificReason = 'Unknown error occurred';
             
             if (status === 'timeout') {
-                errorMessage = 'Request timed out. The content may still be generating.';
+                specificReason = 'Request timed out - try again';
             } else if (xhr.status === 500) {
-                errorMessage = 'Server error occurred. Please check your settings and try again.';
+                specificReason = 'Server error - check your settings';
+            } else if (xhr.status === 403) {
+                specificReason = 'Permission denied - check API key';
+            } else if (xhr.status === 400) {
+                specificReason = 'Invalid request data';
+            } else if (xhr.status === 429) {
+                specificReason = 'Rate limit exceeded - wait a moment';
+            } else if (!navigator.onLine) {
+                specificReason = 'No internet connection';
             }
             
-            this.showNotification(errorMessage, 'error');
+            this.showNotification(errorMessage + specificReason, 'error', 6000);
         },
 
         setGeneratingState: function($button, isGenerating) {
@@ -231,15 +220,15 @@
             
             if (isGenerating) {
                 $button.prop('disabled', true);
-                $icon.text('🔄'); // Use Unicode spinner (or a suitable alternative)
+                $icon.text('🔄'); // Use Unicode spinner
                 $icon.addClass('taics-spin'); // Add a CSS class for rotation animation
-                $statusText.text(taics_footer.messages.generating); // Use localized string
+                $statusText.text('Generating...');
                 $button.addClass('taics-generating');
             } else {
                 $button.prop('disabled', false);
                 $icon.text('✨'); // Use Unicode magic icon
                 $icon.removeClass('taics-spin');
-                $statusText.text(taics_footer.messages.create_article); // Use localized string
+                $statusText.text('Create Article');
                 $button.removeClass('taics-generating');
             }
         },
@@ -286,12 +275,41 @@
             });
         },
 
-        showNotification: function(message, type) {
-            if (window.TAICS_Notifications && typeof window.TAICS_Notifications.show === 'function') {
-                window.TAICS_Notifications.show(message, type);
+        showNotification: function(message, type, duration = 4000) {
+            // Use the correct method name from the enhanced notifications system
+            if (window.TAICS_Notifications && typeof window.TAICS_Notifications.showNotification === 'function') {
+                window.TAICS_Notifications.showNotification(message, type, duration);
+            } else if (window.TAICS_Dashboard && typeof window.TAICS_Dashboard.showNotification === 'function') {
+                window.TAICS_Dashboard.showNotification(message, type, duration);
             } else {
-                alert(message);
+                // Fallback: create simple toast notification
+                this.createFallbackNotification(message, type, duration);
             }
+        },
+
+        createFallbackNotification: function(message, type, duration) {
+            // Create container if it doesn't exist
+            let container = $('#taics-toast-container');
+            if (container.length === 0) {
+                container = $('<div id="taics-toast-container"></div>').appendTo('body');
+            }
+
+            // Create toast
+            const toast = $(`<div class="taics-toast taics-toast-${type}">${message}</div>`);
+            container.append(toast);
+
+            // Show toast
+            setTimeout(() => {
+                toast.addClass('taics-toast-show');
+            }, 50);
+
+            // Hide toast after duration
+            setTimeout(() => {
+                toast.removeClass('taics-toast-show');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, duration);
         }
     };
 

@@ -3,7 +3,7 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 2.0.0
+ * Version: 2.1.0
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -15,8 +15,13 @@
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  *
  * @package TechnodromeAIContentAssistant
- * @since 2.0.0
+ * @since 1.0.0
  */
+
+if (defined('TAICS_PLUGIN_LOADED')) {
+    return; // Prevent double loading
+}
+define('TAICS_PLUGIN_LOADED', true);
 
 // Prevent direct access
 if (!defined('ABSPATH')) {
@@ -89,6 +94,12 @@ class TechnodromeAIContentAssistant {
      * Initialize hooks
      */
     private function init_hooks() {
+        static $hooks_registered = false;
+        if ($hooks_registered) {
+            return;
+        }
+        $hooks_registered = true;
+
         // Core hooks
         add_action('init', array($this, 'init_plugin'));
         add_action('admin_menu', array($this, 'admin_menu'));
@@ -104,11 +115,22 @@ class TechnodromeAIContentAssistant {
      * Initialize plugin
      */
     public function init_plugin() {
+        static $initialized = false;
+        if ($initialized) {
+            return;
+        }
+        $initialized = true;
+
         // Load required files
         $this->load_dependencies();
         
         // Initialize components
-        $this->init_components();
+        if (class_exists('TAICS_Ajax_Handler')) {
+            TAICS_Ajax_Handler::init();
+        }
+        if (class_exists('TAICS_License_Manager')) {
+            TAICS_License_Manager::get_instance();
+        }
     }
 
     /**
@@ -131,15 +153,7 @@ class TechnodromeAIContentAssistant {
         require_once TAICS_PLUGIN_DIR . 'includes/class-websources.php';
     }
 
-    /**
-     * Initialize plugin components
-     */
-    private function init_components() {
-        // Initialize AJAX handler only
-        if (class_exists('TAICS_Ajax_Handler')) {
-            TAICS_Ajax_Handler::init();
-        }
-    }
+
 
     /**
      * Add admin menu
@@ -256,7 +270,6 @@ class TechnodromeAIContentAssistant {
         $features = array(
             // Header features
             'add-licence' => 'header/add-licence.js',
-            'toast-notifications' => 'header/toast-notifications.js',
             
             // Footer features
             'generate-button' => 'footer/generate-button.js',
@@ -345,7 +358,7 @@ class TechnodromeAIContentAssistant {
         
         $localized_data = array(
             'ajax_url' => admin_url('admin-ajax.php'),
-            'nonce' => wp_create_nonce('taics_nonce'),
+            'nonce' => wp_create_nonce('taics_ajax_nonce'),
             'selected_language' => get_user_meta(get_current_user_id(), 'taics_current_language', true) ?: 'en-US',
             'user' => array(
                 'id' => get_current_user_id(),
@@ -369,7 +382,7 @@ class TechnodromeAIContentAssistant {
         
         $localized_data = array(
             'ajax_url' => admin_url('admin-ajax.php'),
-            'nonce' => wp_create_nonce('taics_nonce'),
+            'nonce' => wp_create_nonce('taics_ajax_nonce'),
             'plugin_url' => TAICS_PLUGIN_URL,
             'user' => array(
                 'id' => $current_user->ID,

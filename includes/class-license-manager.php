@@ -1,6 +1,6 @@
 <?php
 /**
- * License Manager
+ * License Manager with Field Restrictions
  *
  * @package TAICS_Content_Assistant
  * @version 2.0.1
@@ -12,6 +12,35 @@ if (!defined('ABSPATH')) {
 
 class TAICS_License_Manager {
     private $option_key = 'taics_license_data';
+    private $cache_expiry = 24 * HOUR_IN_SECONDS; // 24 hours cache
+    private static $instance = null;
+
+    public function __construct() {
+        $this->init_hooks();
+    }
+
+    /**
+     * Singleton instance
+     */
+    public static function get_instance() {
+        if (null === self::$instance) {
+            self::$instance = new self();
+        }
+        return self::$instance;
+    }
+
+    private function init_hooks() {
+        // AJAX actions - FIXED: Register all required actions
+        add_action('wp_ajax_taics_validate_license', array($this, 'ajax_validate_license'));
+        add_action('wp_ajax_taics_get_license_restrictions', array($this, 'ajax_get_license_restrictions'));
+        add_action('wp_ajax_taics_check_feature_access', array($this, 'ajax_check_feature_access'));
+        add_action('wp_ajax_taics_activate_license', array($this, 'ajax_activate_license'));
+        add_action('wp_ajax_taics_validate_license_with_site', array($this, 'ajax_validate_license_with_site'));
+        add_action('wp_ajax_taics_deactivate_license', array($this, 'ajax_deactivate_license'));
+        
+        // For non-logged users if needed
+        add_action('wp_ajax_nopriv_taics_validate_license', array($this, 'ajax_validate_license'));
+    }
 
     public function get_license_data() {
         return get_option($this->option_key, array());
@@ -19,7 +48,18 @@ class TAICS_License_Manager {
 
     public function is_valid() {
         $data = $this->get_license_data();
-        return isset($data['status']) && $data['status'] === 'active';
+        
+        // Check if license is cached and valid
+        if (isset($data['cached_until']) && current_time('timestamp') < $data['cached_until']) {
+            return isset($data['status']) && $data['status'] === 'active';
+        }
+        
+        // If cache expired, validate remotely
+        if (isset($data['license_key'])) {
+            return $this->validate_remote_license($data['license_key']);
+        }
+        
+        return false;
     }
 
     public function get_expiry_date() {
@@ -28,72 +68,52 @@ class TAICS_License_Manager {
     }
 
     /**
-     * Activate license with test key support
-     *
-     * @param string $key License key
-     * @return bool True if activated, false otherwise
+     * Validate license with remote server (centralni API)
      */
-    public function activate($key) {
-        // Validate input
-        if (empty($key) || !is_string($key)) {
+    public function validate_remote_license($license_key) {
+        if (empty($license_key)) {
             return false;
         }
 
-        // Sanitize the key
-        $key = sanitize_text_field($key);
+        $domain = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : get_site_url(); 
+        
+        $data = array(
+            'license_key' => sanitize_text_field($license_key),
+            'domain' => sanitize_text_field($domain),
+            'product' => 'ai-content-assistant',
+            'version' => '2.0.0'
+        );
 
-        // Test keys for development - using gmdate() instead of date()
-        if ($key === 'test-pro-uros2000') {
-            $data = [
-                'license_key' => $key,
-                'status' => 'active',
-                'plan' => 'pro',
-                'expires' => gmdate('Y-m-d', strtotime('+1 year'))
-            ];
-            update_option($this->option_key, $data);
-            return true;
-        } elseif ($key === 'test-premium-uros2000') {
-            $data = [
-                'license_key' => $key,
-                'status' => 'active',
-                'plan' => 'premium',
-                'expires' => gmdate('Y-m-d', strtotime('+1 year'))
-            ];
-            update_option($this->option_key, $data);
-            return true;
-        }
-
-        // Remote server activation with proper error handling
-        $response = wp_remote_post('https://license.technodrome.ai/activate', array(
-            'body' => array('license_key' => $key),
-            'timeout' => 30,
+        $response = wp_remote_post('https://technodrome.nasrpskom.com/api/validate-license.php', array(
+            'body' => json_encode($data),
             'headers' => array(
-                'User-Agent' => 'WordPress/' . get_bloginfo('version') . '; ' . home_url(),
-            )
+                'Content-Type' => 'application/json'
+            ),
+            'timeout' => 15,
+            'sslverify' => true
         ));
 
-        // Check for WP_Error
         if (is_wp_error($response)) {
-            return false;
-        }
-
-        $response_code = wp_remote_retrieve_response_code($response);
-        if ($response_code !== 200) {
-            return false;
+            // Fallback to local validation
+            return $this->validate_local_license($license_key);
         }
 
         $body = wp_remote_retrieve_body($response);
-        $data = json_decode($body, true);
+        $result = json_decode($body, true);
 
-        // Validate response data
-        if (!is_array($data)) {
-            return false;
-        }
-
-        if (isset($data['status']) && $data['status'] === 'active') {
-            // Sanitize response data before saving
-            $sanitized_data = $this->sanitize_license_data($data);
-            update_option($this->option_key, $sanitized_data);
+        if ($result && isset($result['valid']) && $result['valid']) {
+            // Cache valid license with expiry
+            $cached_data = array(
+                'license_key' => $license_key,
+                'status' => 'active',
+                'plan' => $result['license_type'],
+                'expires' => $result['expires_at'] ?? gmdate('Y-m-d', strtotime('+1 year')),
+                'features' => $result['features'] ?? array(),
+                'cached_until' => current_time('timestamp') + $this->cache_expiry,
+                'last_validated' => current_time('mysql')
+            );
+            
+            update_option($this->option_key, $cached_data);
             return true;
         }
 
@@ -101,65 +121,334 @@ class TAICS_License_Manager {
     }
 
     /**
+     * Local validation as fallback
+     */
+    private function validate_local_license($license_key) {
+        // Test keys for development
+        $test_keys = array(
+            'test-pro-uros2000' => 'pro',
+            'test-premium-uros2000' => 'premium',
+            'AIASS-DEMO-TEST-2025' => 'premium',
+            'AIASS-PRO-TRIAL-2025' => 'pro',
+            'AIASS-FREE-BASIC-2025' => 'free'
+        );
+
+        if (isset($test_keys[$license_key])) {
+            $cached_data = array(
+                'license_key' => $license_key,
+                'status' => 'active',
+                'plan' => $test_keys[$license_key],
+                'expires' => gmdate('Y-m-d', strtotime('+1 year')),
+                'features' => $this->get_features_by_plan($test_keys[$license_key]),
+                'cached_until' => current_time('timestamp') + $this->cache_expiry,
+                'last_validated' => current_time('mysql'),
+                'source' => 'local'
+            );
+            
+            update_option($this->option_key, $cached_data);
+            return true;
+        }
+
+        // Pattern matching for valid formats
+        $patterns = array(
+            'premium' => array(
+                '/^AI-PREM-[0-9]{4}-[A-Z0-9]{8}-[A-Z]{4,6}$/'
+            ),
+            'pro' => array(
+                '/^AI-PRO-[0-9]{4}-[A-Z0-9]{8}-[A-Z]{4,6}$/'
+            ),
+            'free' => array(
+                '/^AI-FREE-[0-9]{4}-[A-Z0-9]{8}-[A-Z]{4,6}$/'
+            )
+        );
+
+        foreach ($patterns as $plan => $pattern_list) {
+            foreach ($pattern_list as $pattern) {
+                if (preg_match($pattern, $license_key)) {
+                    $cached_data = array(
+                        'license_key' => $license_key,
+                        'status' => 'active',
+                        'plan' => $plan,
+                        'expires' => gmdate('Y-m-d', strtotime('+1 year')),
+                        'features' => $this->get_features_by_plan($plan),
+                        'cached_until' => current_time('timestamp') + $this->cache_expiry,
+                        'last_validated' => current_time('mysql'),
+                        'source' => 'pattern'
+                    );
+                    
+                    update_option($this->option_key, $cached_data);
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Get features by plan type
+     */
+    private function get_features_by_plan($plan) {
+        $features = array(
+            'free' => array(
+                'profiles_allowed' => 1,
+                'content_lengths' => array('short', 'medium'),
+                'templates_allowed' => array(1),
+                'photo_positions' => array(),
+                'generation_modes' => array('ai_only'),
+                'content_rules' => false,
+                'web_sources' => false,
+                'schedule_publishing' => false,
+                'bulk_generation' => false,
+                'advanced_themes' => false
+            ),
+            'pro' => array(
+                'profiles_allowed' => 3,
+                'content_lengths' => array('short', 'medium', 'long'),
+                'templates_allowed' => array(1, 2, 3),
+                'photo_positions' => array(1),
+                'generation_modes' => array('ai_only', 'ai_with_rules', 'rules_only'),
+                'content_rules' => true,
+                'web_sources' => false,
+                'schedule_publishing' => true,
+                'bulk_generation' => false,
+                'advanced_themes' => false
+            ),
+            'premium' => array(
+                'profiles_allowed' => 6,
+                'content_lengths' => array('short', 'medium', 'long', 'extended'),
+                'templates_allowed' => array(1, 2, 3, 4, 5, 6),
+                'photo_positions' => array(1, 2, 3),
+                'generation_modes' => array('ai_only', 'ai_with_rules', 'rules_only'),
+                'content_rules' => true,
+                'web_sources' => true,
+                'schedule_publishing' => true,
+                'bulk_generation' => true,
+                'advanced_themes' => true
+            )
+        );
+
+        return $features[$plan] ?? $features['free'];
+    }
+
+    /**
+     * Activate license with test key support
+     */
+    public function activate($key) {
+        if (empty($key) || !is_string($key)) {
+            return false;
+        }
+
+        $key = sanitize_text_field($key);
+
+        // Try remote validation first
+        if ($this->validate_remote_license($key)) {
+            return true;
+        }
+
+        // If remote fails, try local
+        return $this->validate_local_license($key);
+    }
+
+    /**
+     * Check if user has access to specific feature
+     */
+    public function has_feature_access($feature, $value = null) {
+        if (!$this->is_valid()) {
+            return false;
+        }
+
+        $data = $this->get_license_data();
+        $plan = $data['plan'] ?? 'free';
+        $features = $this->get_features_by_plan($plan);
+
+        switch ($feature) {
+            case 'profile':
+                if ($value === null) return true;
+                return intval($value) <= $features['profiles_allowed'];
+                
+            case 'content_length':
+                return in_array($value, $features['content_lengths']);
+                
+            case 'template':
+                return in_array(intval($value), $features['templates_allowed']);
+                
+            case 'photo_position':
+                return in_array(intval($value), $features['photo_positions']);
+                
+            case 'generation_mode':
+                return in_array($value, $features['generation_modes']);
+                
+            case 'content_rules':
+            case 'web_sources':
+            case 'schedule_publishing':
+            case 'bulk_generation':
+            case 'advanced_themes':
+                return $features[$feature];
+                
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Get user's current plan
+     */
+    public function get_user_plan($user_id = null) {
+        if (!$this->is_valid()) {
+            return 'free';
+        }
+
+        $data = $this->get_license_data();
+        return strtolower($data['plan'] ?? 'free');
+    }
+
+    /**
+     * Get license key
+     */
+    public function get_license_key($user_id = null) {
+        $data = $this->get_license_data();
+        return $data['license_key'] ?? null;
+    }
+
+    /**
+     * Get field restrictions for current license
+     */
+    public function get_field_restrictions() {
+        $plan = $this->get_user_plan();
+        $features = $this->get_features_by_plan($plan);
+        
+        return array(
+            'plan' => $plan,
+            'profiles_locked' => array_map(function($i) use ($features) {
+                return $i > $features['profiles_allowed'];
+            }, range(1, 6)),
+            'content_lengths_locked' => array(
+                'long' => !in_array('long', $features['content_lengths']),
+                'extended' => !in_array('extended', $features['content_lengths'])
+            ),
+            'templates_locked' => array_map(function($i) use ($features) {
+                return !in_array($i, $features['templates_allowed']);
+            }, range(1, 6)),
+            'photo_positions_locked' => array(
+                1 => !in_array(1, $features['photo_positions']),
+                2 => !in_array(2, $features['photo_positions']),
+                3 => !in_array(3, $features['photo_positions'])
+            ),
+            'generation_modes_locked' => array(
+                'ai_with_rules' => !in_array('ai_with_rules', $features['generation_modes']),
+                'rules_only' => !in_array('rules_only', $features['generation_modes'])
+            ),
+            'features_locked' => array(
+                'content_rules' => !$features['content_rules'],
+                'web_sources' => !$features['web_sources'],
+                'schedule_publishing' => !$features['schedule_publishing'],
+                'bulk_generation' => !$features['bulk_generation'],
+                'advanced_themes' => !$features['advanced_themes']
+            )
+        );
+    }
+
+    /**
+     * AJAX endpoint for license validation
+     */
+    public function ajax_validate_license() {
+        // Fleksibilnija nonce provera
+        if (!wp_verify_nonce(wp_unslash($_POST['nonce'] ?? ''), 'taics_ajax_nonce')) {
+            wp_send_json_error('Invalid security token');
+            return;
+        }
+
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error('Insufficient permissions');
+            return;
+        }
+
+        $license_key = sanitize_text_field(wp_unslash($_POST['license_key'] ?? ''));
+        $site_url = esc_url_raw(wp_unslash($_POST['site_url'] ?? ''));
+        
+        if (empty($license_key)) {
+            wp_send_json_error('License key required');
+            return;
+        }
+
+        $result = $this->validate_remote_license($license_key);
+        
+        if ($result) {
+            $data = $this->get_license_data();
+            wp_send_json_success(array(
+                'plan' => $data['plan'],
+                'expires' => $data['expires'],
+                'features' => $data['features'] ?? array(),
+                'message' => 'License validated successfully'
+            ));
+        } else {
+            wp_send_json_error('Invalid license key');
+        }
+    }
+
+    /**
+     * AJAX endpoint for getting license restrictions
+     */
+    public function ajax_get_license_restrictions() {
+        // FIXED: Use dashboard nonce if available, license nonce as fallback
+        $nonce_check = false;
+        if (isset($_POST['nonce'])) {
+            $nonce_check = wp_verify_nonce(wp_unslash($_POST['nonce']), 'taics_ajax_nonce');
+        }
+        
+        if (!$nonce_check) {
+            wp_send_json_error('Invalid nonce');
+            return;
+        }
+        
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error('Insufficient permissions');
+            return;
+        }
+
+        $restrictions = $this->get_field_restrictions();
+        wp_send_json_success($restrictions);
+    }
+
+    /**
+     * AJAX endpoint for checking specific feature access
+     */
+    public function ajax_check_feature_access() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error('Insufficient permissions');
+            return;
+        }
+
+        $feature = sanitize_text_field(wp_unslash($_POST['feature'] ?? ''));
+        $value = sanitize_text_field(wp_unslash($_POST['value'] ?? ''));
+        
+        $has_access = $this->has_feature_access($feature, $value);
+        
+        wp_send_json_success(array(
+            'has_access' => $has_access,
+            'current_plan' => $this->get_user_plan()
+        ));
+    }
+
+    /**
      * Validate license by key and site URL
-     *
-     * @param string $key License key
-     * @param string $site Site URL
-     * @return bool True if valid, false otherwise
      */
     public function validate_license_with_site($key, $site) {
         if (empty($key) || empty($site)) {
             return false;
         }
 
-        // Sanitize inputs
         $key = sanitize_text_field($key);
         $site = esc_url_raw($site);
 
-        $response = wp_remote_post('https://license.technodrome.ai/validate-with-site', array(
-            'body' => array(
-                'license_key' => $key, 
-                'site_url' => $site
-            ),
-            'timeout' => 20,
-            'headers' => array(
-                'User-Agent' => 'WordPress/' . get_bloginfo('version') . '; ' . home_url(),
-            )
-        ));
-
-        // Check for WP_Error
-        if (is_wp_error($response)) {
-            return false;
-        }
-
-        $response_code = wp_remote_retrieve_response_code($response);
-        if ($response_code !== 200) {
-            return false;
-        }
-
-        $body = wp_remote_retrieve_body($response);
-        $data = json_decode($body, true);
-
-        // Validate response data
-        if (!is_array($data)) {
-            return false;
-        }
-
-        if (isset($data['status']) && $data['status'] === 'active') {
-            // Sanitize response data before saving
-            $sanitized_data = $this->sanitize_license_data($data);
-            update_option($this->option_key, $sanitized_data);
-            return true;
-        }
-        
-        return false;
+        return $this->validate_remote_license($key);
     }
 
     /**
      * Sanitize license data before storage
-     *
-     * @param array $data Raw license data
-     * @return array Sanitized license data
      */
     private function sanitize_license_data($data) {
         if (!is_array($data)) {
@@ -168,7 +457,6 @@ class TAICS_License_Manager {
 
         $sanitized = array();
         
-        // Sanitize each field appropriately
         if (isset($data['license_key'])) {
             $sanitized['license_key'] = sanitize_text_field($data['license_key']);
         }
@@ -182,7 +470,6 @@ class TAICS_License_Manager {
         }
         
         if (isset($data['expires'])) {
-            // Validate date format before storing
             $expires = sanitize_text_field($data['expires']);
             if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $expires)) {
                 $sanitized['expires'] = $expires;
@@ -207,62 +494,19 @@ class TAICS_License_Manager {
         }
 
         if ($data['status'] === 'active') {
-            return __('License is active.', 'technodrome-ai-content-assistant');
+            $plan = ucfirst($data['plan'] ?? 'free');
+            /* translators: %s: License plan name (e.g., 'Pro', 'Premium') */
+            return sprintf(__('License is active (%s plan).', 'technodrome-ai-content-assistant'), $plan);
         }
 
         return __('License is invalid or expired.', 'technodrome-ai-content-assistant');
     }
 
     /**
-     * Get user's current plan based on license
-     *
-     * @param int $user_id User ID
-     * @return string Plan type (free, pro, premium)
-     */
-    public function get_user_plan($user_id = null) {
-        // If no user ID provided, get current user
-        if ($user_id === null) {
-            $user_id = get_current_user_id();
-        }
-
-        // Check license data
-        $data = $this->get_license_data();
-
-        // Default to free plan
-        if (!$this->is_valid()) {
-            return 'free';
-        }
-
-        // Check plan from license data
-        if (isset($data['plan'])) {
-            return strtolower(sanitize_text_field($data['plan']));
-        }
-
-        // Fallback
-        return 'free';
-    }
-
-    /**
-     * Get license key for a user
-     *
-     * @param int $user_id User ID
-     * @return string|null License key or null
-     */
-    public function get_license_key($user_id = null) {
-        // If no user ID provided, get current user
-        if ($user_id === null) {
-            $user_id = get_current_user_id();
-        }
-
-        $data = $this->get_license_data();
-        return isset($data['license_key']) ? sanitize_text_field($data['license_key']) : null;
-    }
-
-    /**
      * AJAX endpoint for license activation
      */
-    public static function ajax_activate_license() {
-        check_ajax_referer('taics_license_nonce', 'nonce');
+    public function ajax_activate_license() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -279,8 +523,7 @@ class TAICS_License_Manager {
             exit;
         }
 
-        $license_manager = new TAICS_License_Manager();
-        $result = $license_manager->activate($key);
+        $result = $this->activate($key);
 
         if ($result) {
             wp_send_json_success(esc_html__('License activated successfully', 'technodrome-ai-content-assistant'));
@@ -292,8 +535,8 @@ class TAICS_License_Manager {
     /**
      * AJAX endpoint for license validation with site
      */
-    public static function ajax_validate_license_with_site() {
-        check_ajax_referer('taics_license_nonce', 'nonce');
+    public function ajax_validate_license_with_site() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
@@ -312,8 +555,7 @@ class TAICS_License_Manager {
             exit;
         }
 
-        $license_manager = new TAICS_License_Manager();
-        $result = $license_manager->validate_license_with_site($key, $site);
+        $result = $this->validate_license_with_site($key, $site);
 
         if ($result) {
             wp_send_json_success(esc_html__('License validated successfully', 'technodrome-ai-content-assistant'));
@@ -325,32 +567,29 @@ class TAICS_License_Manager {
     /**
      * AJAX endpoint for license deactivation
      */
-    public static function ajax_deactivate_license() {
-        check_ajax_referer('taics_license_nonce', 'nonce');
+    public function ajax_deactivate_license() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
             exit;
         }
 
-        $license_manager = new TAICS_License_Manager();
-        $license_manager->deactivate();
+        $this->deactivate();
 
         wp_send_json_success(esc_html__('License deactivated successfully', 'technodrome-ai-content-assistant'));
     }
 
     /**
-     * Initialize AJAX actions
+     * Initialize AJAX actions - DEPRECATED: Use constructor instead
      */
     public static function init() {
-        add_action('wp_ajax_taics_activate_license', [__CLASS__, 'ajax_activate_license']);
-        add_action('wp_ajax_taics_validate_license_with_site', [__CLASS__, 'ajax_validate_license_with_site']);
-        add_action('wp_ajax_taics_deactivate_license', [__CLASS__, 'ajax_deactivate_license']);
+        // This method is kept for compatibility but AJAX actions are now registered in constructor
+        $instance = self::get_instance();
+        return $instance;
     }
 
     /**
      * Check if license is expired
-     *
-     * @return bool True if expired, false otherwise
      */
     public function is_expired() {
         $data = $this->get_license_data();
@@ -366,8 +605,6 @@ class TAICS_License_Manager {
 
     /**
      * Get days until license expires
-     *
-     * @return int|null Days until expiry or null if no expiry date
      */
     public function days_until_expiry() {
         $data = $this->get_license_data();

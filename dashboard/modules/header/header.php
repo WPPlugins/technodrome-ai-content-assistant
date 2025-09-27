@@ -3,7 +3,7 @@
  * Header Module - PRODUCTION READY VERSION
  *
  * @package TAICS_Content_Assistant
- * @version 2.0.0
+ * @version 2.0.1
  */
 
 // Prevent direct access
@@ -96,7 +96,7 @@ $clean_example_text = wp_strip_all_tags('<p>Some HTML content</p>');
             </div>
             
             <div class="taics-header-license-fields">
-                <?php wp_nonce_field('taics_license_validation', 'taics_license_nonce', false); ?>
+                <?php wp_nonce_field('taics_ajax_nonce', 'taics_license_nonce', false); ?>
                 <input type="text" 
                        id="taics-license-key" 
                        placeholder="<?php echo esc_attr__('License Key', 'technodrome-ai-content-assistant'); ?>"
@@ -123,31 +123,70 @@ $clean_example_text = wp_strip_all_tags('<p>Some HTML content</p>');
 </div>
 
 <?php
-// Only localize script if we're in admin area and script is enqueued
-if (is_admin() && wp_script_is('taics-dashboard', 'enqueued')) {
-    // Localize script for license validation
-    wp_localize_script('taics-dashboard', 'taics_license', array(
-        'ajax_url' => admin_url('admin-ajax.php'),
-        'nonce' => wp_create_nonce('taics_license_validation'),
-        'user_id' => $current_user->ID,
-        'site_url' => $site_url,
-        'messages' => array(
-            'validating' => __('Validating license...', 'technodrome-ai-content-assistant'),
-            'valid' => __('License valid!', 'technodrome-ai-content-assistant'),
-            'invalid' => __('Invalid license key', 'technodrome-ai-content-assistant'),
-            'error' => __('Validation error. Please try again.', 'technodrome-ai-content-assistant'),
-            'empty_key' => __('Please enter a license key.', 'technodrome-ai-content-assistant'),
-            'key_copied' => __('License key copied to clipboard!', 'technodrome-ai-content-assistant')
-        )
-    ));
+// FIXED: Always localize script if we're in admin, regardless of enqueue status
+if (is_admin()) {
+    // Localize script for license validation - add to any enqueued script
+    $available_scripts = ['taics-dashboard-js', 'taics-dashboard', 'taics-add-licence-js', 'taics-add-licence'];
+    $script_localized = false;
     
-    // Header status info
-    wp_localize_script('taics-dashboard', 'taics_header', array(
-        'user_name' => $user_name,
-        'user_plan' => $user_plan,
-        'version' => '2.0.0',
-        'site_url' => $site_url,
-        'has_license' => !empty($license_key)
-    ));
+    foreach ($available_scripts as $script_handle) {
+        if (wp_script_is($script_handle, 'enqueued') || wp_script_is($script_handle, 'registered')) {
+            wp_localize_script($script_handle, 'taics_license', array(
+                'ajax_url' => esc_url(admin_url('admin-ajax.php')),
+                'nonce' => esc_js(wp_create_nonce('taics_ajax_nonce')),
+                'user_id' => intval($current_user->ID),
+                'site_url' => $site_url,
+                'messages' => array(
+                    'validating' => __('Validating license...', 'technodrome-ai-content-assistant'),
+                    'valid' => __('License valid!', 'technodrome-ai-content-assistant'),
+                    'invalid' => __('Invalid license key', 'technodrome-ai-content-assistant'),
+                    'error' => __('Validation error. Please try again.', 'technodrome-ai-content-assistant'),
+                    'empty_key' => __('Please enter a license key.', 'technodrome-ai-content-assistant'),
+                    'key_copied' => __('License key copied to clipboard!', 'technodrome-ai-content-assistant')
+                )
+            ));
+            
+            wp_localize_script($script_handle, 'taics_header', array(
+                'user_name' => $user_name,
+                'user_plan' => $user_plan,
+                'version' => '2.0.0',
+                'site_url' => $site_url,
+                'has_license' => !empty($license_key)
+            ));
+            
+            $script_localized = true;
+            break;
+        }
+    }
+    
+    // Fallback: output inline script if no script was localized
+    if (!$script_localized) {
+        ?>
+        <script type="text/javascript">
+        window.taics_license = {
+            ajax_url: '<?php echo esc_url(admin_url('admin-ajax.php')); ?>',
+            nonce: '<?php echo esc_js(wp_create_nonce('taics_ajax_nonce')); ?>',
+            user_id: <?php echo intval($current_user->ID); ?>,
+            site_url: '<?php echo esc_js($site_url); ?>',
+            messages: {
+                validating: '<?php echo esc_js(__('Validating license...', 'technodrome-ai-content-assistant')); ?>',
+                valid: '<?php echo esc_js(__('License valid!', 'technodrome-ai-content-assistant')); ?>',
+                invalid: '<?php echo esc_js(__('Invalid license key', 'technodrome-ai-content-assistant')); ?>',
+                error: '<?php echo esc_js(__('Validation error. Please try again.', 'technodrome-ai-content-assistant')); ?>',
+                empty_key: '<?php echo esc_js(__('Please enter a license key.', 'technodrome-ai-content-assistant')); ?>',
+                key_copied: '<?php echo esc_js(__('License key copied to clipboard!', 'technodrome-ai-content-assistant')); ?>'
+            }
+        };
+        
+        window.taics_header = {
+            user_name: '<?php echo esc_js($user_name); ?>',
+            user_plan: '<?php echo esc_js($user_plan); ?>',
+            version: '2.0.0',
+            site_url: '<?php echo esc_js($site_url); ?>',
+            has_license: <?php echo !empty($license_key) ? 'true' : 'false'; ?>
+        };
+        </script>
+        <?php
+    }
 }
 ?>

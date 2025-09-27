@@ -1,8 +1,8 @@
 /**
- * TAICS Dashboard Coordinator - SYNTAX FIXED with License-Based Access Control
+ * TAICS Dashboard Coordinator - Enhanced with License-Based Access Control
  * 
  * @package TAICS_Content_Assistant
- * @version 2.0.0
+ * @version 2.0.1
  */
 
 (function($) {
@@ -21,119 +21,216 @@
         currentTab: 'tab-generate',
         isInitialized: false,
         activeModules: {},
+        licenseRestrictions: null,
         
         init: function() {
             if (this.isInitialized) return;
             
-            console.log('TAICS Dashboard v2.0.0 initializing...');
+            console.log('TAICS Dashboard v2.0.1 initializing...');
             
             this.bindCoreEvents();
             this.loadCoreModules();
             this.initCurrentTab();
             this.isInitialized = true;
             
-            console.log('TAICS Dashboard v2.0.0 initialized successfully');
+            console.log('TAICS Dashboard v2.0.1 initialized successfully');
 
+            // Inicijalizuj licencno ograničavanje
             this.setupLicenseBasedAccessControl();
         },
         
         setupLicenseBasedAccessControl: function() {
-            const userPlan = window.taicsData && window.taicsData.user && window.taicsData.user.plan ? window.taicsData.user.plan.toLowerCase() : 'free';
+            // Pozovi server da dohvati ograničenja
+            this.fetchLicenseRestrictions((restrictions) => {
+                this.licenseRestrictions = restrictions;
+                this.applyRestrictions(restrictions);
+            });
+        },
 
-            console.log('User Plan detected:', userPlan);
+        fetchLicenseRestrictions: function(callback) {
+            // Proverava da li postoje potrebni podaci za AJAX
+            if (!window.taicsData || !window.taicsData.ajax_url) {
+                console.warn('TAICS: Missing AJAX data, using fallback restrictions');
+                callback(this.getFallbackRestrictions());
+                return;
+            }
 
-            // GENERATE TAB: all free, no locking needed
+            $.ajax({
+                url: window.taicsData.ajax_url,
+                type: 'POST',
+                data: {
+                    action: 'taics_get_license_restrictions',
+                    nonce: window.taicsData.nonce || window.taicsData.dashboard_nonce
+                },
+                success: function(response) {
+                    if (response.success) {
+                        console.log('License restrictions fetched successfully:', response.data);
+                        callback(response.data);
+                    } else {
+                        console.error('Failed to fetch license restrictions:', response.data);
+                        callback(this.getFallbackRestrictions());
+                    }
+                }.bind(this),
+                error: function() {
+                    console.error('AJAX error fetching license restrictions');
+                    callback(this.getFallbackRestrictions());
+                }.bind(this)
+            });
+        },
 
-            // CONTENT RULES TAB
-            if (this.isModuleActive('TAICS_Guidelines_Editor')) {
-                if (userPlan === 'free') {
-                    this.lockContentRulesFields();
-                } else {
-                    this.unlockContentRulesFields(userPlan);
+        getFallbackRestrictions: function() {
+            // Fallback na free ograničenja ako AJAX ne radi
+            return {
+                plan: 'free',
+                profiles_locked: [false, true, true, true, true, true],
+                content_lengths_locked: {
+                    long: true,
+                    extended: true
+                },
+                templates_locked: [false, true, true, true, true, true],
+                photo_positions_locked: {
+                    1: true,
+                    2: true,
+                    3: true
+                },
+                generation_modes_locked: {
+                    ai_with_rules: true,
+                    rules_only: true
+                },
+                features_locked: {
+                    content_rules: true,
+                    web_sources: true,
+                    schedule_publishing: true,
+                    bulk_generation: true,
+                    advanced_themes: true
+                }
+            };
+        },
+
+        applyRestrictions: function(restrictions) {
+            console.log('Applying license restrictions:', restrictions);
+
+            // GENERATE TAB - ograniči content length
+            if (restrictions.content_lengths_locked) {
+                if (restrictions.content_lengths_locked.long) {
+                    $('#taics-content-length option[value="long"]').prop('disabled', true).addClass('taics-locked-option');
+                }
+                if (restrictions.content_lengths_locked.extended) {
+                    $('#taics-content-length option[value="extended"]').prop('disabled', true).addClass('taics-locked-option');
                 }
             }
 
-            // LAYOUT TEMPLATES TAB
-            if (this.isModuleActive('TAICS_Template_Selector')) {
-                if (userPlan === 'free') {
-                    this.lockLayoutTemplatesFields('free');
-                } else if (userPlan === 'pro') {
-                    this.lockLayoutTemplatesFields('pro');
-                } else {
-                    this.unlockLayoutTemplatesFields();
+            // GENERATE TAB - ograniči generation modes
+            if (restrictions.generation_modes_locked) {
+                if (restrictions.generation_modes_locked.ai_with_rules) {
+                    $('#taics-generation-mode option[value="ai_with_rules"]').prop('disabled', true).addClass('taics-locked-option');
                 }
+                if (restrictions.generation_modes_locked.rules_only) {
+                    $('#taics-generation-mode option[value="rules_only"]').prop('disabled', true).addClass('taics-locked-option');
+                }
+            }
+
+            // CONTENT RULES TAB
+            if (restrictions.features_locked.content_rules) {
+                $('.taics-guidelines-editor, .taics-headings-editor, .taics-structure-name, .taics-structure-preview').prop('disabled', true).addClass('taics-field-locked');
+            }
+            if (restrictions.features_locked.web_sources) {
+                $('.taics-websource-input, .taics-add-websource-btn').prop('disabled', true).addClass('taics-field-locked');
+            }
+
+            // LAYOUT TAB - ograniči templates
+            if (restrictions.templates_locked) {
+                restrictions.templates_locked.forEach((isLocked, index) => {
+                    if (isLocked) {
+                        $(`.taics-template-card[data-template="${index + 1}"]`).addClass('taics-locked-template');
+                        $(`.taics-template-card[data-template="${index + 1}"] input[type="radio"]`).prop('disabled', true);
+                    }
+                });
+            }
+
+            // LAYOUT TAB - ograniči photo positions
+            if (restrictions.photo_positions_locked) {
+                Object.keys(restrictions.photo_positions_locked).forEach(position => {
+                    if (restrictions.photo_positions_locked[position]) {
+                        $(`.taics-position-card[data-position="${position}"]`).addClass('taics-locked-position');
+                        $(`.taics-position-card[data-position="${position}"] button`).prop('disabled', true);
+                    }
+                });
             }
 
             // EXTRAS TAB
-            if (this.isModuleActive('TAICS_Schedule_Picker')) {
-                if (userPlan === 'free') {
-                    this.lockExtrasFields('free');
-                } else if (userPlan === 'pro') {
-                    this.lockExtrasFields('pro');
-                } else {
-                    this.unlockExtrasFields();
-                }
+            if (restrictions.features_locked.schedule_publishing) {
+                $('#taics-schedule-picker').prop('disabled', true).addClass('taics-field-locked');
+            }
+            if (restrictions.features_locked.bulk_generation) {
+                $('#taics-bulk-generator').prop('disabled', true).addClass('taics-field-locked');
             }
 
-            // HISTORY TAB is free - no locking
+            // FOOTER - ograniči profile dugmad
+            if (restrictions.profiles_locked) {
+                restrictions.profiles_locked.forEach((isLocked, index) => {
+                    if (isLocked) {
+                        $(`.taics-profile-btn-wide[data-profile="${index + 1}"]`).addClass('taics-locked-profile').prop('disabled', true);
+                    }
+                });
+            }
+
+            // Dodaj upgrade tooltips
+            this.addUpgradeTooltips(restrictions);
         },
 
+        addUpgradeTooltips: function(restrictions) {
+            const upgradeMessage = 'Upgrade to PRO/PREMIUM to unlock this feature';
+            
+            // Dodaj tooltips na zaključana polja
+            $('.taics-locked-option, .taics-field-locked, .taics-locked-template, .taics-locked-position, .taics-locked-profile').attr('title', upgradeMessage);
+        },
+
+        // Stare funkcije - zadržane za kompatibilnost
         lockContentRulesFields: function() {
-            // Lock PRO content rules fields
             $('.taics-guidelines-editor, .taics-structure-name, .taics-structure-preview').prop('disabled', true).addClass('taics-field-locked');
-            // Lock PREMIUM web sources
             $('.taics-websources-input').prop('disabled', true).addClass('taics-field-locked');
-            // Add tooltip or visual indicators
-            $('.taics-guidelines-editor, .taics-structure-name, .taics-structure-preview, .taics-websources-input').attr('title', window.taicsData.strings.upgrade_required);
+            $('.taics-guidelines-editor, .taics-structure-name, .taics-structure-preview, .taics-websources-input').attr('title', 'Upgrade required');
         },
 
         unlockContentRulesFields: function(plan) {
-            // Unlock content rules fields based on plan
             $('.taics-guidelines-editor, .taics-structure-name, .taics-structure-preview').prop('disabled', false).removeClass('taics-field-locked').removeAttr('title');
 
             if (plan === 'premium') {
                 $('.taics-websources-input').prop('disabled', false).removeClass('taics-field-locked').removeAttr('title');
             } else {
-                $('.taics-websources-input').prop('disabled', true).addClass('taics-field-locked').attr('title', window.taicsData.strings.upgrade_required);
+                $('.taics-websources-input').prop('disabled', true).addClass('taics-field-locked').attr('title', 'Upgrade required');
             }
         },
 
         lockLayoutTemplatesFields: function(level) {
             if (level === 'free') {
-                // Lock PRO and PREMIUM templates and photo positions
-                $('.taics-template-selector option[value="2"], .taics-template-selector option[value="3"]').prop('disabled', true).addClass('taics-field-locked').attr('title', window.taicsData.strings.upgrade_required);
-                $('.taics-template-selector option[value="4"], .taics-template-selector option[value="5"], .taics-template-selector option[value="6"]').prop('disabled', true).addClass('taics-field-locked').attr('title', window.taicsData.strings.upgrade_required);
-                $('.taics-photo-upload-slot[data-slot="2"], .taics-photo-upload-slot[data-slot="3"]').addClass('taics-field-locked').attr('title', window.taicsData.strings.upgrade_required);
+                $('.taics-template-selector option[value="2"], .taics-template-selector option[value="3"]').prop('disabled', true).addClass('taics-field-locked').attr('title', 'Upgrade required');
+                $('.taics-template-selector option[value="4"], .taics-template-selector option[value="5"], .taics-template-selector option[value="6"]').prop('disabled', true).addClass('taics-field-locked').attr('title', 'Upgrade required');
+                $('.taics-photo-upload-slot[data-slot="2"], .taics-photo-upload-slot[data-slot="3"]').addClass('taics-field-locked').attr('title', 'Upgrade required');
             } else if (level === 'pro') {
-                // Lock only PREMIUM templates and photo positions 2 and 3
-                $('.taics-template-selector option[value="4"], .taics-template-selector option[value="5"], .taics-template-selector option[value="6"]').prop('disabled', true).addClass('taics-field-locked').attr('title', window.taicsData.strings.upgrade_required);
-                $('.taics-photo-upload-slot[data-slot="2"], .taics-photo-upload-slot[data-slot="3"]').addClass('taics-field-locked').attr('title', window.taicsData.strings.upgrade_required);
-
-                // Unlock PRO templates 2 and 3
+                $('.taics-template-selector option[value="4"], .taics-template-selector option[value="5"], .taics-template-selector option[value="6"]').prop('disabled', true).addClass('taics-field-locked').attr('title', 'Upgrade required');
+                $('.taics-photo-upload-slot[data-slot="2"], .taics-photo-upload-slot[data-slot="3"]').addClass('taics-field-locked').attr('title', 'Upgrade required');
                 $('.taics-template-selector option[value="2"], .taics-template-selector option[value="3"]').prop('disabled', false).removeClass('taics-field-locked').removeAttr('title');
             }
         },
 
         unlockLayoutTemplatesFields: function() {
-            // Unlock all PRO and PREMIUM templates and all photo positions
             $('.taics-template-selector option').prop('disabled', false).removeClass('taics-field-locked').removeAttr('title');
             $('.taics-photo-upload-slot').removeClass('taics-field-locked').removeAttr('title');
         },
 
         lockExtrasFields: function(level) {
             if (level === 'free') {
-                // Lock PRO and PREMIUM extras
-                $('#taics-schedule-picker').prop('disabled', true).addClass('taics-field-locked').attr('title', window.taicsData.strings.upgrade_required);
-                $('#taics-bulk-generator').prop('disabled', true).addClass('taics-field-locked').attr('title', window.taicsData.strings.upgrade_required);
+                $('#taics-schedule-picker').prop('disabled', true).addClass('taics-field-locked').attr('title', 'Upgrade required');
+                $('#taics-bulk-generator').prop('disabled', true).addClass('taics-field-locked').attr('title', 'Upgrade required');
             } else if (level === 'pro') {
-                // Lock only PREMIUM extras
                 $('#taics-schedule-picker').prop('disabled', false).removeClass('taics-field-locked').removeAttr('title');
-                $('#taics-bulk-generator').prop('disabled', true).addClass('taics-field-locked').attr('title', window.taicsData.strings.upgrade_required);
+                $('#taics-bulk-generator').prop('disabled', true).addClass('taics-field-locked').attr('title', 'Upgrade required');
             }
         },
 
         unlockExtrasFields: function() {
-            // Unlock all extras
             $('#taics-schedule-picker').prop('disabled', false).removeClass('taics-field-locked').removeAttr('title');
             $('#taics-bulk-generator').prop('disabled', false).removeClass('taics-field-locked').removeAttr('title');
         },
@@ -170,7 +267,14 @@
             this.currentTab = tabId;
             this.initCurrentTab();
             
-            this.setupLicenseBasedAccessControl();
+            // Pozovi licencno ograničavanje nakon što se tab učita
+            setTimeout(() => {
+                if (this.licenseRestrictions) {
+                    this.applyRestrictions(this.licenseRestrictions);
+                } else {
+                    this.setupLicenseBasedAccessControl();
+                }
+            }, 100);
 
             console.log(`TAICS: Switched to tab ${tabId}`);
             
@@ -183,7 +287,7 @@
             switch(this.currentTab) {
                 case 'tab-generate':
                     this.initModule('TAICS_Add_Content_Title');
-                    this.initModule('TAICS_Content_Type'); // NOVO
+                    this.initModule('TAICS_Content_Type');
                     this.initModule('TAICS_Language_Select');
                     this.initModule('TAICS_Content_Length');
                     this.initModule('TAICS_Category_Article');
@@ -194,8 +298,8 @@
                     
                 case 'tab-content-rules':
                     this.initModule('TAICS_Headings_Editor');
-                    this.initModule('TAICS_Guidelines_Editor'); // NOVO
-                    this.initModule('TAICS_Websources_Input'); // NOVO
+                    this.initModule('TAICS_Guidelines_Editor');
+                    this.initModule('TAICS_Websources_Input');
                     break;
                     
                 case 'tab-layout':
@@ -210,23 +314,20 @@
                     break;
                     
                 case 'tab-history':
-                    // CLEANED: Only load_more needed - view/edit/delete are now HTML redirects
                     this.initModule('TAICS_History_LoadMore');
-                    // REMOVED: TAICS_Delete_Post, TAICS_History_Filter, TAICS_History_Exporter
                     break;
             }
         },
         
         loadCoreModules: function() {
             // Core modules that are always active (header & footer)
-            // Add small delay to ensure proper initialization order
             setTimeout(() => {
-                this.initModule('TAICS_Notifications'); // Ensure notifications are loaded early
+                this.initModule('TAICS_Notifications');
                 this.initModule('TAICS_API_Status');
                 this.initModule('TAICS_Generate_Button');
                 this.initModule('TAICS_Dark_Mode_Toggle');
                 this.initModule('TAICS_Publish_Toggle');
-                this.initModule('TAICS_Save_Button'); // Added Save Button init
+                this.initModule('TAICS_Save_Button');
                 this.initModule('TAICS_Profile_Buttons');
             }, 50);
         },
@@ -273,11 +374,10 @@
         },
         
         getTabModules: function(tabId) {
-            // CLEANED: Removed non-existent modules
             const moduleMap = {
                 'tab-generate': [
                     'TAICS_Add_Content_Title',
-                    'TAICS_Content_Type', // NOVO
+                    'TAICS_Content_Type',
                     'TAICS_Language_Select',
                     'TAICS_Content_Length',
                     'TAICS_Category_Article',
@@ -287,8 +387,8 @@
                 ],
                 'tab-content-rules': [
                     'TAICS_Headings_Editor',
-                    'TAICS_Guidelines_Editor', // NOVO
-                    'TAICS_Websources_Input' // NOVO
+                    'TAICS_Guidelines_Editor',
+                    'TAICS_Websources_Input'
                 ],
                 'tab-layout': [
                     'TAICS_Template_Selector',
@@ -301,7 +401,6 @@
                 ],
                 'tab-history': [
                     'TAICS_History_LoadMore'
-                    // REMOVED: TAICS_History_Filter, TAICS_History_Exporter, TAICS_Delete_Post
                 ]
             };
             
@@ -332,7 +431,42 @@
         reloadCurrentTab: function() {
             this.cleanupCurrentTab();
             this.initCurrentTab();
+            
+            // Ponovo primeni ograničenja
+            setTimeout(() => {
+                if (this.licenseRestrictions) {
+                    this.applyRestrictions(this.licenseRestrictions);
+                } else {
+                    this.setupLicenseBasedAccessControl();
+                }
+            }, 100);
+        },
+
+        // Method to refresh license restrictions (pozovi kada se license promeni)
+        refreshLicenseRestrictions: function() {
             this.setupLicenseBasedAccessControl();
+        },
+
+        // Check if feature is available based on current license
+        hasFeatureAccess: function(feature, value = null) {
+            if (!this.licenseRestrictions) {
+                return false; // Default to restricted if no license data
+            }
+
+            switch (feature) {
+                case 'profile':
+                    return !this.licenseRestrictions.profiles_locked[value - 1];
+                case 'content_length':
+                    return !this.licenseRestrictions.content_lengths_locked[value];
+                case 'template':
+                    return !this.licenseRestrictions.templates_locked[value - 1];
+                case 'photo_position':
+                    return !this.licenseRestrictions.photo_positions_locked[value];
+                case 'generation_mode':
+                    return !this.licenseRestrictions.generation_modes_locked[value];
+                default:
+                    return !this.licenseRestrictions.features_locked[feature];
+            }
         },
 
         // Use new notification system wrapper
@@ -368,14 +502,12 @@
      * @package TAICS_Content_Assistant
      * @version 2.0.0
      */
-
     const TAICS_Websources_Input = {
         init: function() {
             this.$container = $('#taics-websources-container');
-            if (this.$container.length === 0) return; // No element
+            if (this.$container.length === 0) return;
 
             this.bindEvents();
-            // Ensure at least one input is present on init if none exist
             if (this.$container.find('.taics-websource-input-wrapper').length === 0) {
                 this.addWebsourceInput();
             }
@@ -383,11 +515,8 @@
         },
 
         bindEvents: function() {
-            // Add new input field
             this.$container.on('click.taics-websources', '.taics-add-websource-btn', this.addWebsourceInput.bind(this));
-            // Remove input field
             this.$container.on('click.taics-websources', '.taics-remove-websource-btn', this.removeWebsourceInput.bind(this));
-            // Handle input changes
             this.$container.on('input.taics-websources change.taics-websources', '.taics-websource-input', this.handleChange.bind(this));
         },
 
@@ -397,11 +526,16 @@
         },
 
         addWebsourceInput: function() {
+            // Check license permission
+            if (window.TAICS_Dashboard && !window.TAICS_Dashboard.hasFeatureAccess('web_sources')) {
+                window.TAICS_Dashboard.showNotification('Web sources feature requires PREMIUM license', 'warning');
+                return;
+            }
+
             const currentInputs = this.$container.find('.taics-websource-input-wrapper').length;
-            const maxInputs = 5; // Define a maximum number of inputs
+            const maxInputs = 5;
 
             if (currentInputs >= maxInputs) {
-                // Optionally show a notification
                 if (window.TAICS_Dashboard && typeof window.TAICS_Dashboard.showNotification === 'function') {
                     window.TAICS_Dashboard.showNotification(`Maximum ${maxInputs} web sources allowed.`, 'warning');
                 } else {
@@ -418,14 +552,13 @@
             `;
             const $newInput = $(inputHtml).appendTo(this.$container.find('.taics-websources-list'));
 
-            // Show/hide remove buttons based on count
             this.updateRemoveButtonsVisibility();
             console.log('Added new websource input');
         },
 
         removeWebsourceInput: function(e) {
             $(e.currentTarget).closest('.taics-websource-input-wrapper').remove();
-            this.handleChange(); // Trigger change after removal
+            this.handleChange();
             this.updateRemoveButtonsVisibility();
             console.log('Removed websource input');
         },
@@ -450,9 +583,8 @@
             return sources;
         },
 
-        // Public method to set value programmatically (expects an array of strings)
         setValue: function(sourcesArray) {
-            this.$container.find('.taics-websources-list').empty(); // Clear existing
+            this.$container.find('.taics-websources-list').empty();
             if (Array.isArray(sourcesArray) && sourcesArray.length > 0) {
                 sourcesArray.forEach(source => {
                     const inputHtml = `
@@ -464,14 +596,13 @@
                     this.$container.find('.taics-websources-list').append(inputHtml);
                 });
             } else {
-                this.addWebsourceInput(); // Add a blank one if none provided
+                this.addWebsourceInput();
             }
             this.updateRemoveButtonsVisibility();
-            this.handleChange(); // Trigger change after setting values
+            this.handleChange();
             console.log('Web sources set programmatically');
         },
 
-        // Public method to get current values
         getValue: function() {
             return this.collectWebSources();
         },
@@ -491,16 +622,14 @@
      * @package TAICS_Content_Assistant
      * @version 2.0.0
      */
-
     const TAICS_Photo_Positions = {
         mediaUploader: null,
-        activePosition: null, // Stores the current position being edited (1, 2, 3)
-        // Store selected photos in an object, keyed by slot: {1: {id: 123, url: '...', alt: '...'}, 2: {...}}
+        activePosition: null,
         selectedPhotos: {},
-        availableSlots: [], // Slots active for the current template (e.g., [1, 2] for a two-photo template)
+        availableSlots: [],
 
         init: function() {
-            this.$container = $('#tab-layout'); // The parent container for layout tab
+            this.$container = $('#tab-layout');
             this.$photoPositionsGrid = this.$container.find('.taics-positions-grid');
             if (this.$container.length === 0 || this.$photoPositionsGrid.length === 0) return;
 
@@ -510,47 +639,38 @@
         },
 
         bindEvents: function() {
-            // Media library buttons
             this.$container.on('click.taics-photo-positions', '.taics-btn-media', this.handleMediaSelect.bind(this));
-            // Upload new image buttons (will use the same media uploader, but might have slightly different flow)
             this.$container.on('click.taics-photo-positions', '.taics-btn-upload', this.handleMediaSelect.bind(this));
-            // Remove image buttons
             this.$container.on('click.taics-photo-positions', '.taics-btn-remove', this.handleRemoveImage.bind(this));
 
-            // Listen for template changes to update available positions
             $(document).on('taics_template_changed.photo-positions', this.handleTemplateChanged.bind(this));
-            // Listen for profile load events
             $(document).on('taics_profile_loaded.photo-positions', this.handleProfileLoaded.bind(this));
         },
 
         loadInitialState: function() {
-            // Read initial photo data from PHP (if any)
-            const initialPhotosData = window.taicsData.layout_template_photos || {}; // Placeholder for PHP localized data
+            const initialPhotosData = window.taicsData && window.taicsData.layout_template_photos ? window.taicsData.layout_template_photos : {};
             for (const pos in initialPhotosData) {
                 this.selectedPhotos[pos] = initialPhotosData[pos];
                 this.updateImagePreview(pos, initialPhotosData[pos].url, initialPhotosData[pos].alt);
             }
 
-            // Get initial template from template selector if available
             if (window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function') {
                 const initialTemplateId = window.TAICS_Template_Selector.getValue();
                 this.updateAvailableSlots(initialTemplateId);
             } else {
-                // Default to Template 1 (no photos) if selector not ready
                 this.updateAvailableSlots('1');
             }
             this.updateStatus();
         },
 
         handleProfileLoaded: function(e, profileData) {
-            this.selectedPhotos = {}; // Reset photos
+            this.selectedPhotos = {};
             if (profileData.layout_template && profileData.layout_template.photos) {
                 profileData.layout_template.photos.forEach(photo => {
                     this.selectedPhotos[photo.slot] = {id: photo.id, url: photo.url, alt: photo.alt};
                     this.updateImagePreview(photo.slot, photo.url, photo.alt);
                 });
             }
-            // Ensure all slots that had photos but are not in new profile are cleared
             this.$photoPositionsGrid.find('.taics-position-card').each((index, element) => {
                 const pos = $(element).data('position');
                 if (!this.selectedPhotos[pos]) {
@@ -567,28 +687,19 @@
         },
 
         updateAvailableSlots: function(templateId) {
-            // This logic should match data-photos attribute in layout-templates.php
-            // For FREE version, only Template 1 is truly active (0 photos)
-            // For PRO/PREMIUM, other templates will have 1, 2, or 3 photos
             const $templateCard = this.$container.find(`.taics-template-card[data-template="${templateId}"]`);
             const numPhotos = $templateCard.data('photos') || 0;
-            const userPlan = window.taicsData ? window.taicsData.user.plan : 'free';
 
             this.availableSlots = [];
             for (let i = 1; i <= numPhotos; i++) {
-                // Only add slot if user plan matches required plan for position
-                // Assuming Position 1 is PRO, 2 & 3 are PREMIUM based on layout-templates.php
-                if (i === 1 && (userPlan === 'pro' || userPlan === 'premium')) {
-                    this.availableSlots.push(i);
-                } else if ((i === 2 || i === 3) && userPlan === 'premium') {
+                // Check license access for each position
+                if (window.TAICS_Dashboard && window.TAICS_Dashboard.hasFeatureAccess('photo_position', i)) {
                     this.availableSlots.push(i);
                 }
             }
 
-            // Ensure UI reflects current plan and template
             this.updateUIForPlanAndTemplate();
 
-            // Remove photos from slots that are no longer available
             for (const pos in this.selectedPhotos) {
                 if (!this.availableSlots.includes(parseInt(pos))) {
                     delete this.selectedPhotos[pos];
@@ -598,63 +709,44 @@
         },
 
         updateUIForPlanAndTemplate: function() {
-            const userPlan = window.taicsData ? window.taicsData.user.plan : 'free';
-
             this.$photoPositionsGrid.find('.taics-position-card').each((index, element) => {
                 const $card = $(element);
-                const position = $card.data('position'); // Assumed data-position attribute
+                const position = $card.data('position');
                 const $mediaBtn = $card.find('.taics-btn-media');
                 const $uploadBtn = $card.find('.taics-btn-upload');
                 const $removeBtn = $card.find('.taics-btn-remove');
 
-                // Disable/enable based on plan and available slots
-                let isDisabled = true;
-                if (position === 1 && (userPlan === 'pro' || userPlan === 'premium')) {
-                    isDisabled = false; // Position 1 is PRO, available for PRO/PREMIUM
-                } else if ((position === 2 || position === 3) && userPlan === 'premium') {
-                    isDisabled = false; // Position 2 & 3 are PREMIUM, available for PREMIUM
-                }
+                // Check license access for this position
+                const isDisabled = !(window.TAICS_Dashboard && window.TAICS_Dashboard.hasFeatureAccess('photo_position', position));
 
                 $mediaBtn.prop('disabled', isDisabled);
                 $uploadBtn.prop('disabled', isDisabled);
-                // Remove button is only enabled if an image is actually selected AND slot is enabled
                 $removeBtn.prop('disabled', isDisabled || !this.selectedPhotos[position]);
 
-                // Also visually indicate if the entire position card is locked
                 $card.toggleClass('taics-locked-position', isDisabled);
-                $card.find('.taics-plan-badge').toggleClass('taics-hidden', !isDisabled); // Hide badge if unlocked
+                $card.find('.taics-plan-badge').toggleClass('taics-hidden', !isDisabled);
 
-                // If a position is locked, ensure it's cleared and status is updated
                 if (isDisabled && this.selectedPhotos[position]) {
                     delete this.selectedPhotos[position];
                     this.clearImagePreview(position);
                 }
             });
 
-            this.updateStatus(); // Update status counts
+            this.updateStatus();
         },
 
         handleMediaSelect: function(e) {
             e.preventDefault();
             const $button = $(e.currentTarget);
             this.activePosition = parseInt($button.data('position'));
-            const userPlan = window.taicsData ? window.taicsData.user.plan : 'free';
             const position = this.activePosition;
 
-            // Check if position is available for current plan
-            let isAllowed = false;
-            if (position === 1 && (userPlan === 'pro' || userPlan === 'premium')) {
-                isAllowed = true;
-            } else if ((position === 2 || position === 3) && userPlan === 'premium') {
-                isAllowed = true;
-            }
-
-            if (!isAllowed) {
-                this.showNotification(window.taicsData.strings.upgrade_required, 'error');
+            // Check license access
+            if (window.TAICS_Dashboard && !window.TAICS_Dashboard.hasFeatureAccess('photo_position', position)) {
+                window.TAICS_Dashboard.showNotification('This photo position requires PRO/PREMIUM license', 'error');
                 return;
             }
 
-            // If the uploader object has already been created, reopen the dialog
             if (this.mediaUploader) {
                 this.mediaUploader.open();
                 return;
@@ -662,22 +754,19 @@
 
             const self = this;
 
-            // Extend the wp.media object
             this.mediaUploader = wp.media.frames.file_frame = wp.media({
                 title: 'Choose Image for Position ' + this.activePosition,
                 button: {
                     text: 'Select Image'
                 },
-                multiple: false // Set to true to allow multiple files to be selected
+                multiple: false
             });
 
-            // When a file is selected, grab the URL and set it as the text field's value
             this.mediaUploader.on('select', function() {
                 const attachment = self.mediaUploader.state().get('selection').first().toJSON();
                 self.setImage(self.activePosition, attachment.id, attachment.url, attachment.alt);
             });
 
-            // Open the uploader dialog
             this.mediaUploader.open();
         },
 
@@ -685,17 +774,10 @@
             e.preventDefault();
             const $button = $(e.currentTarget);
             const position = parseInt($button.data('position'));
-            const userPlan = window.taicsData ? window.taicsData.user.plan : 'free';
 
-            let isAllowed = false;
-            if (position === 1 && (userPlan === 'pro' || userPlan === 'premium')) {
-                isAllowed = true;
-            } else if ((position === 2 || position === 3) && userPlan === 'premium') {
-                isAllowed = true;
-            }
-
-            if (!isAllowed) {
-                this.showNotification(window.taicsData.strings.upgrade_required, 'error');
+            // Check license access
+            if (window.TAICS_Dashboard && !window.TAICS_Dashboard.hasFeatureAccess('photo_position', position)) {
+                window.TAICS_Dashboard.showNotification('This photo position requires PRO/PREMIUM license', 'error');
                 return;
             }
 
@@ -739,7 +821,7 @@
 
         updateStatus: function() {
             const selectedCount = Object.keys(this.selectedPhotos).length;
-            const requiredCount = this.availableSlots.length; // From current template
+            const requiredCount = this.availableSlots.length;
 
             $('#taics-images-selected').text(selectedCount);
             $('#taics-images-required').text(requiredCount);
@@ -762,7 +844,6 @@
             }
         },
 
-        // Public method to get selected photos for profile saving
         getValue: function() {
             return Object.keys(this.selectedPhotos).map(key => ({
                 slot: parseInt(key),
@@ -772,9 +853,8 @@
             }));
         },
 
-        // Public method to set photos programmatically (from profile loading)
         setValue: function(photosArray) {
-            this.selectedPhotos = {}; // Clear current selections
+            this.selectedPhotos = {};
             this.$photoPositionsGrid.find('.taics-image-preview').each((index, element) => {
                 this.clearImagePreview($(element).closest('.taics-position-card').data('position'));
             });
