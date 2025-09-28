@@ -28,35 +28,29 @@
                 return;
             }
 
-            // --- START MODIFICATION: PROFILE-BASED GENERATION ---
-            const activeProfileNumber = window.TAICS_Profile_Buttons ? window.TAICS_Profile_Buttons.activeProfile : null;
-            const profileData = window.TAICS_Profile_Buttons ? window.TAICS_Profile_Buttons.profiles[activeProfileNumber] : {};
-            const topic = $('#taics-topic').val() || ''; // Topic is always read from UI
+            const activeProfileId = window.TAICS_Profile_Buttons ? window.TAICS_Profile_Buttons.activeProfile : null;
+            const topic = $('#taics-topic').val().trim();
+            const publish = $('#taics-publish-toggle').hasClass('taics-toggle-on');
 
-            if (!topic.trim()) {
-                this.showNotification('Please enter a content title (minimum 3 characters)', 'error');
+            if (topic.length < 3) {
+                this.showNotification('Please enter a content title (minimum 3 characters).', 'error');
                 $('#taics-topic').focus();
                 return;
             }
 
-            if (!profileData || Object.keys(profileData).length === 0) {
-                this.showNotification('Please load or create a profile before generating content', 'warning');
+            if (!activeProfileId) {
+                this.showNotification('No active profile selected. Please select or create a profile.', 'warning');
                 return;
             }
-
-            // Validate profile data before generation
-            if (!this.validateProfileForGeneration(profileData)) {
-                return; // Validation failed, notification already shown
-            }
-
-            const generationData = this.prepareGenerationData(profileData, topic);
-            // --- END MODIFICATION ---
-
-            // Show generating state and start progress
+            
+            const generationData = {
+                topic: topic,
+                active_profile_id: activeProfileId,
+                publish: publish
+            };
+            
             this.setGeneratingState($button, true);
             this.startGenerationProgress();
-            
-            // Send AJAX request
             this.sendGenerateRequest(generationData, $button);
         },
 
@@ -75,91 +69,18 @@
             }, 1500);
         },
 
-        // --- START MODIFICATION: NEW HELPER FUNCTIONS ---
-        validateProfileForGeneration: function(profileData) {
-            const missingFields = [];
 
-            // Basic checks for essential fields
-            if (!profileData.ai_settings || !profileData.ai_settings.ai_provider) {
-                missingFields.push('AI Provider');
-            }
-            if (!profileData.ai_settings || !profileData.ai_settings.ai_model) {
-                missingFields.push('AI Model');
-            }
-            if (!profileData.language) {
-                missingFields.push('Language');
-            }
-            if (!profileData.content_type) {
-                missingFields.push('Content Type');
-            }
-            if (!profileData.content_length) {
-                missingFields.push('Content Length');
-            }
-
-            if (missingFields.length > 0) {
-                this.showNotification(`Profile incomplete: ${missingFields.join(', ')}`, 'error');
-                return false;
-            }
-            return true;
-        },
-
-        prepareGenerationData: function(profileData, topic) {
-            const aiSettings = profileData.ai_settings || {};
-            const contentRules = profileData.content_rules || {};
-            const layoutTemplate = profileData.layout_template || {};
-            const extras = profileData.extras || {};
-
-            // Fallback for AI provider/model if not set in profile (e.g., for demo mode)
-            let finalAiProvider = aiSettings.ai_provider || 'google';
-            let finalAiModel = aiSettings.ai_model || 'gemini-1.5-flash';
-            let finalApiKey = aiSettings.api_key || '';
-
-            // If selected provider is 'demo', ensure model is also a demo model
-            if (finalAiProvider === 'demo') {
-                finalAiModel = 'enhanced-demo-v2';
-                finalApiKey = ''; // Demo mode doesn't need an API key
-            }
-
-            return {
-                topic: topic, // From UI
-                // All other settings from the active profile
-                content_type: profileData.content_type || 'article',
-                content_length: profileData.content_length || 'medium',
-                language: profileData.language || 'en-US',
-                default_tone: profileData.default_tone || 'professional',
-                category: profileData.category || '',
-                generation_mode: profileData.generation_mode || 'ai_only',
-
-                // AI settings
-                ai_provider: finalAiProvider,
-                ai_model: finalAiModel,
-                api_key: finalApiKey,
-
-                // Content rules
-                headings: contentRules.headings || '',
-                guidelines: contentRules.guidelines || '',
-                websources: contentRules.web_sources || [], // Ensure it's an array
-
-                // Layout template
-                template_id: layoutTemplate.template_id || '1',
-                photos: layoutTemplate.photos || [], // Ensure it's an array
-
-                // Footer settings (e.g., auto_publish)
-                auto_publish: $('#taics-publish-toggle').hasClass('taics-toggle-on') ? '1' : '0',
-                schedule_publishing: extras.schedule_publishing || '',
-                bulk_settings: extras.bulk_settings || {}, // Pass bulk settings if available
-            };
-        },
-        // --- END MODIFICATION: NEW HELPER FUNCTIONS ---
 
         sendGenerateRequest: function(generationData, $button) {
             const ajaxData = {
                 action: 'taics_generate_content',
                 nonce: taics_generate.nonce,
-                content_data: generationData // Now sending profile-based data
+                topic: generationData.topic,
+                active_profile_id: generationData.active_profile_id,
+                publish: generationData.publish
             };
 
-            console.log('TAICS Generate: Sending AJAX with data from profile:', generationData);
+            console.log('TAICS Generate: Sending simplified AJAX request:', ajaxData);
 
             $.ajax({
                 url: taics_generate.ajax_url,

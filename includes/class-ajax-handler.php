@@ -46,41 +46,30 @@ class TAICS_Ajax_Handler {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-            exit;
+            return;
         }
         
         try {
-            if (!isset($_POST['content_data'])) {
-                wp_send_json_error(esc_html__('Content data missing', 'technodrome-ai-content-assistant'));
-                exit;
+            if (empty($_POST['topic']) || empty($_POST['active_profile_id'])) {
+                wp_send_json_error(esc_html__('Required data missing: Topic or Profile ID is empty.', 'technodrome-ai-content-assistant'));
+                return;
             }
+
+            $args = [
+                'topic'             => sanitize_text_field(wp_unslash($_POST['topic'])),
+                'active_profile_id' => intval(wp_unslash($_POST['active_profile_id'])),
+                'publish'           => isset($_POST['publish']) && $_POST['publish'] === 'true'
+            ];
             
-            $raw_data = map_deep(wp_unslash($_POST['content_data']), 'sanitize_text_field');
-            if (!is_array($raw_data)) {
-                wp_send_json_error(esc_html__('Invalid content data format', 'technodrome-ai-content-assistant'));
-                exit;
-            }
+            require_once plugin_dir_path(__FILE__) . 'class-content-generator.php';
+                        
+            require_once plugin_dir_path(__FILE__) . 'class-content-generator.php';
+            $result = TAICS_Content_Generator::generate($args);
             
-            $data = [];
-            // Explicit sanitization with proper validation
-            $data['topic'] = sanitize_text_field($raw_data['topic'] ?? '');
-            $data['content_type'] = sanitize_text_field($raw_data['content_type'] ?? 'blog');
-            $data['content_length'] = sanitize_text_field($raw_data['content_length'] ?? 'medium');
-            $data['category'] = intval($raw_data['category'] ?? 1);
-            $data['language'] = sanitize_text_field($raw_data['language'] ?? 'en-US');
-            $data['generation_mode'] = sanitize_text_field($raw_data['generation_mode'] ?? 'ai_only');
-            $data['ai_provider'] = sanitize_text_field($raw_data['ai_provider'] ?? 'demo');
-            $data['ai_model'] = sanitize_text_field($raw_data['ai_model'] ?? '');
-            $data['api_key'] = sanitize_text_field($raw_data['api_key'] ?? '');
-            $data['publish'] = filter_var($raw_data['auto_publish'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            $data['type'] = sanitize_text_field($raw_data['type'] ?? 'post');
-            $data['tone'] = sanitize_text_field($raw_data['default_tone'] ?? 'professional');
-            $data['word_count'] = intval($raw_data['word_count'] ?? 500);
-            
-            $result = TAICS_Content_Generator::generate($data);
             wp_send_json_success($result);
+
         } catch (Exception $e) {
-            wp_send_json_error(esc_html__('Generation failed. Please try again.', 'technodrome-ai-content-assistant'));
+            wp_send_json_error($e->getMessage());
         }
     }
     

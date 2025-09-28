@@ -35,12 +35,35 @@ class TAICS_Content_Generator {
             throw new Exception(esc_html__('Topic is required', 'technodrome-ai-content-assistant'));
         }
 
-        $ai_provider = sanitize_text_field($args['ai_provider'] ?? 'demo');
+        if (empty($args['active_profile_id'])) {
+            throw new Exception(esc_html__('Active profile ID is required.', 'technodrome-ai-content-assistant'));
+        }
+
+        // Load profile settings based on the active profile ID
+        require_once plugin_dir_path(__FILE__) . 'class-profile-manager.php';
+        $profile_manager = new TAICS_Profile_Manager();
+        $profile = $profile_manager->get_profile(intval($args['active_profile_id']));
+
+        if (empty($profile)) {
+            throw new Exception(esc_html__('Could not load settings for the specified profile.', 'technodrome-ai-content-assistant'));
+        }
+        
+        // The profile itself is the array of settings
+        $generation_args = $profile;
+        $generation_args['topic'] = sanitize_text_field($args['topic']);
+        $generation_args['publish'] = !empty($args['publish']); // Sent from frontend
+
+        $ai_provider = sanitize_text_field($generation_args['ai_settings']['ai_provider'] ?? 'demo');
 
         if ($ai_provider === 'demo') {
-            return self::generate_enhanced_demo_content($args);
+            return self::generate_enhanced_demo_content($generation_args);
         } else {
-            return self::generate_ai_content($args);
+            // The API key is already loaded within the profile's ai_settings.
+            // We just need to ensure it's correctly passed along.
+            $generation_args['api_key'] = $generation_args['ai_settings']['api_key'] ?? '';
+            $generation_args['ai_provider'] = $ai_provider; // Ensure ai_provider is set at the top level
+            
+            return self::generate_ai_content($generation_args);
         }
     }
 
@@ -396,16 +419,21 @@ class TAICS_Content_Generator {
             throw new Exception(sprintf(esc_html__('Unsupported AI provider: %s', 'technodrome-ai-content-assistant'), esc_html($ai_provider)));
         }
 
+        // Correctly map data from the loaded profile structure ($args)
         $ai_args = array(
-            'topic' => $args['topic'] ?? '',
-            'language' => $args['language'] ?? 'en-US',
-            'model' => $args['ai_model'] ?? '',
-            'api_key' => $api_key,
-            'tone' => $args['tone'] ?? 'professional',
-            'content_length' => $args['content_length'] ?? 'medium',
-            'content_type' => $args['content_type'] ?? 'blog',
-            'category' => $args['category'] ?? 1,
-            'word_count' => self::get_word_count_from_length($args['content_length'] ?? 'medium')
+            'topic'           => $args['topic'] ?? '',
+            'language'        => $args['language'] ?? 'en-US',
+            'model'           => $args['ai_settings']['ai_model'] ?? '',
+            'api_key'         => $api_key,
+            'tone'            => $args['default_tone'] ?? 'professional',
+            'content_length'  => $args['content_length'] ?? 'medium',
+            'content_type'    => $args['content_type'] ?? 'blog',
+            'category'        => $args['category'] ?? 1,
+            'word_count'      => self::get_word_count_from_length($args['content_length'] ?? 'medium'),
+            'generation_mode' => $args['generation_mode'] ?? 'ai_only',
+            'headings'        => $args['content_rules']['headings'] ?? '',
+            'guidelines'      => $args['content_rules']['guidelines'] ?? '',
+            'web_sources'     => $args['content_rules']['web_sources'] ?? array()
         );
 
         try {
@@ -427,15 +455,15 @@ class TAICS_Content_Generator {
         $post_id = self::create_post($title, $content, $args);
 
         return array(
-            'post_id' => $post_id,
-            'title' => $title,
+            'post_id'    => $post_id,
+            'title'      => $title,
             'word_count' => str_word_count(wp_strip_all_tags($content)),
-            'type' => $args['type'] ?? 'post',
-            'tone' => $args['tone'] ?? 'professional',
-            'language' => $args['language'] ?? 'en-US',
-            'published' => $args['publish'] ?? false,
-            'provider' => $provider_name,
-            'api_used' => $provider_name
+            'type'       => $args['type'] ?? 'post',
+            'tone'       => $args['default_tone'] ?? 'professional',
+            'language'   => $args['language'] ?? 'en-US',
+            'published'  => $args['publish'] ?? false,
+            'provider'   => $provider_name,
+            'api_used'   => $provider_name
         );
     }
 
@@ -462,20 +490,45 @@ class TAICS_Content_Generator {
         $content_length = sanitize_text_field($args['content_length'] ?? 'medium');
         $content_type = sanitize_text_field($args['content_type'] ?? 'blog');
         $tone = sanitize_text_field($args['tone'] ?? 'professional');
+        $generation_mode = sanitize_text_field($args['generation_mode'] ?? 'ai_only');
         
         $language_map = self::get_language_map();
         $language_name = $language_map[$language] ?? 'English';
         $target_words = self::get_word_count_from_length($content_length);
         
-        // A much stricter, direct prompt to prevent conversational replies and prompt bleeding.
-        $prompt  = "You are an expert writer creating an article for a website. Your task is to write a high-quality, well-structured {$content_type}.\n\n";
-        $prompt .= "TOPIC: {$topic}\n";
-        $prompt .= "LANGUAGE: {$language_name}\n";
-        $prompt .= "TONE OF VOICE: {$tone}\n";
-        $prompt .= "APPROXIMATE WORD COUNT: {$target_words} words\n\n";
+        $prompt = '';
+
+        // Za 'ai_only' i 'ai_with_rules' kreiramo standardni uvod
+        if ($generation_mode === 'ai_only' || $generation_mode === 'ai_with_rules') {
+            $prompt .= "You are an expert writer creating an article for a website. Your task is to write a high-quality, well-structured {$content_type}.\n\n";
+            $prompt .= "TOPIC: {$topic}\n";
+            $prompt .= "LANGUAGE: {$language_name}\n";
+            $prompt .= "TONE OF VOICE: {$tone}\n";
+            $prompt .= "APPROXIMATE WORD COUNT: {$target_words} words\n\n";
+        } else { // Za 'rules_only' fokus je na strukturi
+            $prompt .= "You are a content structuring assistant. Your task is to create a well-organized article structure based on the provided headings and guidelines.\n\n";
+            $prompt .= "TOPIC: {$topic}\n";
+            $prompt .= "LANGUAGE: {$language_name}\n\n";
+        }
+
+        // Dodajemo napredna pravila ako je mod 'ai_with_rules' ili 'rules_only'
+        if ($generation_mode === 'ai_with_rules' || $generation_mode === 'rules_only') {
+            if (!empty($args['headings'])) {
+                $prompt .= "HEADINGS STRUCTURE (must be followed strictly):\n" . wp_strip_all_tags($args['headings']) . "\n\n";
+            }
+            if (!empty($args['guidelines'])) {
+                $prompt .= "CONTENT GUIDELINES (must be followed strictly):\n" . wp_strip_all_tags($args['guidelines']) . "\n\n";
+            }
+            if (!empty($args['web_sources']) && is_array($args['web_sources'])) {
+                $sources = implode(', ', array_map('esc_url', $args['web_sources']));
+                if (!empty($sources)) {
+                    $prompt .= "REFERENCE WEB SOURCES (use for information and inspiration):\n" . $sources . "\n\n";
+                }
+            }
+        }
 
         $prompt .= "INSTRUCTIONS:\n";
-        $prompt .= "1. The entire article, including headings, MUST be written in {$language_name}. Do not use any English.\n";
+        $prompt .= "1. The entire article, including headings, MUST be written in {$language_name}.\n";
         $prompt .= "2. The article must be formatted in clean HTML. Use `<h2>` for main headings and `<p>` for paragraphs.\n";
         $prompt .= "3. IMPORTANT: Start the response DIRECTLY with the article's HTML content. Do NOT include any introductory phrases, explanations, or markdown formatting like ```html.\n";
         $prompt .= "4. The response must contain ONLY the raw HTML of the article itself. Nothing before it, nothing after it.\n\n";

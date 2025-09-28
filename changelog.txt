@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 2.4.0 - Reworked content generation logic and Bug Fixes 
+- **REFACTOR:** Reworked the entire content generation logic. The system now exclusively uses settings from the saved active profile, making generation more reliable and predictable.
+- **FIX:** Resolved a series of bugs that prevented the "Generate Content" button from functioning correctly under various conditions.
+- **FIX:** Corrected the data flow for API keys and AI model settings, ensuring the correct provider is used.
+- **IMPROVEMENT:** Simplified the AJAX request for content generation, improving security and performance.
+
 ## Version 2.3.0 - Feature Enhancements and Bug Fixes
 
 - **Feature:** Added a "Default Tone" selector to the Generate tab for setting a consistent writing tone.

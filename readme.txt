@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 2.3.0
+Stable tag: 2.4.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,12 +132,19 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 
 == Changelog ==
 
+= 2.4.0 - 2024-09-28 =
+* **REFACTOR:** Reworked the entire content generation logic. The system now exclusively uses settings from the saved active profile, making generation more reliable and predictable.
+* **FIX:** Resolved a series of bugs that prevented the "Generate Content" button from functioning correctly under various conditions.
+* **FIX:** Corrected the data flow for API keys and AI model settings, ensuring the correct provider is used.
+* **IMPROVEMENT:** Simplified the AJAX request for content generation, improving security and performance.
+
 = 2.3.0 - 2025-09-29 =
 * **Improvement:** Added a new 'Default Tone' selector to the Generate tab, allowing users to set a consistent writing tone across all generated content.
 * **Fix:** Resolved a persistent issue where notifications would occasionally appear duplicated upon loading the dashboard.
 * **Fix:** Addressed a CSS bug causing a "not-allowed" cursor to appear incorrectly over various input fields.
 * **Fix:** Corrected several visual and functional inconsistencies with Dark Mode, particularly within the Generate tab.
 * **UI:** Implemented minor visual enhancements to the header and footer for a cleaner user experience.
+* **Minor bug fixes
 
 = 2.2.5 - 2025-09-28 =
 * **UI:** Minor cosmetic adjustments and UI improvements across the dashboard.
