@@ -12,6 +12,16 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// Suppress all WordPress admin notices during plugin dashboard rendering
+add_action('admin_init', function() {
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    if (isset($_GET['page']) && sanitize_text_field(wp_unslash($_GET['page'])) === 'taics-content-assistant') {
+        remove_all_actions('admin_notices');
+        remove_all_actions('all_admin_notices');
+        remove_all_actions('network_admin_notices');
+    }
+});
+
 // Load required classes with error checking
 $includes_path = plugin_dir_path(__FILE__) . '../includes/';
 $required_classes = array(

@@ -110,6 +110,17 @@
         applyRestrictions: function(restrictions) {
             console.log('Applying license restrictions:', restrictions);
 
+            // Ensure core fields are always enabled regardless of plan
+            const alwaysEnabledFields = [
+                '#taics-content-title',
+                '#taics-content-type',
+                '#taics-default-tone', // <--- DODATO OVO POLJE
+                '#taics-category-article',
+                '#taics-language-select-input'
+            ];
+            $(alwaysEnabledFields.join(', ')).prop('disabled', false).removeClass('taics-field-locked');
+
+
             // GENERATE TAB - ograniči content length
             if (restrictions.content_lengths_locked) {
                 if (restrictions.content_lengths_locked.long) {
@@ -890,7 +901,7 @@
         // Small delay to ensure all scripts are loaded
         setTimeout(function() {
             TAICS_Dashboard.init();
-            TAICS_Websources_Input.init();
+            TAICS_Websources_Input.init(); // <--- OBRIŠITE OVU LINIJU
         }, 100);
 
         // Small delay to ensure TAICS_Dashboard and TAICS_Template_Selector are initialized

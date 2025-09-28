@@ -73,14 +73,14 @@ $clean_example_text = wp_strip_all_tags('<p>Some HTML content</p>');
                 </span>
                 <div class="taics-header-component-name"><?php echo esc_html__('AI CONTENT ASSISTANT', 'technodrome-ai-content-assistant'); ?></div>
             </div>
-            <!-- SINGLE LINE SUBTITLE -->
-            <div class="taics-header-subtitle">
+            <!-- IMPROVED SUBTITLE WITH LINK -->
+            <div class="taics-header-subtitle-improved">
                 <?php
                 echo sprintf(
                     /* translators: 1: version number, 2: author link, 3: year */
                     esc_html__('AI-powered content generation v%1$s by %2$s %3$s', 'technodrome-ai-content-assistant'),
                     esc_html(TAICS_VERSION),
-                    '<a href="https://technodrome.nasrpskom.com/wordpress-plugins-1/ai-content-assistant-wordpress-plugin" target="_blank" rel="noopener noreferrer">' . esc_html__('Technodrome', 'technodrome-ai-content-assistant') . '</a>',
+                    '<a href="https://technodrome.nasrpskom.com/wordpress-plugins-1/ai-content-assistant-wordpress-plugin" target="_blank" rel="noopener noreferrer" class="taics-technodrome-link">' . esc_html__('Technodrome', 'technodrome-ai-content-assistant') . '</a>',
                     '2025'
                 );
                 ?>
@@ -88,9 +88,10 @@ $clean_example_text = wp_strip_all_tags('<p>Some HTML content</p>');
         </div>
         
         <div class="taics-header-right">
-            <div class="taics-header-user-info">
-                <span class="taics-header-user-name"><?php echo esc_html($user_name . ' v' . esc_html(TAICS_VERSION)); ?></span>
-                <span class="taics-header-version taics-plan-<?php echo esc_attr($user_plan); ?>">
+            <!-- IMPROVED USER INFO - SINGLE ROW WITH CORRECT FORMAT -->
+            <div class="taics-header-user-info-improved">
+                <span class="taics-header-user-name-large"><?php echo esc_html($user_name . ' v' . esc_html(TAICS_VERSION)); ?></span>
+                <span class="taics-header-version-large taics-plan-<?php echo esc_attr($user_plan); ?>">
                     <?php echo esc_html(strtoupper($user_plan)); ?>
                 </span>
             </div>

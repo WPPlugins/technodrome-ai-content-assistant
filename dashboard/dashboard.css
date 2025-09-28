@@ -41,8 +41,29 @@ body.taics-dark-mode {
     --taics-border: #495057;
     --taics-border-light: #343a40;
 }
-body.taics-dark-mode .taics-field {
-    color: #8ab4f8; /* Light blue for input text */
+
+/* UNIFIED DARK MODE FIELD STYLING - HIGHEST PRIORITY */
+body.taics-dark-mode .taics-field,
+body.taics-dark-mode input.taics-field,
+body.taics-dark-mode select.taics-field,
+body.taics-dark-mode textarea.taics-field,
+body.taics-dark-mode #taics-content-type,
+body.taics-dark-mode #taics-default-tone {
+    background: var(--taics-bg-secondary) !important;
+    color: #8ab4f8 !important; /* Light blue for input text - CONSISTENT */
+    border-color: var(--taics-border) !important;
+}
+
+/* Dark mode locked fields */
+body.taics-dark-mode .taics-field-locked,
+body.taics-dark-mode input.taics-field-locked,
+body.taics-dark-mode select.taics-field-locked,
+body.taics-dark-mode textarea.taics-field-locked,
+body.taics-dark-mode #taics-content-type.taics-field-locked,
+body.taics-dark-mode #taics-default-tone.taics-field-locked {
+    background: var(--taics-bg-tertiary) !important;
+    color: var(--taics-text-secondary) !important;
+    border-color: var(--taics-border-light) !important;
 }
 
 /* ===== MAIN CONTAINER ===== */
@@ -61,6 +82,14 @@ body.taics-dark-mode .taics-field {
 .taics-dashboard-container * {
     box-sizing: border-box;
     outline: none !important;
+}
+
+/* Hide WordPress admin notices inside plugin */
+.taics-dashboard-container .notice,
+.taics-dashboard-container .updated,
+.taics-dashboard-container .error,
+.taics-dashboard-container .is-dismissible {
+    display: none !important;
 }
 
 /* ===== MAIN CONTENT CONTAINER ===== */
@@ -234,13 +263,32 @@ body.taics-dark-mode .taics-field {
     outline: none;
 }
 
-/* Field States */
+/* Field States - FIXED */
 .taics-field-locked {
     background: var(--taics-bg-tertiary) !important;
     border-color: var(--taics-border-light) !important;
     cursor: not-allowed !important;
     opacity: 0.7;
     position: relative;
+}
+
+/* Eksplicitno postavljanje normalnih kursora za nezakljuÄana polja */
+.taics-field:not(.taics-field-locked),
+.taics-field-unlocked {
+    cursor: text !important;
+}
+
+select.taics-field:not(.taics-field-locked),
+select.taics-field-unlocked {
+    cursor: pointer !important;
+}
+
+/* Dugmad uvek treba da imaju pointer */
+button:not(.taics-field-locked),
+.taics-tab-button,
+.taics-profile-btn-wide,
+.taics-generate-btn {
+    cursor: pointer !important;
 }
 
 /* REMOVED: FontAwesome lock icon from locked fields - using Unicode instead */
@@ -274,6 +322,11 @@ select.taics-field {
     padding-right: 45px;
     appearance: none;
     box-sizing: border-box;
+}
+
+/* Dark mode dropdown arrow */
+body.taics-dark-mode select.taics-field {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23adb5bd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 
 /* Textarea Styling */
@@ -814,7 +867,7 @@ textarea.taics-field {
 /* Admin bar compensation */
 body.admin-bar #taics-toast-container {
     top: 52px !important; /* WordPress admin bar height */
-}
+} 
 
 .taics-toast {
     background-color: #333;
@@ -890,5 +943,24 @@ body.admin-bar #taics-toast-container {
 
 .taics-locked-profile {
     opacity: 0.5;
+    cursor: not-allowed !important;
+}
+
+/* === CURSOR FIX FOR ALL FIELDS === */
+/* Ensure all input fields have a text cursor unless explicitly locked */
+.taics-field,
+input.taics-field,
+textarea.taics-field {
+    cursor: text !important;
+}
+
+/* Ensure all select dropdowns have a pointer cursor */
+select.taics-field {
+    cursor: pointer !important;
+}
+
+/* Ensure locked fields correctly show the not-allowed cursor */
+.taics-field-locked,
+.taics-field-locked * {
     cursor: not-allowed !important;
 }

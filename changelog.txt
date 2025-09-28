@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 2.3.0 - Feature Enhancements and Bug Fixes
+
+- **Feature:** Added a "Default Tone" selector to the Generate tab for setting a consistent writing tone.
+- **Fix:** Resolved a persistent issue causing duplicate notifications on dashboard load.
+- **Fix:** Corrected a CSS bug that displayed a "not-allowed" cursor on input fields.
+- **Fix:** Addressed several visual and functional inconsistencies in Dark Mode.
+- **UI:** Implemented minor visual enhancements to the header and footer.
+
 ## Version 2.2.0 - UI and Security Enhancements
 
 - **Improvement:** Enhanced the footer UI with real-time information about the currently active profile and plugin usage statistics.

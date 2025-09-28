@@ -232,6 +232,13 @@ class TAICS_License_Manager {
     }
 
     /**
+     * Get features currently in development
+     */
+    public function get_features_in_development() {
+        return ['schedule_publishing', 'bulk_generation', 'advanced_themes'];
+    }
+
+    /**
      * Activate license with test key support
      */
     public function activate($key) {
@@ -408,6 +415,7 @@ class TAICS_License_Manager {
         }
 
         $restrictions = $this->get_field_restrictions();
+        $restrictions['in_development'] = $this->get_features_in_development();
         wp_send_json_success($restrictions);
     }
 

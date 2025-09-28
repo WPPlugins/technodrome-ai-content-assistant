@@ -11,7 +11,7 @@
     </div>
     
     <!-- Schedule Publishing Section -->
-    <div class="taics-schedule-section">
+    <div class="taics-schedule-section" data-feature="schedule_publishing">
         <div class="taics-feature-header">
             <h2>
                 📅 
@@ -158,7 +158,7 @@
     </div>
     
     <!-- Bulk Article Generation Section -->
-    <div class="taics-bulk-section">
+    <div class="taics-bulk-section" data-feature="bulk_generation">
         <div class="taics-feature-header">
             <h2>
                 🔥 

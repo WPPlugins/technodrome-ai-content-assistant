@@ -461,27 +461,26 @@ class TAICS_Content_Generator {
         $language = sanitize_text_field($args['language'] ?? 'en-US');
         $content_length = sanitize_text_field($args['content_length'] ?? 'medium');
         $content_type = sanitize_text_field($args['content_type'] ?? 'blog');
+        $tone = sanitize_text_field($args['tone'] ?? 'professional');
         
         $language_map = self::get_language_map();
-        $language_name = isset($language_map[$language]) ? $language_map[$language] : 'English';
-        
+        $language_name = $language_map[$language] ?? 'English';
         $target_words = self::get_word_count_from_length($content_length);
         
-        $prompt = "Write a comprehensive {$target_words}-word {$content_type} in {$language_name} about: {$topic}\n\n";
-        $prompt .= "Requirements:\n";
-        $prompt .= "- Target word count: approximately {$target_words} words\n";
-        $prompt .= "- Use clear, engaging language appropriate for the topic\n";
-        $prompt .= "- Include relevant headings and subheadings\n";
-        $prompt .= "- Provide factual, helpful information\n";
-        $prompt .= "- Write in a professional but accessible tone\n";
-        $prompt .= "- Structure the content logically with introduction, main sections, and conclusion\n";
-        
-        if ($language !== 'en-US') {
-            $prompt .= "IMPORTANT: Write the entire response in {$language_name}. Do not use English except for HTML tags.\n\n";
-        }
-        
-        $prompt .= "Content:";
-        
+        // A much stricter, direct prompt to prevent conversational replies and prompt bleeding.
+        $prompt  = "You are an expert writer creating an article for a website. Your task is to write a high-quality, well-structured {$content_type}.\n\n";
+        $prompt .= "TOPIC: {$topic}\n";
+        $prompt .= "LANGUAGE: {$language_name}\n";
+        $prompt .= "TONE OF VOICE: {$tone}\n";
+        $prompt .= "APPROXIMATE WORD COUNT: {$target_words} words\n\n";
+
+        $prompt .= "INSTRUCTIONS:\n";
+        $prompt .= "1. The entire article, including headings, MUST be written in {$language_name}. Do not use any English.\n";
+        $prompt .= "2. The article must be formatted in clean HTML. Use `<h2>` for main headings and `<p>` for paragraphs.\n";
+        $prompt .= "3. IMPORTANT: Start the response DIRECTLY with the article's HTML content. Do NOT include any introductory phrases, explanations, or markdown formatting like ```html.\n";
+        $prompt .= "4. The response must contain ONLY the raw HTML of the article itself. Nothing before it, nothing after it.\n\n";
+        $prompt .= "BEGIN ARTICLE:\n";
+
         return $prompt;
     }
 
