@@ -81,7 +81,7 @@ class TAICS_License_Manager {
             'license_key' => sanitize_text_field($license_key),
             'domain' => sanitize_text_field($domain),
             'product' => 'ai-content-assistant',
-            'version' => '2.0.0'
+            'version' => '2.5.0'
         );
 
         $response = wp_remote_post('https://technodrome.nasrpskom.com/api/validate-license.php', array(

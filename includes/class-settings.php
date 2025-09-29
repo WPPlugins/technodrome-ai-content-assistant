@@ -3,7 +3,7 @@
  * Settings Handler Class
  *
  * @package TAICS_Content_Assistant
- * @version 2.0.0
+ * @version 2.5.0
  */
 
 // Prevent direct access
@@ -228,7 +228,7 @@ class TAICS_Settings {
      * @return string
      */
     public function get_plugin_version() {
-        return $this->get_option('plugin_version', '2.0.0');
+        return $this->get_option('plugin_version', '2.5.0');
     }
     
     /**

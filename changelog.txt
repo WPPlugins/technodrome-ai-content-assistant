@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 2.5.0 - Schedule Publishing & Critical Bug Fixes
+- **NEW FEATURE:** Added "Schedule Publishing" for PRO and PREMIUM users, allowing automated content generation and publishing at a future date and time.
+- **IMPROVEMENT:** Reworked the scheduler statistics logic to correctly filter and display user-specific scheduled articles.
+- **FIX:** Resolved a critical bug where scheduled articles were not appearing in the schedule list due to incorrect user ID filtering.
+- **SECURITY:** Hardened the AI provider class by adding escaping to error message outputs, passing WordPress Plugin Check requirements.
+
 ## Version 2.4.2 - UI Enhancements
 - **UI IMPROVEMENT:** Enhanced the user interface for the "Add Content Title" field for better clarity and usability.
 - **UI IMPROVEMENT:** Redesigned the "Generate Content" button with improved visual feedback during the content generation process.

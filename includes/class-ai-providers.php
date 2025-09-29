@@ -3,7 +3,7 @@
  * AI Provider Handlers - FIXED ESCAPING ISSUES
  *
  * @package TAICS_Content_Assistant
- * @version 2.0.0
+ * @version 2.5.0
  */
 
 if (!defined('ABSPATH')) {
@@ -90,11 +90,20 @@ class TAICS_Provider_Google {
             'timeout' => 60
         ));
         
+        if (is_wp_error($response)) {
+            throw new Exception('WP remote post failed: ' . esc_html($response->get_error_message()));
+        }
+
         $body = wp_remote_retrieve_body($response);
         $data = json_decode($body, true);
         
-        if (!$data || isset($data['error']) || !isset($data['candidates'][0]['content']['parts'][0]['text'])) {
-            throw new Exception(esc_html__('Google API error', 'technodrome-ai-content-assistant'));
+        if (isset($data['error'])) {
+            $error_message = isset($data['error']['message']) ? $data['error']['message'] : 'Unknown Google API error';
+            throw new Exception('Google API error: ' . esc_html($error_message));
+        }
+
+        if (!$data || !isset($data['candidates'][0]['content']['parts'][0]['text'])) {
+            throw new Exception(esc_html__('Google API error: Unexpected response format.', 'technodrome-ai-content-assistant'));
         }
         
         return trim($data['candidates'][0]['content']['parts'][0]['text']);

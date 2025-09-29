@@ -708,6 +708,7 @@ class TAICS_Content_Generator {
             'tone'            => $args['default_tone'] ?? 'professional',
             'content_length'  => $args['content_length'] ?? 'medium',
             'content_type'    => $args['content_type'] ?? 'blog',
+            'word_count'      => self::get_word_count_from_length($args['content_length'] ?? 'medium'),
             'generation_mode' => $args['generation_mode'] ?? 'ai_only',
             'headings'        => $args['content_rules']['headings'] ?? '',
             'guidelines'      => $args['content_rules']['guidelines'] ?? '',

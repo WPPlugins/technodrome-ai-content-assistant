@@ -3,7 +3,7 @@
  * TAICS AJAX Handler Class - WordPress Security Compliant Version
  *
  * @package TAICS_Content_Assistant
- * @version 2.0.0
+ * @version 2.5.0
  */
 
 if (!defined('ABSPATH')) {
@@ -34,6 +34,7 @@ class TAICS_Ajax_Handler {
 
         add_action('wp_ajax_taics_bulk_generate', [__CLASS__, 'handle_bulk_generate']);
         add_action('wp_ajax_taics_add_to_schedule', [__CLASS__, 'handle_add_to_schedule']);
+        add_action('wp_ajax_taics_get_scheduler_stats', [__CLASS__, 'handle_get_scheduler_stats']);
     }
 
     public static function get_instance() {
@@ -716,32 +717,119 @@ class TAICS_Ajax_Handler {
             exit;
         }
 
-        $scheduled_date_gmt = get_gmt_from_date($date . ' ' . $time . ':00');
-        if (strtotime($scheduled_date_gmt) < time()) {
+        $time_to_schedule = strtotime(get_gmt_from_date($date . ' ' . $time . ':00'));
+        if ($time_to_schedule < time()) {
             wp_send_json_error(esc_html__('Scheduled date must be in the future.', 'technodrome-ai-content-assistant'));
             exit;
         }
 
-        $post_data = array(
-            'post_title'    => $title . ' (Scheduled for AI Generation)',
-            'post_content'  => '<!-- This post is scheduled for AI content generation. The content will be populated automatically at the scheduled time. -->',
-            'post_status'   => 'future',
-            'post_author'   => get_current_user_id(),
-            'post_category' => array($category_id),
-            'post_date'     => $date . ' ' . $time . ':00',
-            'post_date_gmt' => $scheduled_date_gmt,
+        $args = array(
+            'title' => $title,
+            'category_id' => $category_id,
+            'post_status_to_be' => $post_status_to_be,
+            'profile_id' => $profile_id,
+            'user_id' => get_current_user_id(),
         );
 
-        $post_id = wp_insert_post($post_data);
+        $action_id = as_schedule_single_action($time_to_schedule, 'taics_generate_scheduled_content', array($args));
 
-        if (is_wp_error($post_id)) {
-            wp_send_json_error($post_id->get_error_message());
+        if (is_wp_error($action_id)) {
+            wp_send_json_error($action_id->get_error_message());
         } else {
-            update_post_meta($post_id, '_taics_is_scheduled', true);
-            update_post_meta($post_id, '_taics_profile_id_to_use', $profile_id);
-            update_post_meta($post_id, '_taics_original_topic', $title);
-            update_post_meta($post_id, '_taics_final_status', $post_status_to_be);
-            wp_send_json_success(esc_html__('Article successfully scheduled!', 'technodrome-ai-content-assistant'));
+            wp_send_json_success(esc_html__('Article successfully scheduled with Action Scheduler!', 'technodrome-ai-content-assistant'));
         }
+    }
+
+
+    public static function handle_get_scheduler_stats() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        $pending_articles = array();
+        if (function_exists('as_get_scheduled_actions')) {
+            $actions = as_get_scheduled_actions(array(
+                'hook'     => 'taics_generate_scheduled_content',
+                'status'   => 'pending',
+                'per_page' => -1,
+            ));
+
+            $current_user_id = get_current_user_id();
+
+            foreach ($actions as $action) {
+                $args = $action->get_args();
+                if (isset($args[0]['user_id']) && $args[0]['user_id'] == $current_user_id) {
+                    $schedule = $action->get_schedule();
+                    if ($schedule && method_exists($schedule, 'get_date')) {
+                        $scheduled_date_utc = $schedule->get_date();
+                        if ($scheduled_date_utc) {
+                            $category = get_term($args[0]['category_id']);
+                            $category_name = is_wp_error($category) ? 'N/A' : $category->name;
+                            
+                            $pending_articles[] = array(
+                                'title'    => esc_html($args[0]['title']),
+                                'date'     => esc_html($scheduled_date_utc->format('Y-m-d')),
+                                'time'     => esc_html($scheduled_date_utc->format('H:i')),
+                                'status'   => esc_html($args[0]['post_status_to_be']),
+                                'category' => esc_html($category_name),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        
+        $today = new DateTime('today', new DateTimeZone(wp_timezone_string()));
+        $start_of_week = (new DateTime('monday this week', new DateTimeZone(wp_timezone_string())))->setTime(0, 0);
+        $start_of_month = (new DateTime('first day of this month', new DateTimeZone(wp_timezone_string())))->setTime(0, 0);
+
+        $query_args = array(
+            'post_type'      => 'post',
+            'post_status'    => array('publish', 'draft', 'pending'),
+            'posts_per_page' => -1,
+            'author'         => get_current_user_id(),
+            'meta_query'     => array(
+                array(
+                    'key'     => '_taics_generated',
+                    'value'   => '1',
+                    'compare' => '=',
+                ),
+            ),
+            'date_query' => array(
+                array(
+                    'after'     => $start_of_month->format('Y-m-d H:i:s'),
+                    'inclusive' => true,
+                ),
+            ),
+        );
+
+        $query = new WP_Query($query_args);
+
+        $stats = array(
+            'today'      => 0,
+            'this_week'  => 0,
+            'this_month' => $query->found_posts,
+        );
+
+        if ($query->have_posts()) {
+            while ($query->have_posts()) {
+                $query->the_post();
+                $post_date = new DateTime(get_the_date('Y-m-d H:i:s'), new DateTimeZone(wp_timezone_string()));
+                if ($post_date >= $today) {
+                    $stats['today']++;
+                }
+                if ($post_date >= $start_of_week) {
+                    $stats['this_week']++;
+                }
+            }
+        }
+        wp_reset_postdata();
+
+        wp_send_json_success(array(
+            'pending_articles' => $pending_articles,
+            'stats'            => $stats,
+        ));
     }
 }

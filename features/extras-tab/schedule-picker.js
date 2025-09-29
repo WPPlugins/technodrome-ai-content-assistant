@@ -1,10 +1,14 @@
 (function($) {
     'use strict';
 
-    window.TAICS_Schedule_Picker = {
+        window.TAICS_Schedule_Picker = {
         
+        schedulerInterval: null,
+
         init: function() {
             this.bindEvents();
+            this.updateSchedulerData(); // Initial load
+            this.schedulerInterval = setInterval(this.updateSchedulerData.bind(this), 20000); // Refresh every 20 seconds
             console.log('TAICS Schedule Picker Initialized');
         },
         
@@ -13,12 +17,13 @@
             $('#taics-clear-schedule').on('click', this.handleClearForm.bind(this));
         },
         
-        handleScheduleClick: function(e) {
-            console.log('Add to Schedule button clicked!');
+                        handleScheduleClick: function(e) {
             e.preventDefault();
+            const self = this; // Save the correct context
 
             const title = $('#taics-schedule-title').val();
             const categoryId = $('#taics-schedule-category').val();
+            const categoryName = $('#taics-schedule-category option:selected').text();
             const date = $('#taics-publish-date').val();
             const time = $('#taics-publish-time').val();
             const status = $('#taics-publish-status').val();
@@ -50,12 +55,12 @@
                 success: function(response) {
                     if (response.success) {
                         window.TAICS_Dashboard.showNotification(response.data, 'success');
-                        this.handleClearForm();
-                        // Here we would ideally reload the scheduled articles list
+                        self.handleClearForm();
+                        self.updateSchedulerData(); // Use self to call the method
                     } else {
                         window.TAICS_Dashboard.showNotification(response.data, 'error');
                     }
-                }.bind(this),
+                },
                 error: function() {
                     window.TAICS_Dashboard.showNotification('An unknown error occurred.', 'error');
                 },
@@ -65,19 +70,77 @@
             });
         },
 
-        handleClearForm: function() {
-            console.log('Clear Form button clicked!');
+                        handleClearForm: function() {
             $('#taics-schedule-title').val('');
             $('#taics-publish-date').val('');
             $('#taics-publish-time').val('09:00');
             $('#taics-schedule-notes').val('');
         },
 
+        updateSchedulerData: function() {
+            $.ajax({
+                url: window.taicsData.ajax_url,
+                type: 'POST',
+                data: {
+                    action: 'taics_get_scheduler_stats',
+                    nonce: window.taicsData.nonce
+                },
+                success: function(response) {
+                    if (response.success) {
+                        this.renderScheduledArticles(response.data.pending_articles);
+                        this.updateStatistics(response.data.stats, response.data.pending_articles.length);
+                    }
+                }.bind(this),
+                error: function() {
+                    console.error('Failed to update scheduler data.');
+                }
+            });
+        },
+
+        renderScheduledArticles: function(articles) {
+            const $list = $('.taics-scheduled-list');
+            $list.find('.taics-scheduled-article').remove();
+
+            if (articles.length === 0) {
+                if ($list.find('.taics-empty-schedule').length === 0) {
+                    const emptyHtml = `
+                        <div class="taics-empty-schedule">
+                            <div class="taics-empty-icon">➕</div>
+                            <h4>${'No Scheduled Articles'}</h4>
+                            <p>${'Add articles to the schedule to see them here.'}</p>
+                        </div>`;
+                    $list.append(emptyHtml);
+                }
+            } else {
+                $list.find('.taics-empty-schedule').remove();
+                articles.forEach(article => {
+                    const articleHtml = `
+                        <div class="taics-scheduled-article">
+                            <div class="taics-article-title">${article.title}</div>
+                            <div class="taics-article-meta">${article.category} | ${article.date} at ${article.time} | Status: ${article.status}</div>
+                        </div>`;
+                    $list.append(articleHtml);
+                });
+            }
+        },
+
+        updateStatistics: function(stats, scheduledCount) {
+            const $stats = $('.taics-schedule-stats');
+            $stats.find('.taics-stat-number').eq(0).text(scheduledCount);
+            $stats.find('.taics-stat-number').eq(1).text(stats.today);
+            $stats.find('.taics-stat-number').eq(2).text(stats.this_week);
+            $stats.find('.taics-stat-number').eq(3).text(stats.this_month);
+        },
+
         cleanup: function() {
             $('#taics-add-schedule').off('click');
             $('#taics-clear-schedule').off('click');
+            if (this.schedulerInterval) {
+                clearInterval(this.schedulerInterval);
+            }
             console.log('TAICS Schedule Picker Cleaned Up');
         }
     };
 
 })(jQuery);
+

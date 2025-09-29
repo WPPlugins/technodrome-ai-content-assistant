@@ -3,7 +3,7 @@
  * TAICS Profile Manager Class - FIXED COMPRESSION ISSUE WITH JSON STORAGE
  *
  * @package TAICS_Content_Assistant
- * @version 2.0.0
+ * @version 2.5.0
  * @author Technodrome
  */
 
