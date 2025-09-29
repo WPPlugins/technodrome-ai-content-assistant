@@ -82,7 +82,11 @@
                         </label>
                         <select id="taics-publish-status" 
                                 class="taics-field" 
-                                <?php echo ($user_plan === 'free') ? 'disabled' : ''; ?>></select>
+                                <?php echo ($user_plan === 'free') ? 'disabled' : ''; ?>>
+                            <option value="publish"><?php esc_html_e('Publish', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="draft"><?php esc_html_e('Draft', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="pending"><?php esc_html_e('Pending Review', 'technodrome-ai-content-assistant'); ?></option>
+                        </select>
                     </div>
                 </div>
                 

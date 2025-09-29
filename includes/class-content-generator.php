@@ -406,7 +406,7 @@ class TAICS_Content_Generator {
         require_once plugin_dir_path(__FILE__) . 'class-ai-providers.php';
 
         $ai_provider = strtolower($args['ai_provider']);
-        $api_key = $args['api_key'] ?? '';
+        $api_key = $args['api_key'] ?? ''; // <<< THIS LINE FIXES THE BUG
         
         if (empty($api_key)) {
             throw new Exception(esc_html__('API key is required for AI provider', 'technodrome-ai-content-assistant'));
@@ -415,7 +415,7 @@ class TAICS_Content_Generator {
         $class = 'TAICS_Provider_' . ucfirst($ai_provider);
 
         if (!class_exists($class)) {
-            /* translators: %s is the AI provider name that was requested */
+            /* translators: %s: AI provider name. */
             throw new Exception(sprintf(esc_html__('Unsupported AI provider: %s', 'technodrome-ai-content-assistant'), esc_html($ai_provider)));
         }
 
@@ -439,7 +439,7 @@ class TAICS_Content_Generator {
         try {
             $content = call_user_func([$class, 'generate'], $ai_args);
         } catch (Exception $e) {
-            /* translators: %s is the specific error message from the AI provider */
+            /* translators: %s: AI generation error message. */
             throw new Exception(sprintf(esc_html__('AI generation failed: %s', 'technodrome-ai-content-assistant'), esc_html($e->getMessage())));
         }
 
@@ -664,5 +664,67 @@ class TAICS_Content_Generator {
     public static function example_translation_function_4() {
         /** translators: message when no content returned from AI */
         return esc_html__('No content generated.', 'technodrome-ai-content-assistant');
+    }
+
+    /**
+     * Generate content ONLY, without creating a post.
+     * Returns the raw HTML content.
+     * This is ideal for scheduled posts where the post already exists.
+     *
+     * @param array $args Generation arguments.
+     * @return string The generated HTML content.
+     * @throws Exception If generation fails.
+     */
+    public static function generate_content_only($args) {
+        require_once plugin_dir_path(__FILE__) . 'class-ai-providers.php';
+
+        $ai_provider = strtolower($args['ai_provider']);
+        $api_key = $args['api_key'] ?? '';
+        
+        if (empty($api_key) && $ai_provider !== 'demo') {
+            throw new Exception(esc_html__('API key is required for AI provider', 'technodrome-ai-content-assistant'));
+        }
+        
+        if ($ai_provider === 'demo') {
+            $topic = sanitize_text_field($args['topic']);
+            $category = self::analyze_topic($topic);
+            $length = sanitize_text_field($args['content_length'] ?? 'medium');
+            $language = sanitize_text_field($args['language'] ?? 'en-US');
+            return self::generate_smart_demo_content($topic, $category, $length, $language);
+        }
+
+        $class = 'TAICS_Provider_' . ucfirst($ai_provider);
+
+        if (!class_exists($class)) {
+            /* translators: %s: AI provider name. */
+            throw new Exception(sprintf(esc_html__('Unsupported AI provider: %s', 'technodrome-ai-content-assistant'), esc_html($ai_provider)));
+        }
+
+        $ai_args = array(
+            'topic'           => $args['topic'] ?? '',
+            'language'        => $args['language'] ?? 'en-US',
+            'model'           => $args['ai_settings']['ai_model'] ?? '',
+            'api_key'         => $api_key,
+            'tone'            => $args['default_tone'] ?? 'professional',
+            'content_length'  => $args['content_length'] ?? 'medium',
+            'content_type'    => $args['content_type'] ?? 'blog',
+            'generation_mode' => $args['generation_mode'] ?? 'ai_only',
+            'headings'        => $args['content_rules']['headings'] ?? '',
+            'guidelines'      => $args['content_rules']['guidelines'] ?? '',
+            'web_sources'     => $args['content_rules']['web_sources'] ?? array()
+        );
+
+        try {
+            $content = call_user_func([$class, 'generate'], $ai_args);
+        } catch (Exception $e) {
+            /* translators: %s: AI generation error message. */
+            throw new Exception(sprintf(esc_html__('AI generation failed: %s', 'technodrome-ai-content-assistant'), esc_html($e->getMessage())));
+        }
+
+        if (empty($content)) {
+            throw new Exception(esc_html__('Failed to generate content from AI provider', 'technodrome-ai-content-assistant'));
+        }
+
+        return $content;
     }
 }

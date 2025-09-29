@@ -171,7 +171,9 @@
 
             // EXTRAS TAB
             if (restrictions.features_locked.schedule_publishing) {
-                $('#taics-schedule-picker').prop('disabled', true).addClass('taics-field-locked');
+                $('[data-feature="schedule_publishing"]').addClass('taics-locked-license').find('.taics-field, .taics-btn').prop('disabled', true);
+            } else {
+                $('[data-feature="schedule_publishing"]').removeClass('taics-locked-license').find('.taics-field, .taics-btn').prop('disabled', false);
             }
             if (restrictions.features_locked.bulk_generation) {
                 $('#taics-bulk-generator').prop('disabled', true).addClass('taics-field-locked');
@@ -316,12 +318,12 @@
                 case 'tab-layout':
                     this.initModule('TAICS_Template_Selector');
                     this.initModule('TAICS_Photo_Positions');
+                    this.initModule('TAICS_Advanced_Template');
                     break;
                     
                 case 'tab-extras':
                     this.initModule('TAICS_Schedule_Picker');
-                    this.initModule('TAICS_Advanced_Template');
-                    this.initModule('TAICS_Bulk_Generator');
+                    // this.initModule('TAICS_Bulk_Generator');
                     break;
                     
                 case 'tab-history':
@@ -403,12 +405,12 @@
                 ],
                 'tab-layout': [
                     'TAICS_Template_Selector',
-                    'TAICS_Photo_Positions'
+                    'TAICS_Photo_Positions',
+                    'TAICS_Advanced_Template'
                 ],
                 'tab-extras': [
                     'TAICS_Schedule_Picker',
-                    'TAICS_Advanced_Template',
-                    'TAICS_Bulk_Generator'
+                    // 'TAICS_Bulk_Generator'
                 ],
                 'tab-history': [
                     'TAICS_History_LoadMore'

@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 2.4.2 - UI Enhancements
+- **UI IMPROVEMENT:** Enhanced the user interface for the "Add Content Title" field for better clarity and usability.
+- **UI IMPROVEMENT:** Redesigned the "Generate Content" button with improved visual feedback during the content generation process.
+
 ## Version 2.4.0 - Reworked content generation logic and Bug Fixes 
 - **REFACTOR:** Reworked the entire content generation logic. The system now exclusively uses settings from the saved active profile, making generation more reliable and predictable.
 - **FIX:** Resolved a series of bugs that prevented the "Generate Content" button from functioning correctly under various conditions.

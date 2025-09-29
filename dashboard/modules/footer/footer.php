@@ -102,21 +102,16 @@ $current_status = $status_config[$api_status] ?? $status_config['ready'];
                         </button>
                     </div>
             </div>
-        <!-- Generate Content Section - Center -->
+        <!-- Generate Content Section - Center - HIGHLIGHTED BLUE BUTTON -->
         <div class="taics-footer-center">
             <button
                 class="taics-generate-btn-xl"
                 id="taics-generate-content-btn"
                 title="<?php esc_attr_e('Generate AI Content', 'technodrome-ai-content-assistant'); ?>">
                 <span class="taics-generate-icon">✨</span>
-                <div class="taics-btn-text-double">
-                    <span class="taics-btn-text-main">
-                        <?php esc_html_e('GENERATE CONTENT', 'technodrome-ai-content-assistant'); ?>
-                    </span>
-                    <span class="taics-btn-text-sub" id="taics-generate-status">
-                        <?php esc_html_e('create article', 'technodrome-ai-content-assistant'); ?>
-                    </span>
-                </div>
+                <span class="taics-btn-text-single">
+                    <?php esc_html_e('GENERATE CONTENT', 'technodrome-ai-content-assistant'); ?>
+                </span>
             </button>
         </div>
 
@@ -242,11 +237,8 @@ if (is_admin() && wp_script_is('taics-dashboard-js', 'enqueued')) {
             'profile_loaded' => __('Profile loaded successfully!', 'technodrome-ai-content-assistant'),
             'api_connected' => __('API Connected', 'technodrome-ai-content-assistant'),
             'api_failed' => __('Connection Failed', 'technodrome-ai-content-assistant'),
-            /* translators: Message shown when topic field is empty on generate click. */
             'enter_topic' => __('Please enter a topic', 'technodrome-ai-content-assistant'),
-            /* translators: Message shown when no profile is loaded or created. */
             'load_create_profile' => __('Please load or create a profile first', 'technodrome-ai-content-assistant'),
-            /* translators: Message shown when profile is incomplete for generation. */
             'profile_incomplete' => __('Profile incomplete', 'technodrome-ai-content-assistant')
         )
     ));

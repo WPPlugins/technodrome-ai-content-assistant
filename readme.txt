@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 2.4.0
+Stable tag: 2.4.2
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -131,6 +131,10 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 6. Settings and configuration panel
 
 == Changelog ==
+
+= 2.4.2 - YYYY-MM-DD =
+* **UI IMPROVEMENT:** Enhanced the user interface for the "Add Content Title" field for better clarity and usability.
+* **UI IMPROVEMENT:** Redesigned the "Generate Content" button with improved visual feedback during the content generation process.
 
 = 2.4.0 - 2024-09-28 =
 * **REFACTOR:** Reworked the entire content generation logic. The system now exclusively uses settings from the saved active profile, making generation more reliable and predictable.

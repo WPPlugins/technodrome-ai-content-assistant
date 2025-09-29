@@ -125,8 +125,8 @@ foreach ($languages as $lang) {
                 <p><?php esc_html_e('Create AI-powered content with advanced profile system, generation modes, templates, and multi-language support', 'technodrome-ai-content-assistant'); ?></p>
             </div>
             
-            <!-- ROW 1: Add Content Title -->
-            <div class="taics-form-group">
+            <!-- ROW 1: Add Content Title - HIGHLIGHTED SECTION -->
+            <div class="taics-content-title-section">
                 <label for="taics-topic">
                     💡
                     <?php esc_html_e('Add Content Title', 'technodrome-ai-content-assistant'); ?>
@@ -200,7 +200,7 @@ foreach ($languages as $lang) {
                 <!-- Izmenjeni deo u okviru form-group za izbor jezika -->
                 <div class="taics-form-group">
                     <label for="taics-language">
-                        🌍
+                        🌐
                         <?php esc_html_e('Language Support (40 languages)', 'technodrome-ai-content-assistant'); ?>
                     </label>
                     <select id="taics-language" class="taics-field">
@@ -251,7 +251,7 @@ foreach ($languages as $lang) {
                     </div>
                     <div class="taics-form-group">
                     <label for="taics-default-tone">
-                        🔊
+                        📊
                         <?php esc_html_e('Default Tone', 'technodrome-ai-content-assistant'); ?>
                     </label>
                     <select id="taics-default-tone" class="taics-field">

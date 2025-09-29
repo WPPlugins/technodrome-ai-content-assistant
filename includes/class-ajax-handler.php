@@ -33,6 +33,7 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_load_settings', [__CLASS__, 'handle_load_settings']);
 
         add_action('wp_ajax_taics_bulk_generate', [__CLASS__, 'handle_bulk_generate']);
+        add_action('wp_ajax_taics_add_to_schedule', [__CLASS__, 'handle_add_to_schedule']);
     }
 
     public static function get_instance() {
@@ -685,5 +686,62 @@ class TAICS_Ajax_Handler {
             exit;
         }
         wp_send_json_error(esc_html__('Not implemented', 'technodrome-ai-content-assistant'));
+    }
+
+    public static function handle_add_to_schedule() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        // License Check
+        require_once plugin_dir_path(__FILE__) . 'class-license-manager.php';
+        $license_manager = TAICS_License_Manager::get_instance();
+        if (!$license_manager->has_feature_access('schedule_publishing')) {
+            wp_send_json_error(esc_html__('This feature requires a PRO or PREMIUM license.', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        // Sanitize and validate input
+        $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : '';
+        $category_id = isset($_POST['category_id']) ? intval($_POST['category_id']) : 0;
+        $date = isset($_POST['date']) ? sanitize_text_field(wp_unslash($_POST['date'])) : '';
+        $time = isset($_POST['time']) ? sanitize_text_field(wp_unslash($_POST['time'])) : '';
+        $post_status_to_be = isset($_POST['status']) ? sanitize_key($_POST['status']) : 'publish';
+        $profile_id = isset($_POST['profile_id']) ? intval($_POST['profile_id']) : 0;
+
+        if (empty($title) || empty($date) || empty($time) || empty($profile_id)) {
+            wp_send_json_error(esc_html__('All fields are required.', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        $scheduled_date_gmt = get_gmt_from_date($date . ' ' . $time . ':00');
+        if (strtotime($scheduled_date_gmt) < time()) {
+            wp_send_json_error(esc_html__('Scheduled date must be in the future.', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        $post_data = array(
+            'post_title'    => $title . ' (Scheduled for AI Generation)',
+            'post_content'  => '<!-- This post is scheduled for AI content generation. The content will be populated automatically at the scheduled time. -->',
+            'post_status'   => 'future',
+            'post_author'   => get_current_user_id(),
+            'post_category' => array($category_id),
+            'post_date'     => $date . ' ' . $time . ':00',
+            'post_date_gmt' => $scheduled_date_gmt,
+        );
+
+        $post_id = wp_insert_post($post_data);
+
+        if (is_wp_error($post_id)) {
+            wp_send_json_error($post_id->get_error_message());
+        } else {
+            update_post_meta($post_id, '_taics_is_scheduled', true);
+            update_post_meta($post_id, '_taics_profile_id_to_use', $profile_id);
+            update_post_meta($post_id, '_taics_original_topic', $title);
+            update_post_meta($post_id, '_taics_final_status', $post_status_to_be);
+            wp_send_json_success(esc_html__('Article successfully scheduled!', 'technodrome-ai-content-assistant'));
+        }
     }
 }
