@@ -277,26 +277,20 @@
             }
         },
 
-        loadLayoutTemplateData: function(layoutTemplate) {
+                loadLayoutTemplateData: function(layoutTemplate) {
+            const templateId = layoutTemplate.template_id || '1';
+        
+            // Pozovi modul da setuje template
             if (window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.setValue === 'function') {
-                window.TAICS_Template_Selector.setValue(layoutTemplate.template_id || '1');
-            } else if (layoutTemplate.template_id) {
-                $(`.taics-template-selector[value="${layoutTemplate.template_id}"]`).prop('checked', true);
-                $(`input[name="taics-template"][value="${layoutTemplate.template_id}"]`).prop('checked', true);
-                $(document).trigger('taics_template_changed', [layoutTemplate.template_id]);
+                window.TAICS_Template_Selector.setValue(templateId);
+            } else {
+                // Fallback
+                $(`input[name="layout_template"][value="${templateId}"]`).prop('checked', true);
+                $(document).trigger('taics_template_changed', [templateId]);
             }
-
-            if (window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.setValue === 'function') {
-                window.TAICS_Photo_Positions.setValue(layoutTemplate.photos || []);
-            } else if (layoutTemplate.photos && Array.isArray(layoutTemplate.photos)) {
-                layoutTemplate.photos.forEach(photo => {
-                    const $slot = $(`.taics-photo-upload-slot[data-slot="${photo.slot}"]`);
-                    if ($slot.length && photo.url) {
-                        $slot.find('img').attr('src', photo.url).attr('alt', photo.alt || '');
-                        $slot.addClass('has-photo');
-                    }
-                });
-            }
+        
+            // Photos se NE diraju - ostaju u user_meta
+            // Korisnik ih vidi uvek, nezavisno od profila
         },
 
         loadExtrasData: function(extras) {
@@ -413,8 +407,8 @@
                 currentAiModel = $('#taics-ai-model').val(); // Ostaviti trenutno izabrani model
             }
 
-            const profileData = {
-                topic: $('#taics-topic').val(),
+                        const profileData = {
+                topic: '', // Topic is dynamic and should not be saved in the profile
                 language: languageCode,
                 content_type: (window.TAICS_Content_Type && typeof window.TAICS_Content_Type.getValue === 'function') ?
                               window.TAICS_Content_Type.getValue() : $('#taics-content-type').val() || 'news',
@@ -438,9 +432,12 @@
                     web_sources: (window.TAICS_Websources_Input && typeof window.TAICS_Websources_Input.getValue === 'function') ?
                                  window.TAICS_Websources_Input.getValue() : this.collectWebSources()
                 },
-                layout_template: (window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function' &&
-                                  window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function') ?
-                                 { template_id: window.TAICS_Template_Selector.getValue(), photos: window.TAICS_Photo_Positions.getValue() } : this.collectLayoutTemplateData(),
+                layout_template: {
+                    template_id: (window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function') 
+                                 ? parseInt(window.TAICS_Template_Selector.getValue(), 10) 
+                                 : 1,
+                    photos: [] // Photos are dynamic content for the article, not saved in the profile.
+                },
                 extras: this.collectExtrasData()
             };
 
@@ -517,21 +514,43 @@
         },
         
         collectLayoutTemplateData: function() {
-            const templateId = $('.taics-template-selector:checked').val() || 
-                             $('input[name="taics-template"]:checked').val() || 1;
+            // Get template ID from TAICS_Template_Selector module
+            const templateId = window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function'
+                ? window.TAICS_Template_Selector.getValue()
+                : ($('input[name="layout_template"]:checked').val() || '1');
+        
+            // Get photos from TAICS_Photo_Positions module
+            const photos = window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function'
+                ? window.TAICS_Photo_Positions.getValue()
+                : [];
+        
+            console.log('Layout template data collected (profile-buttons):', { template_id: parseInt(templateId), photos: photos });
+        
+            return {
+                template_id: parseInt(templateId),
+                photos: photos
+            };
+        },
+
+        collectLayoutTemplateDataDirectly: function() {
+            const templateId = $('input[name="taics-template"]:checked').val() || '1';
             const photos = [];
             
             $('.taics-photo-upload-slot.has-photo').each(function() {
                 const $slot = $(this);
-                photos.push({
-                    slot: $slot.data('slot'),
-                    url: $slot.find('img').attr('src'),
+                const slotData = {
+                    slot: parseInt($slot.data('slot'), 10),
+                    id: parseInt($slot.data('id'), 10) || 0,
+                    url: $slot.find('img').attr('src') || '',
                     alt: $slot.find('img').attr('alt') || ''
-                });
+                };
+                if (slotData.url) {
+                    photos.push(slotData);
+                }
             });
-            
+
             return {
-                template_id: parseInt(templateId),
+                template_id: parseInt(templateId, 10),
                 photos: photos
             };
         },

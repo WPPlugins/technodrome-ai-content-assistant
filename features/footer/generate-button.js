@@ -38,6 +38,10 @@
                 return;
             }
 
+            const photos = (window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function')
+                                ? window.TAICS_Photo_Positions.getValue()
+                                : [];
+
             if (!activeProfileId) {
                 this.showNotification('No active profile selected. Please select or create a profile.', 'warning');
                 return;
@@ -46,7 +50,8 @@
             const generationData = {
                 topic: topic,
                 active_profile_id: activeProfileId,
-                publish: publish
+                publish: publish,
+                photos: photos // Add collected photos
             };
             
             this.setGeneratingState($button, true);
@@ -77,7 +82,8 @@
                 nonce: taics_generate.nonce,
                 topic: generationData.topic,
                 active_profile_id: generationData.active_profile_id,
-                publish: generationData.publish
+                publish: generationData.publish,
+                photos: generationData.photos // Pass photos to backend
             };
 
             console.log('TAICS Generate: Sending simplified AJAX request:', ajaxData);

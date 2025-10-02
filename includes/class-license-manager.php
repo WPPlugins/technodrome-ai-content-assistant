@@ -94,7 +94,14 @@ class TAICS_License_Manager {
         ));
 
         if (is_wp_error($response)) {
+            // Debug log removed for production
             // Fallback to local validation
+            return $this->validate_local_license($license_key);
+        }
+
+        $response_code = wp_remote_retrieve_response_code($response);
+        if ($response_code !== 200) {
+            // Debug log removed for production
             return $this->validate_local_license($license_key);
         }
 
@@ -103,21 +110,25 @@ class TAICS_License_Manager {
 
         if ($result && isset($result['valid']) && $result['valid']) {
             // Cache valid license with expiry
+            $plan = strtolower($result['license_type']);
             $cached_data = array(
                 'license_key' => $license_key,
                 'status' => 'active',
-                'plan' => $result['license_type'],
+                'plan' => $plan,
                 'expires' => $result['expires_at'] ?? gmdate('Y-m-d', strtotime('+1 year')),
                 'features' => $result['features'] ?? array(),
                 'cached_until' => current_time('timestamp') + $this->cache_expiry,
-                'last_validated' => current_time('mysql')
+                'last_validated' => current_time('mysql'),
+                'source' => 'remote'
             );
             
             update_option($this->option_key, $cached_data);
+            update_user_meta(get_current_user_id(), 'taics_user_plan', $plan);
             return true;
         }
 
-        return false;
+        // If remote validation fails for any reason, fallback to local
+        return $this->validate_local_license($license_key);
     }
 
     /**
@@ -134,18 +145,20 @@ class TAICS_License_Manager {
         );
 
         if (isset($test_keys[$license_key])) {
+            $plan = $test_keys[$license_key];
             $cached_data = array(
                 'license_key' => $license_key,
                 'status' => 'active',
-                'plan' => $test_keys[$license_key],
+                'plan' => $plan,
                 'expires' => gmdate('Y-m-d', strtotime('+1 year')),
-                'features' => $this->get_features_by_plan($test_keys[$license_key]),
+                'features' => $this->get_features_by_plan($plan),
                 'cached_until' => current_time('timestamp') + $this->cache_expiry,
                 'last_validated' => current_time('mysql'),
                 'source' => 'local'
             );
             
             update_option($this->option_key, $cached_data);
+            update_user_meta(get_current_user_id(), 'taics_user_plan', $plan);
             return true;
         }
 
@@ -207,7 +220,7 @@ class TAICS_License_Manager {
                 'content_lengths' => array('short', 'medium', 'long'),
                 'templates_allowed' => array(1, 2, 3),
                 'photo_positions' => array(1),
-                'generation_modes' => array('ai_only', 'ai_with_rules', 'rules_only'),
+                'generation_modes' => array('ai_only', 'ai_with_rules'),
                 'content_rules' => true,
                 'web_sources' => false,
                 'schedule_publishing' => true,
@@ -302,12 +315,31 @@ class TAICS_License_Manager {
      * Get user's current plan
      */
     public function get_user_plan($user_id = null) {
-        if (!$this->is_valid()) {
-            return 'free';
+        $user_id = $user_id ? $user_id : get_current_user_id();
+        if (!$user_id) {
+            return 'free'; // Cannot determine plan without a user.
         }
 
-        $data = $this->get_license_data();
-        return strtolower($data['plan'] ?? 'free');
+        $plan = get_user_meta($user_id, 'taics_user_plan', true);
+
+        // If the user plan is not stored in user meta, or is invalid, we must determine it.
+        if (empty($plan) || !in_array($plan, ['free', 'pro', 'premium'])) {
+            if ($this->is_valid()) {
+                // is_valid() triggers validation and updates the central license option.
+                // We read the plan from there and permanently save it to user_meta.
+                $license_data = $this->get_license_data();
+                $plan_from_option = $license_data['plan'] ?? 'free';
+                
+                update_user_meta($user_id, 'taics_user_plan', $plan_from_option);
+                $plan = $plan_from_option;
+            } else {
+                // If the license is not valid, explicitly set the plan to free.
+                update_user_meta($user_id, 'taics_user_plan', 'free');
+                $plan = 'free';
+            }
+        }
+
+        return strtolower($plan ?: 'free');
     }
 
     /**
@@ -337,11 +369,6 @@ class TAICS_License_Manager {
             'templates_locked' => array_map(function($i) use ($features) {
                 return !in_array($i, $features['templates_allowed']);
             }, range(1, 6)),
-            'photo_positions_locked' => array(
-                1 => !in_array(1, $features['photo_positions']),
-                2 => !in_array(2, $features['photo_positions']),
-                3 => !in_array(3, $features['photo_positions'])
-            ),
             'generation_modes_locked' => array(
                 'ai_with_rules' => !in_array('ai_with_rules', $features['generation_modes']),
                 'rules_only' => !in_array('rules_only', $features['generation_modes'])

@@ -150,19 +150,18 @@
         },
         
         collectLayoutTemplateData: function() {
-            const templateId = $('.taics-template-selector:checked').val() || 
-                             $('input[name="taics-template"]:checked').val() || 1;
-            const photos = [];
-            
-            $('.taics-photo-upload-slot.has-photo').each(function() {
-                const $slot = $(this);
-                photos.push({
-                    slot: $slot.data('slot'),
-                    url: $slot.find('img').attr('src'),
-                    alt: $slot.find('img').attr('alt') || ''
-                });
-            });
-            
+            // Get template ID from TAICS_Template_Selector module
+            const templateId = window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function'
+                ? window.TAICS_Template_Selector.getValue()
+                : ($('input[name="layout_template"]:checked').val() || '1');
+        
+            // Get photos from TAICS_Photo_Positions module
+            const photos = window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function'
+                ? window.TAICS_Photo_Positions.getValue()
+                : [];
+        
+            console.log('Layout template data collected (save-button):', { template_id: parseInt(templateId), photos: photos });
+        
             return {
                 template_id: parseInt(templateId),
                 photos: photos

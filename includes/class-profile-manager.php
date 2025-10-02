@@ -41,14 +41,18 @@ class TAICS_Profile_Manager {
             'ai_model' => '',
             'api_key' => '',
         ),
-        'headings' => '',
-        'guidelines' => '',
-        'web_sources' => array(),
-        'template_id' => 1,
-        'template_photos' => array(),
-        'schedule_date' => '',
-        'schedule_time' => '',
-        'bulk_topics' => '',
+        'content_rules' => array(
+            'headings' => '',
+            'guidelines' => '',
+            'web_sources' => array(),
+        ),
+        'layout_template' => array(
+            'template_id' => 1,
+            'photos' => array(),
+        ),
+        'extras' => array(
+            'schedule_publishing' => '',
+        ),
         'created' => '',
         'last_modified' => ''
     );
@@ -168,26 +172,21 @@ class TAICS_Profile_Manager {
                     case 'default_tone':
                     case 'content_length':
                     case 'generation_mode':
-                    case 'schedule_date':
-                    case 'schedule_time':
                     case 'created':
                     case 'last_modified':
                         $sanitized[$key] = sanitize_text_field($value);
                         break;
                     case 'category':
-                    case 'template_id':
                         $sanitized[$key] = intval($value);
                         break;
-                    case 'headings':
-                    case 'guidelines':
-                    case 'bulk_topics':
-                        $sanitized[$key] = wp_kses_post($value);
+                    case 'content_rules':
+                        $sanitized[$key] = $this->sanitize_content_rules($value);
                         break;
-                    case 'web_sources':
-                        $sanitized[$key] = $this->sanitize_web_sources($value);
+                    case 'layout_template':
+                        $sanitized[$key] = $this->sanitize_layout_template($value);
                         break;
-                    case 'template_photos':
-                        $sanitized[$key] = $this->sanitize_template_photos($value);
+                    case 'extras':
+                        $sanitized[$key] = $this->sanitize_extras($value);
                         break;
                     case 'ai_settings':
                         // Ensure ai_settings is an array, merge with default to maintain structure
@@ -527,18 +526,70 @@ class TAICS_Profile_Manager {
      * @param mixed $photos Template photos data
      * @return array Sanitized template photos
      */
+    private function sanitize_content_rules($rules) {
+        if (!is_array($rules)) {
+            return self::$default_profile['content_rules'];
+        }
+        return [
+            'headings' => isset($rules['headings']) ? wp_kses_post($rules['headings']) : '',
+            'guidelines' => isset($rules['guidelines']) ? wp_kses_post($rules['guidelines']) : '',
+            'web_sources' => isset($rules['web_sources']) ? $this->sanitize_web_sources($rules['web_sources']) : [],
+        ];
+    }
+
+    private function sanitize_layout_template($template) {
+        if (!is_array($template)) {
+            return self::$default_profile['layout_template'];
+        }
+        return [
+            'template_id' => isset($template['template_id']) ? intval($template['template_id']) : 1,
+            'photos' => isset($template['photos']) ? $this->sanitize_template_photos($template['photos']) : [],
+        ];
+    }
+
+    private function sanitize_extras($extras) {
+        if (!is_array($extras)) {
+            return self::$default_profile['extras'];
+        }
+        return [
+            'schedule_publishing' => isset($extras['schedule_publishing']) ? sanitize_text_field($extras['schedule_publishing']) : '',
+        ];
+    }
+
+    /**
+     * Sanitize template photos
+     *
+     * @param mixed $photos Template photos data
+     * @return array Sanitized template photos
+     */
     private function sanitize_template_photos($photos) {
         if (!is_array($photos)) {
             return array();
         }
         
         $sanitized = array();
-        foreach ($photos as $slot => $url) {
-            $clean_slot = sanitize_key($slot);
-            $clean_url = esc_url_raw($url);
-            
-            if (!empty($clean_slot) && !empty($clean_url)) {
-                $sanitized[$clean_slot] = $clean_url;
+    
+        foreach ($photos as $photo) {
+            // Handle both old format (slot => url) and new format (array with slot, id, url, alt)
+            if (is_array($photo) && isset($photo['slot']) && isset($photo['url'])) {
+                // New format from TAICS_Photo_Positions.getValue()
+                $sanitized[] = array(
+                    'slot' => intval($photo['slot']),
+                    'id' => isset($photo['id']) ? intval($photo['id']) : 0,
+                    'url' => esc_url_raw($photo['url']),
+                    'alt' => isset($photo['alt']) ? sanitize_text_field($photo['alt']) : ''
+                );
+            } elseif (is_string($photo)) {
+                // Old format fallback (just URL string)
+                $clean_url = esc_url_raw($photo);
+                if (!empty($clean_url)) {
+                    $sanitized[] = array(
+                        'slot' => count($sanitized) + 1,
+                        'id' => 0,
+                        'url' => $clean_url,
+                        'alt' => ''
+                    );
+                }
             }
         }
         

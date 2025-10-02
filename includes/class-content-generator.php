@@ -52,8 +52,10 @@ class TAICS_Content_Generator {
         $generation_args = $profile;
         $generation_args['topic'] = sanitize_text_field($args['topic']);
         $generation_args['publish'] = !empty($args['publish']); // Sent from frontend
+        $generation_args['photos'] = $args['photos'] ?? []; // Pass photos from AJAX
 
         $ai_provider = sanitize_text_field($generation_args['ai_settings']['ai_provider'] ?? 'demo');
+
 
         if ($ai_provider === 'demo') {
             return self::generate_enhanced_demo_content($generation_args);
@@ -79,6 +81,7 @@ class TAICS_Content_Generator {
         
         $category = self::analyze_topic($topic);
         $content = self::generate_smart_demo_content($topic, $category, $length, $language);
+        $content = self::insert_images_into_content($content, $args); // Insert images
         $content .= self::get_demo_notice();
 
         $title = ucfirst(trim($topic));
@@ -447,6 +450,9 @@ class TAICS_Content_Generator {
             throw new Exception(esc_html__('Failed to generate content from AI provider', 'technodrome-ai-content-assistant'));
         }
 
+        // Insert images into the generated content
+        $content = self::insert_images_into_content($content, $args);
+
         $provider_name = esc_html(ucfirst($ai_provider));
         $current_date = esc_html(current_time('F j, Y'));
         $content .= "\n\n<hr><p><em><small>🤖 Generated with Technodrome AI Content Assistant using " . $provider_name . " on " . $current_date . "</small></em></p>";
@@ -535,6 +541,195 @@ class TAICS_Content_Generator {
         $prompt .= "BEGIN ARTICLE:\n";
 
         return $prompt;
+    }
+
+    /**
+     * Insert images into content based on layout template
+     * Preserves ALL HTML structure (headings, lists, etc.)
+     */
+    private static function insert_images_into_content($content, $args) {
+        $template_id = isset($args['layout_template']['template_id']) ? intval($args['layout_template']['template_id']) : 1;
+        $photos = isset($args['photos']) && is_array($args['photos']) ? $args['photos'] : [];
+    
+        // Template 1 or no photos
+        if ($template_id == 1 || empty($photos)) {
+            return $content;
+        }
+    
+        // Prepare image HTML blocks
+        $image_blocks = [];
+        foreach ($photos as $photo) {
+            if (isset($photo['url']) && !empty($photo['url'])) {
+                $slot = isset($photo['slot']) ? intval($photo['slot']) : 0;
+                $image_blocks[$slot] = sprintf(
+                    '<figure class="wp-block-image size-large"><img src="%s" alt="%s" class="wp-image-%d"/></figure>',
+                    esc_url($photo['url']),
+                    esc_attr($photo['alt']),
+                    intval($photo['id'])
+                );
+            }
+        }
+    
+        // Use DOMDocument for robust HTML manipulation
+        libxml_use_internal_errors(true);
+        $dom = new DOMDocument('1.0', 'UTF-8');
+    
+        // Wrap content to ensure proper parsing
+        $wrapped_content = '<?xml encoding="UTF-8"><body>' . $content . '</body>';
+        $dom->loadHTML($wrapped_content, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+    
+        $xpath = new DOMXPath($dom);
+    
+        // Find all block-level elements (p, h1-h6, ul, ol, blockquote, etc.)
+        $blocks = $xpath->query('//body/*');
+        $total_blocks = $blocks->length;
+    
+        if ($total_blocks == 0) {
+            // Fallback: simple string insertion
+            return self::insert_images_simple($content, $image_blocks, $template_id);
+        }
+
+        switch ($template_id) {
+            case 2: // Single Image - after first block
+                if (isset($image_blocks[1]) && $blocks->length > 0) {
+                    $first_block = $blocks->item(0);
+                    self::insert_after_node($dom, $first_block, $image_blocks[1]);
+                }
+                break;
+    
+            case 3: // Two Images - after first, then middle
+                if (isset($image_blocks[1]) && $blocks->length > 0) {
+                    $first_block = $blocks->item(0);
+                    self::insert_after_node($dom, $first_block, $image_blocks[1]);
+                }
+    
+                // Re-query after first insertion
+                $blocks = $xpath->query('//body/*');
+                if (isset($image_blocks[2]) && $blocks->length > 3) {
+                    $middle_index = floor($blocks->length / 2);
+                    $middle_block = $blocks->item($middle_index);
+                    self::insert_after_node($dom, $middle_block, $image_blocks[2]);
+                }
+                break;
+    
+            case 4: // Gallery - all at beginning
+                if ($blocks->length > 0) {
+                    $first_block = $blocks->item(0);
+                    $gallery = '';
+                    if (isset($image_blocks[1])) $gallery .= $image_blocks[1];
+                    if (isset($image_blocks[2])) $gallery .= $image_blocks[2];
+                    if (isset($image_blocks[3])) $gallery .= $image_blocks[3];
+    
+                    if (!empty($gallery)) {
+                        self::insert_before_node($dom, $first_block, $gallery);
+                    }
+                }
+                break;
+    
+            case 5: // Magazine - first, then distributed
+                if (isset($image_blocks[1]) && $blocks->length > 0) {
+                    $first_block = $blocks->item(0);
+                    self::insert_after_node($dom, $first_block, $image_blocks[1]);
+                }
+    
+                $blocks = $xpath->query('//body/*');
+                $total = $blocks->length;
+    
+                if (isset($image_blocks[2]) && $total > 4) {
+                    $pos = floor($total / 3);
+                    $target = $blocks->item($pos);
+                    self::insert_after_node($dom, $target, $image_blocks[2]);
+                }
+    
+                $blocks = $xpath->query('//body/*');
+                $total = $blocks->length;
+    
+                if (isset($image_blocks[3]) && $total > 6) {
+                    $pos = floor(($total * 2) / 3);
+                    $target = $blocks->item($pos);
+                    self::insert_after_node($dom, $target, $image_blocks[3]);
+                }
+                break;
+    
+            case 6: // Grid - first, then two at end
+                if (isset($image_blocks[1]) && $blocks->length > 0) {
+                    $first_block = $blocks->item(0);
+                    self::insert_after_node($dom, $first_block, $image_blocks[1]);
+                }
+    
+                $blocks = $xpath->query('//body/*');
+                if ($blocks->length > 0) {
+                    $last_block = $blocks->item($blocks->length - 1);
+                    $end_images = '';
+                    if (isset($image_blocks[2])) $end_images .= $image_blocks[2];
+                    if (isset($image_blocks[3])) $end_images .= $image_blocks[3];
+    
+                    if (!empty($end_images)) {
+                        self::insert_after_node($dom, $last_block, $end_images);
+                    }
+                }
+                break;
+        }
+    
+        // Extract only body content
+        $body = $dom->getElementsByTagName('body')->item(0);
+        $output = '';
+        if ($body) {
+            foreach ($body->childNodes as $node) {
+                $output .= $dom->saveHTML($node);
+            }
+        }
+    
+        return $output;
+    }
+    
+    /**
+     * Helper: Insert HTML after a node
+     */
+    private static function insert_after_node($dom, $node, $html) {
+        if (!$node) return;
+        $fragment = $dom->createDocumentFragment();
+        @$fragment->appendXML($html);
+    
+        if ($node->nextSibling) {
+            $node->parentNode->insertBefore($fragment, $node->nextSibling);
+        } else {
+            $node->parentNode->appendChild($fragment);
+        }
+    }
+    
+    /**
+     * Helper: Insert HTML before a node
+     */
+    private static function insert_before_node($dom, $node, $html) {
+        if (!$node) return;
+        $fragment = $dom->createDocumentFragment();
+        @$fragment->appendXML($html);
+        $node->parentNode->insertBefore($fragment, $node);
+    }
+    
+    /**
+     * Fallback: Simple string-based insertion
+     */
+    private static function insert_images_simple($content, $image_blocks, $template_id) {
+        switch ($template_id) {
+            case 2:
+                if (isset($image_blocks[1])) {
+                    $pos = strpos($content, '</p>');
+                    if ($pos !== false) {
+                        $pos += 4; // After </p>
+                        return substr_replace($content, "\n\n" . $image_blocks[1] . "\n\n", $pos, 0);
+                    }
+                }
+                break;
+    
+            // Add more fallback cases as needed
+        }
+    
+        // Default fallback: prepend all images
+        $all_images = implode("\n\n", array_reverse($image_blocks));
+        return $all_images . "\n\n" . $content;
     }
 
     /**
