@@ -39,6 +39,7 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_bulk_generate', [__CLASS__, 'handle_bulk_generate']);
         add_action('wp_ajax_taics_add_to_schedule', [__CLASS__, 'handle_add_to_schedule']);
         add_action('wp_ajax_taics_get_scheduler_stats', [__CLASS__, 'handle_get_scheduler_stats']);
+        add_action('wp_ajax_taics_delete_post', [__CLASS__, 'handle_delete_post']);
     }
 
     public static function get_instance() {
@@ -760,6 +761,50 @@ class TAICS_Ajax_Handler {
             'pending_articles' => $pending_articles,
             'stats'            => $stats,
         ));
+    }
+
+    /**
+     * Handles inline post deletion from History tab
+     * WordPress Security Compliant.
+     */
+    public static function handle_delete_post() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        
+        if (!current_user_can('delete_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
+        if (!isset($_POST['post_id'])) {
+            wp_send_json_error(esc_html__('Post ID missing', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
+        $post_id = intval(wp_unslash($_POST['post_id']));
+        
+        // Verify post exists and user owns it
+        $post = get_post($post_id);
+        if (!$post) {
+            wp_send_json_error(esc_html__('Post not found', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
+        if ($post->post_author != get_current_user_id() && !current_user_can('delete_others_posts')) {
+            wp_send_json_error(esc_html__('You can only delete your own posts', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
+        // Move to trash (safe delete)
+        $result = wp_trash_post($post_id);
+
+        if ($result) {
+            wp_send_json_success([
+                'message' => esc_html__('Post moved to trash successfully', 'technodrome-ai-content-assistant'),
+                'post_id' => $post_id
+            ]);
+        } else {
+            wp_send_json_error(esc_html__('Failed to delete post', 'technodrome-ai-content-assistant'));
+        }
     }
 
     /**

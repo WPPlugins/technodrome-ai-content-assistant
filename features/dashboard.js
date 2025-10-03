@@ -224,7 +224,7 @@
             console.log(`TAICS: Switched to tab ${tabId}`);
             
             // Trigger tab change event
-            $(document).trigger('taics_tab_changed', [tabId]);
+            $(document).trigger('taics_tab_switched', [tabId]);
         },
         
         initCurrentTab: function() {

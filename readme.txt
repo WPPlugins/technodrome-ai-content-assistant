@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 2.6.0
+Stable tag: 2.6.1
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -131,6 +131,13 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 6. Settings and configuration panel
 
 == Changelog ==
+
+= 2.6.1 - 2024-10-03 =
+*   **Enhancement:** Significantly improved the user experience in the "History" tab.
+*   **Feature:** After generating an article, the user is now automatically switched to the History tab.
+*   **Feature:** The History tab now automatically refreshes with the latest content without needing a page reload.
+*   **Feature:** Deleting articles from the History tab is now instant (via AJAX) and no longer opens a new window. The deleted item is removed from the list with an animation.
+*   **Fix:** Resolved a bug where the history list wouldn't update correctly after specific actions.
 
 = 2.6.0 - 2024-09-30 =
 * **CRITICAL FIX:** Implemented a robust HTML DOM parser (`DOMDocument` with `XPath`) for image insertion. This resolves the critical bug where images were not appearing in generated articles by correctly preserving all HTML tags (headings, lists, etc.) during manipulation.

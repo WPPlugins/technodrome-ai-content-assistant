@@ -106,7 +106,13 @@
                 const truncatedTitle = articleTitle.length > 40 ? articleTitle.substring(0, 37) + '...' : articleTitle;
                 this.showNotification(`Article "${truncatedTitle}" generated successfully!`, 'success', 5000);
                 
-                this.refreshHistoryAndSwitch();
+                // Emit event to notify history tab to refresh
+                $(document).trigger('taics_content_generated');
+
+                // Switch to history tab
+                if (window.TAICS_Dashboard && typeof window.TAICS_Dashboard.switchTab === 'function') {
+                    window.TAICS_Dashboard.switchTab('tab-history');
+                }
             } else {
                 // Step 4: Error notification with specific reason
                 const errorMessage = response.data || 'Failed to generate content. Please try again.';
@@ -158,48 +164,6 @@
                 $statusText.text('Create Article');
                 $button.removeClass('taics-generating');
             }
-        },
-
-        refreshHistoryAndSwitch: function() {
-            this.switchToHistoryTab();
-            
-            setTimeout(() => {
-                this.refreshHistoryContent();
-            }, 500);
-        },
-
-        switchToHistoryTab: function() {
-            $('.taics-tab-button').removeClass('active');
-            $('.taics-tab-panel').removeClass('active');
-            
-            $('.taics-tab-button[data-tab="tab-history"]').addClass('active');
-            $('#tab-history').addClass('active');
-            
-            if (window.TAICS_Dashboard && typeof window.TAICS_Dashboard.switchTab === 'function') {
-                window.TAICS_Dashboard.switchTab('tab-history');
-            }
-        },
-
-        refreshHistoryContent: function() {
-            $.ajax({
-                url: taics_generate.ajax_url,
-                type: 'POST',
-                data: {
-                    action: 'taics_refresh_history',
-                    nonce: taics_generate.nonce
-                },
-                success: (response) => {
-                    if (response.success && response.data.html) {
-                        $('#tab-history .taics-history-list').html(response.data.html);
-                    } else {
-                        window.location.reload();
-                    }
-                },
-                error: () => {
-                    console.log('History refresh failed, reloading page...');
-                    window.location.reload();
-                }
-            });
         },
 
         showNotification: function(message, type, duration = 4000) {
