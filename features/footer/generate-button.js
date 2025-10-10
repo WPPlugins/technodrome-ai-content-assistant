@@ -42,6 +42,9 @@
                                 ? window.TAICS_Photo_Positions.getValue()
                                 : [];
 
+            console.log('📤 GENERATE - Photos being sent:', photos);
+            console.log('📤 GENERATE - Photo links:', window.TAICS_Photo_Positions ? window.TAICS_Photo_Positions.photoLinks : 'N/A');
+
             if (!activeProfileId) {
                 this.showNotification('No active profile selected. Please select or create a profile.', 'warning');
                 return;

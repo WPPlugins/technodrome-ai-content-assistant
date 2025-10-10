@@ -78,7 +78,8 @@ class TAICS_Ajax_Handler {
                             'slot' => isset($photo_data['slot']) ? intval($photo_data['slot']) : 0,
                             'id'   => isset($photo_data['id']) ? intval($photo_data['id']) : 0,
                             'url'  => isset($photo_data['url']) ? esc_url_raw($photo_data['url']) : '',
-                            'alt'  => isset($photo_data['alt']) ? sanitize_text_field($photo_data['alt']) : ''
+                            'alt'  => isset($photo_data['alt']) ? sanitize_text_field($photo_data['alt']) : '',
+                            'link' => isset($photo_data['link']) ? esc_url_raw($photo_data['link']) : '' // IMPORTANT: Include photo link for clickable images
                         ];
                         // Only add photos with a valid URL
                         if (!empty($sanitized_photo['url'])) {
@@ -832,7 +833,8 @@ class TAICS_Ajax_Handler {
                     'slot' => isset($photo['slot']) ? intval($photo['slot']) : 0,
                     'id'   => isset($photo['id']) ? intval($photo['id']) : 0,
                     'url'  => isset($photo['url']) ? esc_url_raw($photo['url']) : '',
-                    'alt'  => isset($photo['alt']) ? sanitize_text_field($photo['alt']) : ''
+                    'alt'  => isset($photo['alt']) ? sanitize_text_field($photo['alt']) : '',
+                    'link' => isset($photo['link']) ? esc_url_raw($photo['link']) : '' // IMPORTANT: Save photo link
                 ];
                 // Use the slot number as the key for easier lookup on the frontend
                 if ($sanitized_photo['slot'] > 0) {

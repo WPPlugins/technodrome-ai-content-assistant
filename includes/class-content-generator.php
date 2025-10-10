@@ -550,22 +550,40 @@ class TAICS_Content_Generator {
     private static function insert_images_into_content($content, $args) {
         $template_id = isset($args['layout_template']['template_id']) ? intval($args['layout_template']['template_id']) : 1;
         $photos = isset($args['photos']) && is_array($args['photos']) ? $args['photos'] : [];
-    
+
         // Template 1 or no photos
         if ($template_id == 1 || empty($photos)) {
             return $content;
         }
-    
+
         // Prepare image HTML blocks
         $image_blocks = [];
         foreach ($photos as $photo) {
             if (isset($photo['url']) && !empty($photo['url'])) {
                 $slot = isset($photo['slot']) ? intval($photo['slot']) : 0;
-                $image_blocks[$slot] = sprintf(
-                    '<figure class="wp-block-image size-large"><img src="%s" alt="%s" class="wp-image-%d"/></figure>',
+                $has_link = !empty($photo['link']);
+
+                // Build image tag
+                $img_tag = sprintf(
+                    '<img src="%s" alt="%s" class="wp-image-%d"/>',
                     esc_url($photo['url']),
-                    esc_attr($photo['alt']),
+                    esc_attr($photo['alt'] ?? ''),
                     intval($photo['id'])
+                );
+
+                // Wrap in link if photo has a link
+                if ($has_link) {
+                    $img_tag = sprintf(
+                        '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
+                        esc_url($photo['link']),
+                        $img_tag
+                    );
+                }
+
+                // Wrap in figure
+                $image_blocks[$slot] = sprintf(
+                    '<figure class="wp-block-image size-large">%s</figure>',
+                    $img_tag
                 );
             }
         }

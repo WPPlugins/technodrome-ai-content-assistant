@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 2.6.1
+Stable tag: 2.7.1
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -131,6 +131,13 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 6. Settings and configuration panel
 
 == Changelog ==
+
+= 2.7.1 - 2025-01-16 =
+* **NEW FEATURE:** Added photo link functionality - images in articles can now be clickable and redirect to custom URLs
+* **IMPROVEMENT:** Photo links persist across profile switches and tab navigation
+* **IMPROVEMENT:** Photo links are properly saved in user metadata and sent during content generation
+* **FIX:** Removed debug error_log calls to comply with WordPress Plugin Check requirements
+* **IMPROVEMENT:** Images with links are now wrapped in anchor tags with target="_blank" and proper security attributes
 
 = 2.6.1 - 2024-10-03 =
 *   **Enhancement:** Significantly improved the user experience in the "History" tab.

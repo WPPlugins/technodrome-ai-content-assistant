@@ -239,13 +239,21 @@ class TAICS_Profile_Manager {
             $decoded = json_decode($profile_data, true);
             if (json_last_error() !== JSON_ERROR_NONE) {
                 return self::$default_profile; // FIXED: Return default profile on JSON decode error
-        }
+            }
+            // IMPORTANT: Remove photos from profile data - they are stored separately in user_meta
+            if (isset($decoded['layout_template']['photos'])) {
+                $decoded['layout_template']['photos'] = [];
+            }
             return $decoded;
         } elseif (is_array($profile_data)) {
-            return $profile_data;
-            } else {
-            return self::$default_profile; // FIXED: Return default profile for unexpected data type
+            // IMPORTANT: Remove photos from profile data - they are stored separately in user_meta
+            if (isset($profile_data['layout_template']['photos'])) {
+                $profile_data['layout_template']['photos'] = [];
             }
+            return $profile_data;
+        } else {
+            return self::$default_profile; // FIXED: Return default profile for unexpected data type
+        }
     }
     
     /**

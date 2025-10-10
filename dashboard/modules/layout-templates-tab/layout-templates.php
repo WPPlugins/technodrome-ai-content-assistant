@@ -57,12 +57,13 @@ $photo_positions = array();
                         <button type="button" class="taics-btn taics-btn-media" data-position="1">
                             🎞️ <?php esc_html_e('Select from Media Library', 'technodrome-ai-content-assistant'); ?>
                         </button>
-                        <button type="button" class="taics-btn taics-btn-upload" data-position="1">
-                            ⬆️ <?php esc_html_e('Upload New Image', 'technodrome-ai-content-assistant'); ?>
-                        </button>
                         <button type="button" class="taics-btn taics-btn-remove" data-position="1" style="display:none;">
                             🗑️ <?php esc_html_e('Remove', 'technodrome-ai-content-assistant'); ?>
                         </button>
+                    </div>
+                    <div class="taics-photo-link-field" style="display:none;">
+                        <label for="photo-link-1"><?php esc_html_e('Photo Link:', 'technodrome-ai-content-assistant'); ?></label>
+                        <input type="url" id="photo-link-1" class="taics-photo-link-input" data-position="1" placeholder="https://example.com">
                     </div>
                 </div>
 
@@ -81,12 +82,13 @@ $photo_positions = array();
                         <button type="button" class="taics-btn taics-btn-media" data-position="2">
                             🎞️ <?php esc_html_e('Select from Media Library', 'technodrome-ai-content-assistant'); ?>
                         </button>
-                        <button type="button" class="taics-btn taics-btn-upload" data-position="2">
-                            ⬆️ <?php esc_html_e('Upload New Image', 'technodrome-ai-content-assistant'); ?>
-                        </button>
                         <button type="button" class="taics-btn taics-btn-remove" data-position="2" style="display:none;">
                             🗑️ <?php esc_html_e('Remove', 'technodrome-ai-content-assistant'); ?>
                         </button>
+                    </div>
+                    <div class="taics-photo-link-field" style="display:none;">
+                        <label for="photo-link-2"><?php esc_html_e('Photo Link:', 'technodrome-ai-content-assistant'); ?></label>
+                        <input type="url" id="photo-link-2" class="taics-photo-link-input" data-position="2" placeholder="https://example.com">
                     </div>
                 </div>
                 
@@ -105,12 +107,13 @@ $photo_positions = array();
                         <button type="button" class="taics-btn taics-btn-media" data-position="3">
                             🎞️ <?php esc_html_e('Select from Media Library', 'technodrome-ai-content-assistant'); ?>
                         </button>
-                        <button type="button" class="taics-btn taics-btn-upload" data-position="3">
-                            ⬆️ <?php esc_html_e('Upload New Image', 'technodrome-ai-content-assistant'); ?>
-                        </button>
                         <button type="button" class="taics-btn taics-btn-remove" data-position="3" style="display:none;">
                             🗑️ <?php esc_html_e('Remove', 'technodrome-ai-content-assistant'); ?>
                         </button>
+                    </div>
+                    <div class="taics-photo-link-field" style="display:none;">
+                        <label for="photo-link-3"><?php esc_html_e('Photo Link:', 'technodrome-ai-content-assistant'); ?></label>
+                        <input type="url" id="photo-link-3" class="taics-photo-link-input" data-position="3" placeholder="https://example.com">
                     </div>
                 </div>
             </div>

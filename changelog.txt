@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 2.7.1 - Photo Link Functionality (2025-01-16)
+- **NEW FEATURE:** Added photo link functionality - images in articles can now be clickable and redirect to custom URLs
+- **IMPROVEMENT:** Photo links persist across profile switches and tab navigation
+- **IMPROVEMENT:** Photo links are properly saved in user metadata (handle_save_photos) and included during content generation (handle_generate_content)
+- **FIX:** Removed debug error_log calls from class-content-generator.php to comply with WordPress Plugin Check requirements
+- **IMPROVEMENT:** Images with links are now automatically wrapped in anchor tags with target="_blank" and rel="noopener noreferrer" security attributes
+- **IMPROVEMENT:** Added comprehensive validation for photo link URLs with automatic https:// prepending
+
 ## Version 2.6.1 - Dynamic History Tab and UX Overhaul
 - **ENHANCEMENT:** Completely overhauled the "History" tab to be fully dynamic, eliminating the need for page reloads for any action.
 - **FEATURE:** The dashboard now automatically switches to the "History" tab after an article is successfully generated, providing immediate feedback.

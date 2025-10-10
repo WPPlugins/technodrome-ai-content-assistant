@@ -154,17 +154,15 @@
             const templateId = window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function'
                 ? window.TAICS_Template_Selector.getValue()
                 : ($('input[name="layout_template"]:checked').val() || '1');
-        
-            // Get photos from TAICS_Photo_Positions module
-            const photos = window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function'
-                ? window.TAICS_Photo_Positions.getValue()
-                : [];
-        
-            console.log('Layout template data collected (save-button):', { template_id: parseInt(templateId), photos: photos });
-        
+
+            // IMPORTANT: Photos are NOT saved in profile - they are global and persist in user_meta
+            // Photos and their links remain visible across all profiles until manually removed
+
+            console.log('Layout template data collected (save-button):', { template_id: parseInt(templateId) });
+
             return {
                 template_id: parseInt(templateId),
-                photos: photos
+                photos: [] // Photos are dynamic content, not saved in profile
             };
         },
         

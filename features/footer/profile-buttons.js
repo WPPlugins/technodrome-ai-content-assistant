@@ -141,13 +141,16 @@
         },
         
         switchProfile: function(profileNumber) {
+            console.log('🔄 SWITCHING to profile:', profileNumber);
             $('.taics-profile-btn-wide').removeClass('active');
             $(`.taics-profile-btn-wide[data-profile="${profileNumber}"]`).addClass('active');
             this.activeProfile = profileNumber;
 
             const profileData = this.profiles[profileNumber];
+            console.log('🔄 Profile data:', profileData);
 
             if (profileData && Object.keys(profileData).length > 0) {
+                console.log('🔄 Loading profile data from object...');
                 this.loadCompleteProfileDataFromObject(profileData);
                 
                 // Show detailed profile loaded notification
@@ -278,8 +281,9 @@
         },
 
                 loadLayoutTemplateData: function(layoutTemplate) {
+            console.log('🎨 loadLayoutTemplateData called with:', layoutTemplate);
             const templateId = layoutTemplate.template_id || '1';
-        
+
             // Pozovi modul da setuje template
             if (window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.setValue === 'function') {
                 window.TAICS_Template_Selector.setValue(templateId);
@@ -288,9 +292,10 @@
                 $(`input[name="layout_template"][value="${templateId}"]`).prop('checked', true);
                 $(document).trigger('taics_template_changed', [templateId]);
             }
-        
+
             // Photos se NE diraju - ostaju u user_meta
             // Korisnik ih vidi uvek, nezavisno od profila
+            console.log('🎨 Photos NOT loaded from profile (they stay in user_meta)');
         },
 
         loadExtrasData: function(extras) {
@@ -373,12 +378,8 @@
                 $('.taics-template-selector, input[name="taics-template"]').first().prop('checked', true);
             }
 
-            if (window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.setValue === 'function') {
-                window.TAICS_Photo_Positions.setValue([]);
-            } else {
-                $('.taics-photo-upload-slot img').attr('src', '').attr('alt', '');
-                $('.taics-photo-upload-slot').removeClass('has-photo');
-            }
+            // IMPORTANT: Do NOT reset photos - they are global and persist across profiles
+            // Photos and their links should remain until manually removed
 
             $('#taics-schedule-picker').val('');
             $('#taics-custom-template').val('');

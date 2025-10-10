@@ -668,6 +668,53 @@ body.taics-dark-mode .taics-theme-feature {
     box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
 }
 
+/* ===== PHOTO LINK FIELD ===== */
+.taics-photo-link-field {
+    margin-top: 12px;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.taics-photo-link-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.95);
+    margin-bottom: 6px;
+}
+
+.taics-photo-link-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 4px;
+    font-size: 13px;
+    background: rgba(255, 255, 255, 0.9);
+    color: #333;
+    transition: all 0.2s ease;
+}
+
+.taics-photo-link-input:focus {
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.6);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2);
+}
+
+.taics-photo-link-input::placeholder {
+    color: #999;
+}
+
+.taics-photo-link-description {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.8);
+    line-height: 1.4;
+}
+
 /* ===== TEMPLATE STATUS SECTION ===== */
 .taics-template-status {
     background: var(--taics-bg-tertiary);
