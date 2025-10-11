@@ -11,7 +11,7 @@
     </div>
     
     <!-- Schedule Publishing Section -->
-    <div class="taics-schedule-section">
+    <div class="taics-schedule-section" data-feature="schedule_publishing">
         <div class="taics-feature-header">
             <h2>
                 📅 
@@ -82,7 +82,11 @@
                         </label>
                         <select id="taics-publish-status" 
                                 class="taics-field" 
-                                <?php echo ($user_plan === 'free') ? 'disabled' : ''; ?>></select>
+                                <?php echo ($user_plan === 'free') ? 'disabled' : ''; ?>>
+                            <option value="publish"><?php esc_html_e('Publish', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="draft"><?php esc_html_e('Draft', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="pending"><?php esc_html_e('Pending Review', 'technodrome-ai-content-assistant'); ?></option>
+                        </select>
                     </div>
                 </div>
                 
@@ -158,7 +162,7 @@
     </div>
     
     <!-- Bulk Article Generation Section -->
-    <div class="taics-bulk-section">
+    <div class="taics-bulk-section" data-feature="bulk_generation">
         <div class="taics-feature-header">
             <h2>
                 🔥 

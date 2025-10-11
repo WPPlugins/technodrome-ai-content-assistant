@@ -150,22 +150,30 @@
         },
         
         collectLayoutTemplateData: function() {
-            const templateId = $('.taics-template-selector:checked').val() || 
-                             $('input[name="taics-template"]:checked').val() || 1;
-            const photos = [];
-            
-            $('.taics-photo-upload-slot.has-photo').each(function() {
-                const $slot = $(this);
-                photos.push({
-                    slot: $slot.data('slot'),
-                    url: $slot.find('img').attr('src'),
-                    alt: $slot.find('img').attr('alt') || ''
-                });
+            // Get template ID from TAICS_Template_Selector module
+            const templateId = window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function'
+                ? window.TAICS_Template_Selector.getValue()
+                : ($('input[name="layout_template"]:checked').val() || '1');
+
+            // Get Advanced Template canvas data if Template 6 is selected
+            let advancedTemplateData = [];
+            if (parseInt(templateId) === 6 && window.TAICS_Advanced_Template && typeof window.TAICS_Advanced_Template.getValue === 'function') {
+                advancedTemplateData = window.TAICS_Advanced_Template.getValue();
+                console.log('Advanced Template canvas data:', advancedTemplateData);
+            }
+
+            // IMPORTANT: Photos are NOT saved in profile - they are global and persist in user_meta
+            // Photos and their links remain visible across all profiles until manually removed
+
+            console.log('Layout template data collected (save-button):', {
+                template_id: parseInt(templateId),
+                advanced_template_canvas: advancedTemplateData
             });
-            
+
             return {
                 template_id: parseInt(templateId),
-                photos: photos
+                photos: [], // Photos are dynamic content, not saved in profile
+                advanced_template_canvas: advancedTemplateData // Canvas structure for Template 6
             };
         },
         

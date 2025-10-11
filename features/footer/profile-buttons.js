@@ -141,13 +141,16 @@
         },
         
         switchProfile: function(profileNumber) {
+            console.log('🔄 SWITCHING to profile:', profileNumber);
             $('.taics-profile-btn-wide').removeClass('active');
             $(`.taics-profile-btn-wide[data-profile="${profileNumber}"]`).addClass('active');
             this.activeProfile = profileNumber;
 
             const profileData = this.profiles[profileNumber];
+            console.log('🔄 Profile data:', profileData);
 
             if (profileData && Object.keys(profileData).length > 0) {
+                console.log('🔄 Loading profile data from object...');
                 this.loadCompleteProfileDataFromObject(profileData);
                 
                 // Show detailed profile loaded notification
@@ -277,26 +280,41 @@
             }
         },
 
-        loadLayoutTemplateData: function(layoutTemplate) {
+                loadLayoutTemplateData: function(layoutTemplate) {
+            console.log('🎨 loadLayoutTemplateData called with:', layoutTemplate);
+            const templateId = layoutTemplate.template_id || '1';
+
+            // Pozovi modul da setuje template
             if (window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.setValue === 'function') {
-                window.TAICS_Template_Selector.setValue(layoutTemplate.template_id || '1');
-            } else if (layoutTemplate.template_id) {
-                $(`.taics-template-selector[value="${layoutTemplate.template_id}"]`).prop('checked', true);
-                $(`input[name="taics-template"][value="${layoutTemplate.template_id}"]`).prop('checked', true);
-                $(document).trigger('taics_template_changed', [layoutTemplate.template_id]);
+                window.TAICS_Template_Selector.setValue(templateId);
+            } else {
+                // Fallback
+                $(`input[name="layout_template"][value="${templateId}"]`).prop('checked', true);
+                $(document).trigger('taics_template_changed', [templateId]);
             }
 
-            if (window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.setValue === 'function') {
-                window.TAICS_Photo_Positions.setValue(layoutTemplate.photos || []);
-            } else if (layoutTemplate.photos && Array.isArray(layoutTemplate.photos)) {
-                layoutTemplate.photos.forEach(photo => {
-                    const $slot = $(`.taics-photo-upload-slot[data-slot="${photo.slot}"]`);
-                    if ($slot.length && photo.url) {
-                        $slot.find('img').attr('src', photo.url).attr('alt', photo.alt || '');
-                        $slot.addClass('has-photo');
+            // Load Advanced Template canvas data if Template 6 is selected
+            if (parseInt(templateId) === 6 && layoutTemplate.advanced_template_canvas) {
+                console.log('Loading Advanced Template canvas data:', layoutTemplate.advanced_template_canvas);
+
+                // Wait for Advanced Template to initialize before loading canvas data
+                const loadCanvasData = () => {
+                    if (window.TAICS_Advanced_Template && typeof window.TAICS_Advanced_Template.setValue === 'function') {
+                        window.TAICS_Advanced_Template.setValue(layoutTemplate.advanced_template_canvas);
+                        console.log('Canvas data loaded successfully');
+                    } else {
+                        console.log('Advanced Template not ready yet, waiting...');
+                        setTimeout(loadCanvasData, 100);
                     }
-                });
+                };
+
+                // Small delay to allow Template 6 to become visible and initialize
+                setTimeout(loadCanvasData, 150);
             }
+
+            // Photos se NE diraju - ostaju u user_meta
+            // Korisnik ih vidi uvek, nezavisno od profila
+            console.log('🎨 Photos NOT loaded from profile (they stay in user_meta)');
         },
 
         loadExtrasData: function(extras) {
@@ -379,12 +397,8 @@
                 $('.taics-template-selector, input[name="taics-template"]').first().prop('checked', true);
             }
 
-            if (window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.setValue === 'function') {
-                window.TAICS_Photo_Positions.setValue([]);
-            } else {
-                $('.taics-photo-upload-slot img').attr('src', '').attr('alt', '');
-                $('.taics-photo-upload-slot').removeClass('has-photo');
-            }
+            // IMPORTANT: Do NOT reset photos - they are global and persist across profiles
+            // Photos and their links should remain until manually removed
 
             $('#taics-schedule-picker').val('');
             $('#taics-custom-template').val('');
@@ -413,8 +427,8 @@
                 currentAiModel = $('#taics-ai-model').val(); // Ostaviti trenutno izabrani model
             }
 
-            const profileData = {
-                topic: $('#taics-topic').val(),
+                        const profileData = {
+                topic: '', // Topic is dynamic and should not be saved in the profile
                 language: languageCode,
                 content_type: (window.TAICS_Content_Type && typeof window.TAICS_Content_Type.getValue === 'function') ?
                               window.TAICS_Content_Type.getValue() : $('#taics-content-type').val() || 'news',
@@ -438,9 +452,7 @@
                     web_sources: (window.TAICS_Websources_Input && typeof window.TAICS_Websources_Input.getValue === 'function') ?
                                  window.TAICS_Websources_Input.getValue() : this.collectWebSources()
                 },
-                layout_template: (window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function' &&
-                                  window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function') ?
-                                 { template_id: window.TAICS_Template_Selector.getValue(), photos: window.TAICS_Photo_Positions.getValue() } : this.collectLayoutTemplateData(),
+                layout_template: this.collectLayoutTemplateDataWithCanvas(),
                 extras: this.collectExtrasData()
             };
 
@@ -517,21 +529,69 @@
         },
         
         collectLayoutTemplateData: function() {
-            const templateId = $('.taics-template-selector:checked').val() || 
-                             $('input[name="taics-template"]:checked').val() || 1;
+            // Get template ID from TAICS_Template_Selector module
+            const templateId = window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function'
+                ? window.TAICS_Template_Selector.getValue()
+                : ($('input[name="layout_template"]:checked').val() || '1');
+
+            // Get photos from TAICS_Photo_Positions module
+            const photos = window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function'
+                ? window.TAICS_Photo_Positions.getValue()
+                : [];
+
+            console.log('Layout template data collected (profile-buttons):', { template_id: parseInt(templateId), photos: photos });
+
+            return {
+                template_id: parseInt(templateId),
+                photos: photos
+            };
+        },
+
+        collectLayoutTemplateDataWithCanvas: function() {
+            // Get template ID from TAICS_Template_Selector module
+            const templateId = window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function'
+                ? window.TAICS_Template_Selector.getValue()
+                : ($('input[name="layout_template"]:checked').val() || '1');
+
+            // Get Advanced Template canvas data if Template 6 is selected
+            let advancedTemplateData = [];
+            if (parseInt(templateId) === 6 && window.TAICS_Advanced_Template && typeof window.TAICS_Advanced_Template.getValue === 'function') {
+                advancedTemplateData = window.TAICS_Advanced_Template.getValue();
+                console.log('Advanced Template canvas data collected (profile-buttons):', advancedTemplateData);
+            }
+
+            // IMPORTANT: Photos are NOT saved in profile - they are global and persist in user_meta
+            console.log('Layout template data with canvas collected (profile-buttons):', {
+                template_id: parseInt(templateId),
+                advanced_template_canvas: advancedTemplateData
+            });
+
+            return {
+                template_id: parseInt(templateId),
+                photos: [], // Photos are dynamic content, not saved in profile
+                advanced_template_canvas: advancedTemplateData
+            };
+        },
+
+        collectLayoutTemplateDataDirectly: function() {
+            const templateId = $('input[name="taics-template"]:checked').val() || '1';
             const photos = [];
             
             $('.taics-photo-upload-slot.has-photo').each(function() {
                 const $slot = $(this);
-                photos.push({
-                    slot: $slot.data('slot'),
-                    url: $slot.find('img').attr('src'),
+                const slotData = {
+                    slot: parseInt($slot.data('slot'), 10),
+                    id: parseInt($slot.data('id'), 10) || 0,
+                    url: $slot.find('img').attr('src') || '',
                     alt: $slot.find('img').attr('alt') || ''
-                });
+                };
+                if (slotData.url) {
+                    photos.push(slotData);
+                }
             });
-            
+
             return {
-                template_id: parseInt(templateId),
+                template_id: parseInt(templateId, 10),
                 photos: photos
             };
         },

@@ -3,18 +3,34 @@
 
     const TAICS_History_LoadMore = {
 
+        initialized: false,
+
         init: function() {
             this.bindEvents();
             this.bindCustomEvents();
+            this.bindTabSwitching();
         },
 
         bindEvents: function() {
             $('#tab-history').on('click', '.taics-load-more', this.handleLoadMore.bind(this));
+            
+            // Bind delete buttons immediately on init
+            this.bindDeleteButtons();
         },
 
         bindCustomEvents: function() {
             $(document).on('taics_content_generated', () => {
                 this.refreshHistoryList();
+            });
+        },
+        
+        // Auto-refresh when History tab is opened
+        bindTabSwitching: function() {
+            $(document).on('taics_tab_switched', (e, tabId) => {
+                if (tabId === 'tab-history' && !this.initialized) {
+                    this.refreshHistoryList();
+                    this.initialized = true;
+                }
             });
         },
 
@@ -47,15 +63,21 @@
                             $btn.prop('disabled', false).text('Load More Articles');
                         }
                     } else if(!response.success) {
-                        alert('Error loading more articles: ' + response.data);
+                        if (window.TAICS_Notifications) {
+                            window.TAICS_Notifications.showNotification('Error loading more articles: ' + response.data, 'error');
+                        }
                         $btn.prop('disabled', false).text('Load More Articles');
                     } else {
-                        alert('No more articles to load.');
+                        if (window.TAICS_Notifications) {
+                            window.TAICS_Notifications.showNotification('No more articles to load.', 'info');
+                        }
                         $btn.remove();
                     }
                 },
                 error: () => {
-                    alert('Error loading more articles. Please try again.');
+                    if (window.TAICS_Notifications) {
+                        window.TAICS_Notifications.showNotification('AJAX Error: Could not load articles.', 'error');
+                    }
                     $btn.prop('disabled', false).text('Load More Articles');
                 }
             });
@@ -68,17 +90,18 @@
                 $list.append(html);
             });
             this.bindDeleteButtons();
-            this.bindEditButtons();
         },
 
         refreshHistoryList: function() {
             const $list = $('.taics-history-list');
             const $loadMoreBtn = $('.taics-load-more');
 
-            $list.empty();
+            $list.html('<p style="text-align:center; padding:20px;">Loading history...</p>');
+
             if ($loadMoreBtn.length) {
                 $loadMoreBtn.data('offset', 0).prop('disabled', false).text('Load More Articles');
             }
+
             $.ajax({
                 url: taics_history.ajax_url,
                 method: 'POST',
@@ -88,18 +111,19 @@
                     offset: 0
                 },
                 success: (response) => {
-                    if (response.success && response.data && response.data.items) {
+                    $list.empty();
+                    if (response.success && response.data && response.data.items.length > 0) {
                         this.appendHistoryItems(response.data.items);
-                        const total = parseInt(taics_history.posts_per_page || 5, 10);
+                        const total = parseInt(taics_history.posts_per_page || 10, 10);
                         if (response.data.total <= total) {
                             $('.taics-load-more').remove();
                         }
                     } else {
-                        $list.html('<p>No articles found.</p>');
+                        $list.html('<div class="taics-empty-history"><div class="taics-empty-icon">📄</div><h3>No content found</h3><p>Start by creating your first AI-generated content!</p></div>');
                     }
                 },
                 error: () => {
-                    alert('Error refreshing history. Please try again.');
+                    $list.html('<p style="text-align:center; padding:20px; color: red;">Error loading history.</p>');
                 }
             });
         },
@@ -108,12 +132,17 @@
             const self = this;
             $('.taics-btn-delete').off('click').on('click', function(e) {
                 e.preventDefault();
-                const postId = $(this).data('post-id');
+                const $button = $(this);
+                const postId = $button.data('post-id');
+                const $historyItem = $button.closest('.taics-history-item');
+
                 if (!postId) return;
 
                 if (!confirm('Are you sure you want to move this post to trash?')) {
                     return;
                 }
+
+                $button.prop('disabled', true).css('opacity', '0.5');
 
                 $.ajax({
                     url: taics_history.ajax_url,
@@ -125,52 +154,55 @@
                     },
                     success: function(response) {
                         if (response.success) {
-                            self.refreshHistoryList();
-                            alert('Post moved to trash.');
+                            $historyItem.fadeOut(400, function() {
+                                $(this).remove();
+                                if ($('.taics-history-item').length === 0) {
+                                    $('.taics-history-list').html(
+                                        '<div class="taics-empty-history">' +
+                                        '<div class="taics-empty-icon">📄</div>' +
+                                        '<h3>No content found</h3>' +
+                                        '<p>All articles have been deleted.</p>' +
+                                        '</div>'
+                                    );
+                                }
+                            });
+                            
+                            if (window.TAICS_Notifications) {
+                                window.TAICS_Notifications.showNotification('Article moved to trash!', 'success', 3000);
+                            }
                         } else {
-                            alert('Error deleting post: ' + (response.data || 'Unknown error'));
+                            if (window.TAICS_Notifications) {
+                                window.TAICS_Notifications.showNotification('Error: ' + (response.data || 'Unknown error'), 'error');
+                            }
+                            $button.prop('disabled', false).css('opacity', '1');
                         }
                     },
                     error: function() {
-                        alert('AJAX error when deleting post. Please try again.');
+                        if (window.TAICS_Notifications) {
+                            window.TAICS_Notifications.showNotification('AJAX error when deleting post.', 'error');
+                        }
+                        $button.prop('disabled', false).css('opacity', '1');
                     }
                 });
             });
         },
 
-        bindEditButtons: function() {
-            $('.taics-btn-edit').off('click').on('click', function(e) {
-                e.preventDefault();
-                const url = $(this).attr('href');
-                if (url) {
-                    window.open(url, '_blank');
-                }
-            });
-        },
-
         generateHistoryItemHTML: function(item) {
+            const aiBadge = item.is_ai_generated ? '<span class="taics-ai-badge" title="AI Generated">🤖</span>' : '';
             return `
             <div class="taics-history-item" data-post-id="${item.id}">
                 <div class="taics-item-main">
                     <div class="taics-item-header">
-                        <h3 class="taics-item-title">${item.title}</h3>
+                        <h3 class="taics-item-title">${item.title} ${aiBadge}</h3>
                         <div class="taics-item-status">
-                            <span class="taics-status-badge taics-status-${item.status}">
-                                ${item.status.toUpperCase()}
-                            </span>
+                            <span class="taics-status-badge taics-status-${item.status}">${item.status.toUpperCase()}</span>
                         </div>
                     </div>
                     <div class="taics-item-meta">
                         <div class="taics-meta-left">
-                            <span class="taics-meta-item">
-                                <i class="fas fa-calendar"></i> ${item.date}
-                            </span>
-                            <span class="taics-meta-item">
-                                <i class="fas fa-eye"></i> ${item.views || 0}
-                            </span>
-                            <span class="taics-meta-item">
-                                <i class="fas fa-file-word"></i> ${item.word_count || 0} words
-                            </span>
+                            <span class="taics-meta-item">📅 ${item.date}</span>
+                            <span class="taics-meta-item">👁️ ${item.views || 0}</span>
+                            <span class="taics-meta-item">📄 ${item.word_count || 0} words</span>
                         </div>
                     </div>
                     <div class="taics-item-excerpt">
@@ -178,26 +210,26 @@
                     </div>
                 </div>
                 <div class="taics-item-actions">
-                    <a href="${item.view_link}" class="taics-action-btn taics-btn-view" target="_blank" title="View Post">
-                        <i class="fas fa-external-link-alt"></i>
-                    </a>
-                    <button type="button" class="taics-action-btn taics-btn-delete" data-post-id="${item.id}" title="Delete Post">
-                        <i class="fas fa-trash-alt"></i>
-                    </button>
-                    <a href="${item.edit_link}" class="taics-action-btn taics-btn-edit" target="_blank" title="Edit Post">
-                        <i class="fas fa-edit"></i>
-                    </a>
+                    <a href="${item.view_link}" class="taics-action-btn taics-btn-view" target="_blank" title="View Post">🔗</a>
+                    <button type="button" class="taics-action-btn taics-btn-delete" data-post-id="${item.id}" title="Delete Post">🗑️</button>
+                    <a href="${item.edit_link}" class="taics-action-btn taics-btn-edit" target="_blank" title="Edit Post">✏️</a>
                 </div>
-            </div>
-            `;
+            </div>`;
         }
-
     };
 
     $(document).ready(function() {
-        TAICS_History_LoadMore.init();
+        // Delay init slightly to ensure all other scripts are loaded
+        setTimeout(() => {
+            if (window.TAICS_Dashboard && window.TAICS_Dashboard.isInitialized) {
+                TAICS_History_LoadMore.init();
+            } else {
+                $(document).on('taics_dashboard_initialized', () => {
+                     TAICS_History_LoadMore.init();
+                });
+            }
+        }, 150);
     });
 
     window.TAICS_History_LoadMore = TAICS_History_LoadMore;
-
 })(jQuery);

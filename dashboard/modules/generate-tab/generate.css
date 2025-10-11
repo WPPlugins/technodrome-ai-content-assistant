@@ -21,6 +21,115 @@
     margin-bottom: 20px;
 }
 
+/* Content Title Section Highlighting - NEW */
+.taics-content-title-section {
+    border: 2px solid var(--taics-primary-color, #5b73e8);
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 12px rgba(91, 115, 232, 0.15);
+    background: linear-gradient(135deg, rgba(91, 115, 232, 0.02) 0%, rgba(91, 115, 232, 0.05) 100%);
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.taics-content-title-section::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    background: linear-gradient(45deg, #5b73e8, #667eea, #764ba2);
+    border-radius: 10px;
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.taics-content-title-section:hover {
+    box-shadow: 0 6px 20px rgba(91, 115, 232, 0.25);
+    transform: translateY(-1px);
+}
+
+.taics-content-title-section:hover::before {
+    opacity: 0.1;
+}
+
+.taics-content-title-section label {
+    color: var(--taics-primary-color, #5b73e8);
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.taics-content-title-section textarea {
+    border: 1px solid rgba(91, 115, 232, 0.3);
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    background: rgba(255, 255, 255, 0.8);
+    font-weight: 500;
+}
+
+.taics-content-title-section textarea:focus {
+    border-color: var(--taics-primary-color, #5b73e8);
+    box-shadow: 0 0 0 4px rgba(91, 115, 232, 0.15);
+    background: rgba(255, 255, 255, 1);
+}
+
+.taics-content-title-section .taics-field-help {
+    color: var(--taics-primary-color, #5b73e8);
+    font-weight: 500;
+    margin-top: 8px;
+}
+
+.taics-content-title-section .taics-character-count {
+    color: var(--taics-primary-color, #5b73e8);
+    font-weight: 600;
+}
+
+/* Dark mode support for Content Title Section */
+body.taics-dark-mode .taics-content-title-section {
+    border-color: #6366f1;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(99, 102, 241, 0.12) 100%);
+    box-shadow: 0 3px 12px rgba(99, 102, 241, 0.25);
+}
+
+body.taics-dark-mode .taics-content-title-section::before {
+    background: linear-gradient(45deg, #6366f1, #8b5cf6, #a855f7);
+}
+
+body.taics-dark-mode .taics-content-title-section:hover {
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.35);
+}
+
+body.taics-dark-mode .taics-content-title-section label {
+    color: #818cf8;
+}
+
+body.taics-dark-mode .taics-content-title-section textarea {
+    background: rgba(30, 41, 59, 0.8);
+    border-color: rgba(99, 102, 241, 0.4);
+    color: #e2e8f0;
+}
+
+body.taics-dark-mode .taics-content-title-section textarea:focus {
+    border-color: #6366f1;
+    background: rgba(30, 41, 59, 1);
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
+}
+
+body.taics-dark-mode .taics-content-title-section .taics-field-help {
+    color: #a5b4fc;
+}
+
+body.taics-dark-mode .taics-content-title-section .taics-character-count {
+    color: #818cf8;
+}
+
 /* Topic field specific styling */
 #taics-topic {
     min-height: 100px;
@@ -30,42 +139,14 @@
     resize: vertical;
 }
 
-/* Default Tone Field Enhancement */
+/* Default Tone Field Enhancement - FIXED: Removed conflicting dark mode styles */
 #taics-default-tone {
-        width: 100%;
+    width: 100%;
     height: 36px;
     padding: 6px 10px;
     box-sizing: border-box;
     font-size: 14px;
-    border: 1px solid var(--taics-border);
-    border-radius: var(--taics-border-radius);
-    background-color: var(--taics-bg-input);
-    color: var(--taics-text-primary);
-    transition: border-color 0.3s ease, background-color 0.3s ease;
-}
-
-#taics-default-tone.taics-field-locked {
-    background-color: var(--taics-bg-disabled);
-    border-color: var(--taics-border-disabled);
-    color: var(--taics-text-disabled);
-    cursor: not-allowed;
-}
-
-#taics-default-tone:not(.taics-field-locked) {
-    background-color: var(--taics-bg-input);
-    border-color: var(--taics-border);
-    color: var(--taics-text-primary);
-    cursor: text;
-}
-
-body.taics-dark-mode #taics-default-tone:not(.taics-field-locked) {
-    background-color: #fff !important;
-    color: #000 !important;
-}
-
-body.taics-dark-mode #taics-default-tone.taics-field-locked {
-    background-color: #2c2c2c !important;
-    color: #ccc !important;
+    /* Removed all explicit background and color rules - let dashboard.css handle Dark Mode */
 }
 
 /* Language Support Section Enhancement */
@@ -419,6 +500,11 @@ select#taics-generation-mode option[disabled] {
         grid-template-columns: 1fr;
         gap: 15px;
     }
+    
+    .taics-content-title-section {
+        padding: 15px;
+        margin-bottom: 20px;
+    }
 }
 
 @media (max-width: 768px) {
@@ -462,6 +548,15 @@ select#taics-generation-mode option[disabled] {
         grid-template-columns: 1fr;
         gap: 12px;
     }
+    
+    .taics-content-title-section {
+        padding: 12px;
+        margin-bottom: 18px;
+    }
+    
+    .taics-content-title-section label {
+        font-size: 14px;
+    }
 }
 
 @media (max-width: 480px) {
@@ -495,5 +590,14 @@ select#taics-generation-mode option[disabled] {
         min-height: 80px;
         font-size: 14px;
     }
+    
+    .taics-content-title-section {
+        padding: 10px;
+        margin-bottom: 15px;
+    }
+    
+    .taics-content-title-section label {
+        font-size: 13px;
+        margin-bottom: 8px;
+    }
 }
-

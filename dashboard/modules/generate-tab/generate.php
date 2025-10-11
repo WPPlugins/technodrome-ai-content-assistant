@@ -125,14 +125,14 @@ foreach ($languages as $lang) {
                 <p><?php esc_html_e('Create AI-powered content with advanced profile system, generation modes, templates, and multi-language support', 'technodrome-ai-content-assistant'); ?></p>
             </div>
             
-            <!-- ROW 1: Add Content Title -->
-            <div class="taics-form-group">
+            <!-- ROW 1: Add Content Title - HIGHLIGHTED SECTION -->
+            <div class="taics-content-title-section">
                 <label for="taics-topic">
                     💡
                     <?php esc_html_e('Add Content Title', 'technodrome-ai-content-assistant'); ?>
                 </label>
                 <textarea id="taics-topic" 
-                          class="taics-field taics-field-locked taics-topic-fixed"
+                          class="taics-field taics-topic-fixed"
                           placeholder="<?php esc_attr_e('Enter your content title (e.g., \'Benefits of renewable energy\', \'How to create a website\', \'Review of latest smartphone\')...', 'technodrome-ai-content-assistant'); ?>" 
                           rows="2"
                           maxlength="500"
@@ -153,7 +153,7 @@ foreach ($languages as $lang) {
                         📄
                         <?php esc_html_e('Content Type', 'technodrome-ai-content-assistant'); ?>
                     </label>
-                    <select id="taics-content-type" class="taics-field taics-field-locked">
+                    <select id="taics-content-type" class="taics-field">
                         <option value="news"><?php esc_html_e('News', 'technodrome-ai-content-assistant'); ?></option>
                         <option value="blog"><?php esc_html_e('Blog Post', 'technodrome-ai-content-assistant'); ?></option>
                         <option value="review"><?php esc_html_e('Review', 'technodrome-ai-content-assistant'); ?></option>
@@ -168,7 +168,7 @@ foreach ($languages as $lang) {
                         📏
                         <?php esc_html_e('Content Length', 'technodrome-ai-content-assistant'); ?>
                     </label>
-                    <select id="taics-content-length" class="taics-field taics-field-locked">
+                    <select id="taics-content-length" class="taics-field">
                         <option value="medium"><?php esc_html_e('Medium (650 words)', 'technodrome-ai-content-assistant'); ?></option>
                         <option value="short"><?php esc_html_e('Short (400 words)', 'technodrome-ai-content-assistant'); ?></option>
                         <option value="long"><?php esc_html_e('Long (1000 words)', 'technodrome-ai-content-assistant'); ?></option>
@@ -181,7 +181,7 @@ foreach ($languages as $lang) {
                         📁
                         <?php esc_html_e('Category', 'technodrome-ai-content-assistant'); ?>
                     </label>
-                    <select id="taics-category" class="taics-field taics-field-locked">
+                    <select id="taics-category" class="taics-field">
                         <?php if (!empty($categories)): ?>
                             <?php foreach ($categories as $category): ?>
                                 <option value="<?php echo esc_attr($category->term_id); ?>">
@@ -200,10 +200,10 @@ foreach ($languages as $lang) {
                 <!-- Izmenjeni deo u okviru form-group za izbor jezika -->
                 <div class="taics-form-group">
                     <label for="taics-language">
-                        🌍
+                        🌐
                         <?php esc_html_e('Language Support (40 languages)', 'technodrome-ai-content-assistant'); ?>
                     </label>
-                    <select id="taics-language" class="taics-field taics-field-locked">
+                    <select id="taics-language" class="taics-field">
                         <?php foreach ($languages as $lang): ?>
                             <option value="<?php echo esc_attr($lang['code']); ?>" <?php selected($lang['code'], $user_selected_language); ?>>
                                 <?php echo esc_html($lang['flag'] . ' ' . $lang['name']); ?>
@@ -229,7 +229,7 @@ foreach ($languages as $lang) {
                         ⚙️
                         <?php esc_html_e('Generation Mode', 'technodrome-ai-content-assistant'); ?>
                     </label>
-                    <select id="taics-generation-mode" class="taics-field taics-field-locked">
+                    <select id="taics-generation-mode" class="taics-field">
                         <option value="ai_with_rules"><?php esc_html_e('AI Without Rules - Standard AI generation', 'technodrome-ai-content-assistant'); ?></option>
                         <option value="ai_only" <?php echo $user_plan === 'free' ? 'disabled' : ''; ?>>
                             <?php esc_html_e('AI + Content Rules - AI skills combined with your Content Rules (PRO)', 'technodrome-ai-content-assistant'); ?>
@@ -251,10 +251,10 @@ foreach ($languages as $lang) {
                     </div>
                     <div class="taics-form-group">
                     <label for="taics-default-tone">
-                        🔊
+                        📊
                         <?php esc_html_e('Default Tone', 'technodrome-ai-content-assistant'); ?>
                     </label>
-                    <select id="taics-default-tone" class="taics-field taics-field-locked">
+                    <select id="taics-default-tone" class="taics-field">
                         <option value="article-specific"><?php esc_html_e('Use article-specific tone', 'technodrome-ai-content-assistant'); ?></option>
                         <option value="professional"><?php esc_html_e('Professional', 'technodrome-ai-content-assistant'); ?></option>
                         <option value="friendly"><?php esc_html_e('Friendly & Conversational', 'technodrome-ai-content-assistant'); ?></option>
@@ -288,7 +288,7 @@ foreach ($languages as $lang) {
                             🚀
                             <?php esc_html_e('AI Provider', 'technodrome-ai-content-assistant'); ?>
                         </label>
-                        <select id="taics-ai-provider" class="taics-field taics-field-locked">
+                        <select id="taics-ai-provider" class="taics-field">
                             <option value="demo"><?php esc_html_e('Demo Mode', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="openai"><?php esc_html_e('OpenAI (GPT)', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="anthropic"><?php esc_html_e('Anthropic (Claude)', 'technodrome-ai-content-assistant'); ?></option>
@@ -303,7 +303,7 @@ foreach ($languages as $lang) {
                             ⚙️
                             <?php esc_html_e('AI Model', 'technodrome-ai-content-assistant'); ?>
                         </label>
-                        <select id="taics-ai-model" class="taics-field taics-field-locked">
+                        <select id="taics-ai-model" class="taics-field">
                             <option value="gemini-1.5-flash" selected><?php esc_html_e('Gemini 1.5 Flash', 'technodrome-ai-content-assistant'); ?></option>
                             <?php if (!empty($ai_models)): ?>
                                 <?php foreach ($ai_models as $provider => $models): ?>
@@ -330,7 +330,7 @@ foreach ($languages as $lang) {
                         <div class="taics-api-key-wrapper">
                             <input type="password"
                                    id="taics-api-key"
-                                   class="taics-field taics-field-locked"
+                                   class="taics-field"
                                    placeholder="<?php esc_attr_e('••••••••••••••••••••••••••••••••••••••••••••••••••••', 'technodrome-ai-content-assistant'); ?>">
                             <button type="button"
                                     class="taics-toggle-password"

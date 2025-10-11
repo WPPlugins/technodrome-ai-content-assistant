@@ -3,7 +3,7 @@
  * TAICS AJAX Handler Class - WordPress Security Compliant Version
  *
  * @package TAICS_Content_Assistant
- * @version 2.0.0
+ * @version 2.5.0
  */
 
 if (!defined('ABSPATH')) {
@@ -32,7 +32,14 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_save_settings', [__CLASS__, 'handle_save_settings']);
         add_action('wp_ajax_taics_load_settings', [__CLASS__, 'handle_load_settings']);
 
+        // Photo storage actions
+        add_action('wp_ajax_taics_save_photos', [__CLASS__, 'handle_save_photos']);
+        add_action('wp_ajax_taics_load_photos', [__CLASS__, 'handle_load_photos']);
+
         add_action('wp_ajax_taics_bulk_generate', [__CLASS__, 'handle_bulk_generate']);
+        add_action('wp_ajax_taics_add_to_schedule', [__CLASS__, 'handle_add_to_schedule']);
+        add_action('wp_ajax_taics_get_scheduler_stats', [__CLASS__, 'handle_get_scheduler_stats']);
+        add_action('wp_ajax_taics_delete_post', [__CLASS__, 'handle_delete_post']);
     }
 
     public static function get_instance() {
@@ -46,41 +53,51 @@ class TAICS_Ajax_Handler {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-            exit;
+            return;
         }
         
         try {
-            if (!isset($_POST['content_data'])) {
-                wp_send_json_error(esc_html__('Content data missing', 'technodrome-ai-content-assistant'));
-                exit;
+            if (empty($_POST['topic']) || empty($_POST['active_profile_id'])) {
+                wp_send_json_error(esc_html__('Required data missing: Topic or Profile ID is empty.', 'technodrome-ai-content-assistant'));
+                return;
+            }
+
+            $args = [
+                'topic'             => sanitize_text_field(wp_unslash($_POST['topic'])),
+                'active_profile_id' => intval(wp_unslash($_POST['active_profile_id'])),
+                'publish'           => isset($_POST['publish']) && $_POST['publish'] === 'true',
+                'photos'            => [] // Default to empty array
+            ];
+            
+            // Sanitize photos if they are sent
+            if (isset($_POST['photos']) && is_array($_POST['photos'])) {
+                $photos_raw = map_deep(wp_unslash($_POST['photos']), 'sanitize_text_field');
+                foreach ($photos_raw as $photo_data) {
+                    if (is_array($photo_data)) {
+                        $sanitized_photo = [
+                            'slot' => isset($photo_data['slot']) ? intval($photo_data['slot']) : 0,
+                            'id'   => isset($photo_data['id']) ? intval($photo_data['id']) : 0,
+                            'url'  => isset($photo_data['url']) ? esc_url_raw($photo_data['url']) : '',
+                            'alt'  => isset($photo_data['alt']) ? sanitize_text_field($photo_data['alt']) : '',
+                            'link' => isset($photo_data['link']) ? esc_url_raw($photo_data['link']) : '' // IMPORTANT: Include photo link for clickable images
+                        ];
+                        // Only add photos with a valid URL
+                        if (!empty($sanitized_photo['url'])) {
+                            $args['photos'][] = $sanitized_photo;
+                        }
+                    }
+                }
             }
             
-            $raw_data = map_deep(wp_unslash($_POST['content_data']), 'sanitize_text_field');
-            if (!is_array($raw_data)) {
-                wp_send_json_error(esc_html__('Invalid content data format', 'technodrome-ai-content-assistant'));
-                exit;
-            }
+            require_once plugin_dir_path(__FILE__) . 'class-content-generator.php';
+                        
+            require_once plugin_dir_path(__FILE__) . 'class-content-generator.php';
+            $result = TAICS_Content_Generator::generate($args);
             
-            $data = [];
-            // Explicit sanitization with proper validation
-            $data['topic'] = sanitize_text_field($raw_data['topic'] ?? '');
-            $data['content_type'] = sanitize_text_field($raw_data['content_type'] ?? 'blog');
-            $data['content_length'] = sanitize_text_field($raw_data['content_length'] ?? 'medium');
-            $data['category'] = intval($raw_data['category'] ?? 1);
-            $data['language'] = sanitize_text_field($raw_data['language'] ?? 'en-US');
-            $data['generation_mode'] = sanitize_text_field($raw_data['generation_mode'] ?? 'ai_only');
-            $data['ai_provider'] = sanitize_text_field($raw_data['ai_provider'] ?? 'demo');
-            $data['ai_model'] = sanitize_text_field($raw_data['ai_model'] ?? '');
-            $data['api_key'] = sanitize_text_field($raw_data['api_key'] ?? '');
-            $data['publish'] = filter_var($raw_data['auto_publish'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            $data['type'] = sanitize_text_field($raw_data['type'] ?? 'post');
-            $data['tone'] = sanitize_text_field($raw_data['default_tone'] ?? 'professional');
-            $data['word_count'] = intval($raw_data['word_count'] ?? 500);
-            
-            $result = TAICS_Content_Generator::generate($data);
             wp_send_json_success($result);
+
         } catch (Exception $e) {
-            wp_send_json_error(esc_html__('Generation failed. Please try again.', 'technodrome-ai-content-assistant'));
+            wp_send_json_error($e->getMessage());
         }
     }
     
@@ -107,115 +124,20 @@ class TAICS_Ajax_Handler {
             exit;
         }
 
-        $raw_data = map_deep(wp_unslash($_POST['profile_data']), 'sanitize_text_field');
-        if (!is_array($raw_data)) {
-            wp_send_json_error(esc_html__('Invalid profile data format', 'technodrome-ai-content-assistant'));
-            exit;
-        }
-
-        $sanitized = [];
-        $sanitized['name'] = sanitize_text_field($raw_data['name'] ?? '');
-        $sanitized['topic'] = sanitize_text_field($raw_data['topic'] ?? '');
-        $sanitized['language'] = sanitize_text_field($raw_data['language'] ?? 'en-US');
-        $sanitized['content_type'] = sanitize_text_field($raw_data['content_type'] ?? 'news');
-        $sanitized['default_tone'] = sanitize_text_field($raw_data['default_tone'] ?? 'article-specific');
-        $sanitized['content_length'] = sanitize_text_field($raw_data['content_length'] ?? 'medium');
-        $sanitized['category'] = intval($raw_data['category'] ?? 1);
-        $sanitized['generation_mode'] = sanitize_text_field($raw_data['generation_mode'] ?? 'ai_only');
-
-        $ai_settings_raw = $raw_data['ai_settings'] ?? [];
-        if (is_array($ai_settings_raw)) {
-            $sanitized['ai_settings'] = [
-                'ai_provider' => sanitize_text_field($ai_settings_raw['ai_provider'] ?? 'demo'),
-                'ai_model' => sanitize_text_field($ai_settings_raw['ai_model'] ?? ''),
-                'api_key' => sanitize_text_field($ai_settings_raw['api_key'] ?? '')
-            ];
-        } else {
-            $sanitized['ai_settings'] = [
-                'ai_provider' => 'demo',
-                'ai_model' => '',
-                'api_key' => ''
-            ];
-        }
-
-        $content_rules_raw = $raw_data['content_rules'] ?? [];
-        if (is_array($content_rules_raw)) {
-            $sanitized['content_rules'] = [
-                'headings' => wp_kses_post($content_rules_raw['headings'] ?? ''),
-                'guidelines' => wp_kses_post($content_rules_raw['guidelines'] ?? ''),
-                'web_sources' => array_filter(array_map('esc_url_raw', $content_rules_raw['web_sources'] ?? []))
-            ];
-        } else {
-            $sanitized['content_rules'] = [
-                'headings' => '',
-                'guidelines' => '',
-                'web_sources' => []
-            ];
-        }
-
-        $layout_template_raw = $raw_data['layout_template'] ?? [];
-        if (is_array($layout_template_raw)) {
-            $sanitized['layout_template']['template_id'] = intval($layout_template_raw['template_id'] ?? 1);
-            $sanitized['layout_template']['photos'] = [];
-            if (isset($layout_template_raw['photos']) && is_array($layout_template_raw['photos'])) {
-                foreach ($layout_template_raw['photos'] as $photo) {
-                    if (is_array($photo)) {
-                        $sanitized['layout_template']['photos'][] = [
-                            'slot' => sanitize_key($photo['slot'] ?? ''),
-                            'url' => esc_url_raw($photo['url'] ?? ''),
-                            'alt' => sanitize_text_field($photo['alt'] ?? '')
-                        ];
-                    }
-                }
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized via map_deep below
+        $profile_data_raw = wp_unslash($_POST['profile_data']);
+        $profile_data = map_deep($profile_data_raw, function($value) {
+            if (is_string($value)) {
+                return sanitize_text_field($value);
             }
-        } else {
-            $sanitized['layout_template'] = [
-                'template_id' => 1,
-                'photos' => []
-            ];
-        }
-
-        $extras_raw = $raw_data['extras'] ?? [];
-        if (is_array($extras_raw)) {
-            $sanitized['extras']['schedule_publishing'] = sanitize_text_field($extras_raw['schedule_publishing'] ?? '');
-            $advanced_options_raw = $extras_raw['advanced_options'] ?? [];
-            if (is_array($advanced_options_raw)) {
-                $sanitized['extras']['advanced_options']['custom_template'] = wp_kses_post($advanced_options_raw['custom_template'] ?? '');
-                $sanitized['extras']['advanced_options']['advanced_settings'] = wp_kses_post($advanced_options_raw['advanced_settings'] ?? '');
-            } else {
-                $sanitized['extras']['advanced_options'] = [
-                    'custom_template' => '',
-                    'advanced_settings' => ''
-                ];
-            }
-            $bulk_settings_raw = $extras_raw['bulk_settings'] ?? [];
-            if (is_array($bulk_settings_raw)) {
-                $sanitized['extras']['bulk_settings']['bulk_count'] = intval($bulk_settings_raw['bulk_count'] ?? 1);
-                $sanitized['extras']['bulk_settings']['bulk_interval'] = intval($bulk_settings_raw['bulk_interval'] ?? 60);
-            } else {
-                $sanitized['extras']['bulk_settings'] = [
-                    'bulk_count' => 1,
-                    'bulk_interval' => 60
-                ];
-            }
-        } else {
-            $sanitized['extras'] = [
-                'schedule_publishing' => '',
-                'advanced_options' => [
-                    'custom_template' => '',
-                    'advanced_settings' => ''
-                ],
-                'bulk_settings' => [
-                    'bulk_count' => 1,
-                    'bulk_interval' => 60
-                ]
-            ];
-        }
+            return $value;
+        });
 
         $profile_name = isset($_POST['profile_name']) ? sanitize_text_field(wp_unslash($_POST['profile_name'])) : '';
 
+        // Profile Manager će sanitizovati sve podatke koristeći svoju internu logiku
         $profile_manager = new TAICS_Profile_Manager();
-        $result = $profile_manager->save_profile($profile_number, $sanitized, $profile_name);
+        $result = $profile_manager->save_profile($profile_number, $profile_data, $profile_name);
 
         if ($result) {
             wp_send_json_success(['message' => esc_html__('Profile saved successfully', 'technodrome-ai-content-assistant')]);
@@ -696,5 +618,256 @@ class TAICS_Ajax_Handler {
             exit;
         }
         wp_send_json_error(esc_html__('Not implemented', 'technodrome-ai-content-assistant'));
+    }
+
+    public static function handle_add_to_schedule() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        // License Check
+        require_once plugin_dir_path(__FILE__) . 'class-license-manager.php';
+        $license_manager = TAICS_License_Manager::get_instance();
+        if (!$license_manager->has_feature_access('schedule_publishing')) {
+            wp_send_json_error(esc_html__('This feature requires a PRO or PREMIUM license.', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        // Sanitize and validate input
+        $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : '';
+        $category_id = isset($_POST['category_id']) ? intval($_POST['category_id']) : 0;
+        $date = isset($_POST['date']) ? sanitize_text_field(wp_unslash($_POST['date'])) : '';
+        $time = isset($_POST['time']) ? sanitize_text_field(wp_unslash($_POST['time'])) : '';
+        $post_status_to_be = isset($_POST['status']) ? sanitize_key($_POST['status']) : 'publish';
+        $profile_id = isset($_POST['profile_id']) ? intval($_POST['profile_id']) : 0;
+
+        if (empty($title) || empty($date) || empty($time) || empty($profile_id)) {
+            wp_send_json_error(esc_html__('All fields are required.', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        $time_to_schedule = strtotime(get_gmt_from_date($date . ' ' . $time . ':00'));
+        if ($time_to_schedule < time()) {
+            wp_send_json_error(esc_html__('Scheduled date must be in the future.', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        $args = array(
+            'title' => $title,
+            'category_id' => $category_id,
+            'post_status_to_be' => $post_status_to_be,
+            'profile_id' => $profile_id,
+            'user_id' => get_current_user_id(),
+        );
+
+        $action_id = as_schedule_single_action($time_to_schedule, 'taics_generate_scheduled_content', array($args));
+
+        if (is_wp_error($action_id)) {
+            wp_send_json_error($action_id->get_error_message());
+        } else {
+            wp_send_json_success(esc_html__('Article successfully scheduled with Action Scheduler!', 'technodrome-ai-content-assistant'));
+        }
+    }
+
+
+    public static function handle_get_scheduler_stats() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        $pending_articles = array();
+        if (function_exists('as_get_scheduled_actions')) {
+            $actions = as_get_scheduled_actions(array(
+                'hook'     => 'taics_generate_scheduled_content',
+                'status'   => 'pending',
+                'per_page' => -1,
+            ));
+
+            $current_user_id = get_current_user_id();
+
+            foreach ($actions as $action) {
+                $args = $action->get_args();
+                if (isset($args[0]['user_id']) && $args[0]['user_id'] == $current_user_id) {
+                    $schedule = $action->get_schedule();
+                    if ($schedule && method_exists($schedule, 'get_date')) {
+                        $scheduled_date_utc = $schedule->get_date();
+                        if ($scheduled_date_utc) {
+                            $category = get_term($args[0]['category_id']);
+                            $category_name = is_wp_error($category) ? 'N/A' : $category->name;
+                            
+                            $pending_articles[] = array(
+                                'title'    => esc_html($args[0]['title']),
+                                'date'     => esc_html($scheduled_date_utc->format('Y-m-d')),
+                                'time'     => esc_html($scheduled_date_utc->format('H:i')),
+                                'status'   => esc_html($args[0]['post_status_to_be']),
+                                'category' => esc_html($category_name),
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        
+        $today = new DateTime('today', new DateTimeZone(wp_timezone_string()));
+        $start_of_week = (new DateTime('monday this week', new DateTimeZone(wp_timezone_string())))->setTime(0, 0);
+        $start_of_month = (new DateTime('first day of this month', new DateTimeZone(wp_timezone_string())))->setTime(0, 0);
+
+        $query_args = array(
+            'post_type'      => 'post',
+            'post_status'    => array('publish', 'draft', 'pending'),
+            'posts_per_page' => -1,
+            'author'         => get_current_user_id(),
+            'meta_query'     => array(
+                array(
+                    'key'     => '_taics_generated',
+                    'value'   => '1',
+                    'compare' => '=',
+                ),
+            ),
+            'date_query' => array(
+                array(
+                    'after'     => $start_of_month->format('Y-m-d H:i:s'),
+                    'inclusive' => true,
+                ),
+            ),
+        );
+
+        $query = new WP_Query($query_args);
+
+        $stats = array(
+            'today'      => 0,
+            'this_week'  => 0,
+            'this_month' => $query->found_posts,
+        );
+
+        if ($query->have_posts()) {
+            while ($query->have_posts()) {
+                $query->the_post();
+                $post_date = new DateTime(get_the_date('Y-m-d H:i:s'), new DateTimeZone(wp_timezone_string()));
+                if ($post_date >= $today) {
+                    $stats['today']++;
+                }
+                if ($post_date >= $start_of_week) {
+                    $stats['this_week']++;
+                }
+            }
+        }
+        wp_reset_postdata();
+
+        wp_send_json_success(array(
+            'pending_articles' => $pending_articles,
+            'stats'            => $stats,
+        ));
+    }
+
+    /**
+     * Handles inline post deletion from History tab
+     * WordPress Security Compliant.
+     */
+    public static function handle_delete_post() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        
+        if (!current_user_can('delete_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
+        if (!isset($_POST['post_id'])) {
+            wp_send_json_error(esc_html__('Post ID missing', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
+        $post_id = intval(wp_unslash($_POST['post_id']));
+        
+        // Verify post exists and user owns it
+        $post = get_post($post_id);
+        if (!$post) {
+            wp_send_json_error(esc_html__('Post not found', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
+        if ($post->post_author != get_current_user_id() && !current_user_can('delete_others_posts')) {
+            wp_send_json_error(esc_html__('You can only delete your own posts', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
+        // Move to trash (safe delete)
+        $result = wp_trash_post($post_id);
+
+        if ($result) {
+            wp_send_json_success([
+                'message' => esc_html__('Post moved to trash successfully', 'technodrome-ai-content-assistant'),
+                'post_id' => $post_id
+            ]);
+        } else {
+            wp_send_json_error(esc_html__('Failed to delete post', 'technodrome-ai-content-assistant'));
+        }
+    }
+
+    /**
+     * Handles saving photos to user meta.
+     * WordPress Security Compliant.
+     */
+    public static function handle_save_photos() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+    
+        $photos_raw = [];
+        if (isset($_POST['photos']) && is_array($_POST['photos'])) {
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in foreach loop below
+            $photos_raw = wp_unslash($_POST['photos']);
+        }
+        $sanitized_photos = [];
+    
+        foreach ($photos_raw as $key => $photo) {
+            if (is_array($photo)) {
+                // Sanitize each field of the photo array
+                $sanitized_photo = [
+                    'slot' => isset($photo['slot']) ? intval($photo['slot']) : 0,
+                    'id'   => isset($photo['id']) ? intval($photo['id']) : 0,
+                    'url'  => isset($photo['url']) ? esc_url_raw($photo['url']) : '',
+                    'alt'  => isset($photo['alt']) ? sanitize_text_field($photo['alt']) : '',
+                    'link' => isset($photo['link']) ? esc_url_raw($photo['link']) : '' // IMPORTANT: Save photo link
+                ];
+                // Use the slot number as the key for easier lookup on the frontend
+                if ($sanitized_photo['slot'] > 0) {
+                    $sanitized_photos[$sanitized_photo['slot']] = $sanitized_photo;
+                }
+            }
+        }
+    
+        $user_id = get_current_user_id();
+        update_user_meta($user_id, 'taics_current_photos', $sanitized_photos);
+    
+        wp_send_json_success(['message' => esc_html__('Photos saved', 'technodrome-ai-content-assistant')]);
+    }
+
+    /**
+     * Handles loading photos from user meta.
+     * WordPress Security Compliant.
+     */
+    public static function handle_load_photos() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+    
+        $user_id = get_current_user_id();
+        $photos = get_user_meta($user_id, 'taics_current_photos', true);
+    
+        if (!is_array($photos)) {
+            $photos = [];
+        }
+    
+        // Ensure the data is returned as a numerically indexed array if empty, or an object with keys otherwise
+        wp_send_json_success(['photos' => $photos]);
     }
 }

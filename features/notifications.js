@@ -248,11 +248,6 @@
         }
     };
 
-    // Auto-initialize when document is ready
-    $(document).ready(function() {
-        TAICS_Notifications.init();
-    });
-
     // Expose to global scope
     window.TAICS_Notifications = TAICS_Notifications;
 

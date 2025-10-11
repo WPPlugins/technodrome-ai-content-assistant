@@ -3,7 +3,7 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 2.1.0
+ * Version: 3.0.0
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -29,7 +29,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('TAICS_VERSION', '2.0.0');
+define('TAICS_VERSION', '3.0.0'); // Major release: Template 6 Custom Builder with advanced canvas elements
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -131,6 +131,9 @@ class TechnodromeAIContentAssistant {
         if (class_exists('TAICS_License_Manager')) {
             TAICS_License_Manager::get_instance();
         }
+        if (class_exists('TAICS_Scheduler')) {
+            TAICS_Scheduler::get_instance();
+        }
     }
 
     /**
@@ -151,6 +154,10 @@ class TechnodromeAIContentAssistant {
         require_once TAICS_PLUGIN_DIR . 'includes/class-license-manager.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-photo-manager.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-websources.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-scheduler.php';
+
+        // Load Action Scheduler library
+        require_once TAICS_PLUGIN_DIR . 'includes/lib/action-scheduler/action-scheduler.php';
     }
 
 
@@ -191,6 +198,9 @@ class TechnodromeAIContentAssistant {
         if ('toplevel_page_taics-dashboard' !== $hook) {
             return;
         }
+
+        // Enqueue WordPress media scripts
+        wp_enqueue_media();
 
         // REMOVED: FontAwesome completely - using Unicode icons only
 
@@ -295,8 +305,9 @@ class TechnodromeAIContentAssistant {
             
             // Layout templates features
             'template-selector' => 'layout-templates-tab/template-selector.js',
-            'photo-positions' => 'layout-templates-tab/photo-positions.js', // NOVO
-            
+            'photo-positions' => 'layout-templates-tab/photo-positions.js',
+            'advanced-template' => 'layout-templates-tab/advanced-template.js',
+
             // Extras features
             'schedule-picker' => 'extras-tab/schedule-picker.js',
             'bulk-generator' => 'extras-tab/bulk-generator.js',
