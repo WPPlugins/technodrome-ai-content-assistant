@@ -245,6 +245,11 @@
             }
             this.isInitialized = false;
             console.log('TAICS_Notifications cleaned up');
+        },
+
+        // Alias for showNotification - used by other modules
+        show: function(message, type = 'info', duration = 5000) {
+            return this.showNotification(message, type, duration);
         }
     };
 

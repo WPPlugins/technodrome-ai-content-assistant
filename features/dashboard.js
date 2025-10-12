@@ -255,7 +255,7 @@
                     
                 case 'tab-extras':
                     this.initModule('TAICS_Schedule_Picker');
-                    // this.initModule('TAICS_Bulk_Generator');
+                    this.initModule('TAICS_Bulk_Generator');
                     break;
                     
                 case 'tab-history':
@@ -342,7 +342,7 @@
                 ],
                 'tab-extras': [
                     'TAICS_Schedule_Picker',
-                    // 'TAICS_Bulk_Generator'
+                    'TAICS_Bulk_Generator'
                 ],
                 'tab-history': [
                     'TAICS_History_LoadMore'

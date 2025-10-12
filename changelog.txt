@@ -1,5 +1,71 @@
 # Changelog
 
+## Version 3.2.0 - Bulk Article Generation & Queue Management (2025-01-23)
+
+### MAJOR FEATURES
+- **Bulk Article Generation:** Generate multiple articles at once with intelligent queue management
+  - **Batch Processing:** Process 1-5 articles simultaneously in configurable batches
+  - **Queue Management:** Real-time queue with Pause/Resume/Cancel controls
+  - **Bulk Analytics:** Live statistics showing Total/Completed/Processing/Failed articles
+  - **Progress Tracking:** Visual progress bar with estimated completion time
+  - **Topic Input:** Multi-line textarea for entering article topics (one per line)
+  - **Smart Delays:** Configurable delay between batches (0-60 seconds) to prevent API throttling
+  - **Error Handling:** Failed articles are marked and tracked, processing continues with remaining items
+  - **Profile Integration:** Uses Active Profile settings for all generated articles
+
+### IMPROVEMENTS
+- **Queue System:** Complete state management with pending/processing/completed/failed/cancelled statuses
+- **Real-time Updates:** Live rendering of queue items with status icons (⏳ Pending, 🔄 Processing, ✅ Completed, ❌ Failed, ⛔ Cancelled)
+- **Analytics Dashboard:** Average generation time and estimated remaining time calculations
+- **Responsive UI:** Two-column layout (input + queue/analytics) with mobile support
+- **User Experience:** Topic counter, batch size selector, delay configuration
+- **Professional Design:** Color-coded status indicators, smooth animations, pulse effects for processing items
+
+### UI COMPONENTS
+- **Left Panel:** Article Topics textarea, Topic counter, Batch size selector (1/2/3/5), Delay selector (0/5/10/30/60s), Settings source, Control buttons (Start/Pause/Resume/Cancel/Clear)
+- **Right Panel:** Generation Queue with scrollable list, Progress bar, Queue items (topic/status/duration), Bulk Analytics (Total/Completed/Processing/Failed), Time statistics (Avg. Time, Est. Remaining)
+
+### TECHNICAL IMPLEMENTATION
+- **JavaScript (bulk-generator.js):** Queue management with Promise-based async processing, Batch processing using Promise.all, Real-time DOM rendering, XSS protection with escapeHtml()
+- **HTML (extras.php):** Semantic markup, Accessibility attributes, Internationalization ready
+- **CSS (extras.css):** Modern CSS Grid/Flexbox, Smooth animations (pulse, progress), Color-coded status system, Dark mode compatible, Responsive design
+- **Backend Integration:** Uses existing `taics_generate_content` AJAX handler, No new PHP/database required, Profile-based generation
+
+### USE CASES
+1. **Content Calendar Filling:** Generate 10-20 articles for the month in one session
+2. **Topic Research Batch:** Process a list of keywords/topics from competitor analysis
+3. **Multi-language Content:** Bulk generate translations by switching profiles
+4. **SEO Content Creation:** Mass-produce SEO-optimized articles for keyword targeting
+5. **Emergency Publishing:** Quickly generate multiple articles when content pipeline is empty
+
+## Version 3.1.1 - Template 6 Canvas Persistence Hotfix (2025-01-22)
+
+### CRITICAL FIX
+- **Template 6 Canvas Persistence:** Resolved issue where canvas data was lost when plugin loaded on different tabs
+  - Problem: `TAICS_Advanced_Template` object didn't exist when profile loaded before Layout Tab was accessed
+  - Solution: Added placeholder object creation in `profile-buttons.js` if module hasn't loaded yet
+  - Canvas data now always sets `window.TAICS_Advanced_Template.canvasData` regardless of module load state
+
+### IMPROVEMENTS
+- **Profile Loading Enhancement:** `loadLayoutTemplateData()` now creates placeholder object before setting canvas data
+  - Ensures canvas data is available when user switches to Layout Tab later
+  - Prevents "Cannot read property 'canvasData' of undefined" errors
+- **Asynchronous Module Loading:** Better handling of module initialization timing
+  - Canvas data persists even when modules load in different order
+  - Improved reliability across different browser and caching scenarios
+
+### TECHNICAL CHANGES
+- **profile-buttons.js (lines 299-332):**
+  ```javascript
+  if (!window.TAICS_Advanced_Template) {
+      console.log('⚠️ TAICS_Advanced_Template not loaded yet - creating placeholder');
+      window.TAICS_Advanced_Template = { canvasData: null };
+  }
+  window.TAICS_Advanced_Template.canvasData = layoutTemplate.advanced_template_canvas;
+  ```
+- **Canvas Data Flow:** Profile load → Create placeholder object → Set canvasData → Layout Tab init → Render canvas
+- **Backward Compatibility:** No changes required to existing profiles or canvas data structure
+
 ## Version 3.1.0 - Content Structure Builder & Enhanced Content Rules (2025-01-20)
 
 ### MAJOR FEATURES

@@ -296,23 +296,39 @@
                 $(document).trigger('taics_template_changed', [templateId]);
             }
 
-            // Load Advanced Template canvas data if Template 6 is selected
-            if (parseInt(templateId) === 6 && layoutTemplate.advanced_template_canvas) {
-                console.log('Loading Advanced Template canvas data:', layoutTemplate.advanced_template_canvas);
+            // CRITICAL FIX (v3.1.1): Always set canvasData in TAICS_Advanced_Template object
+            // This ensures canvas data is available when Layout Tab is opened later
+            if (layoutTemplate.advanced_template_canvas && layoutTemplate.advanced_template_canvas.length > 0) {
+                console.log('📦 Setting canvas data in TAICS_Advanced_Template object:', layoutTemplate.advanced_template_canvas);
 
-                // Wait for Advanced Template to initialize before loading canvas data
-                const loadCanvasData = () => {
-                    if (window.TAICS_Advanced_Template && typeof window.TAICS_Advanced_Template.setValue === 'function') {
-                        window.TAICS_Advanced_Template.setValue(layoutTemplate.advanced_template_canvas);
-                        console.log('Canvas data loaded successfully');
-                    } else {
-                        console.log('Advanced Template not ready yet, waiting...');
-                        setTimeout(loadCanvasData, 100);
-                    }
-                };
+                // Create placeholder object if it doesn't exist yet
+                if (!window.TAICS_Advanced_Template) {
+                    console.log('⚠️ TAICS_Advanced_Template not loaded yet - creating placeholder');
+                    window.TAICS_Advanced_Template = { canvasData: null };
+                }
 
-                // Small delay to allow Template 6 to become visible and initialize
-                setTimeout(loadCanvasData, 150);
+                // Set canvasData directly in the object, even if init() hasn't been called yet
+                window.TAICS_Advanced_Template.canvasData = layoutTemplate.advanced_template_canvas;
+                console.log('✅ canvasData set successfully in object');
+
+                // If Template 6 is CURRENTLY selected, also trigger setValue() to render elements
+                if (parseInt(templateId) === 6) {
+                    console.log('🎨 Template 6 is active, rendering canvas immediately');
+
+                    // Wait for Advanced Template to initialize before loading canvas data
+                    const loadCanvasData = () => {
+                        if (window.TAICS_Advanced_Template && typeof window.TAICS_Advanced_Template.setValue === 'function') {
+                            window.TAICS_Advanced_Template.setValue(layoutTemplate.advanced_template_canvas);
+                            console.log('✅ Canvas rendered successfully');
+                        } else {
+                            console.log('⏳ Advanced Template not ready yet, waiting...');
+                            setTimeout(loadCanvasData, 100);
+                        }
+                    };
+
+                    // Small delay to allow Template 6 to become visible and initialize
+                    setTimeout(loadCanvasData, 150);
+                }
             }
 
             // Photos se NE diraju - ostaju u user_meta

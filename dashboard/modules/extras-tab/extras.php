@@ -165,34 +165,191 @@
     <div class="taics-bulk-section" data-feature="bulk_generation">
         <div class="taics-feature-header">
             <h2>
-                🔥 
+                🔥
                 <?php esc_html_e('Bulk Article Generation', 'technodrome-ai-content-assistant'); ?>
                 <span class="taics-active-badge">ACTIVE</span>
             </h2>
             <p><?php esc_html_e('Generate multiple articles at once with batch processing and queue management.', 'technodrome-ai-content-assistant'); ?></p>
         </div>
-        
+
         <div class="taics-bulk-features">
             <div class="taics-bulk-feature">
                 🔥
                 <span><?php esc_html_e('Batch processing', 'technodrome-ai-content-assistant'); ?></span>
-                <?php if ($user_plan === 'free'): ?>
-                    🔒
-                <?php endif; ?>
             </div>
             <div class="taics-bulk-feature">
                 🔢
                 <span><?php esc_html_e('Queue management', 'technodrome-ai-content-assistant'); ?></span>
-                <?php if ($user_plan === 'free'): ?>
-                    🔒
-                <?php endif; ?>
             </div>
             <div class="taics-bulk-feature">
                 📊
                 <span><?php esc_html_e('Bulk analytics', 'technodrome-ai-content-assistant'); ?></span>
-                <?php if ($user_plan === 'free'): ?>
-                    🔒
-                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Bulk Generation Form -->
+        <div class="taics-bulk-form">
+            <div class="taics-bulk-left">
+                <div class="taics-form-group">
+                    <label for="taics-bulk-topics">
+                        📝
+                        <?php esc_html_e('Article Topics', 'technodrome-ai-content-assistant'); ?>
+                        <span class="taics-label-hint"><?php esc_html_e('(One topic per line)', 'technodrome-ai-content-assistant'); ?></span>
+                    </label>
+                    <textarea id="taics-bulk-topics"
+                              class="taics-field taics-bulk-textarea"
+                              rows="10"
+                              placeholder="<?php esc_attr_e('Enter article topics, one per line...&#10;Example:&#10;How to optimize WordPress performance&#10;Top 10 SEO strategies for 2025&#10;Best AI tools for content creation', 'technodrome-ai-content-assistant'); ?>"></textarea>
+                    <div class="taics-topic-counter">
+                        <span id="taics-topic-count">0</span> <?php esc_html_e('topics', 'technodrome-ai-content-assistant'); ?>
+                    </div>
+                </div>
+
+                <div class="taics-form-row">
+                    <div class="taics-form-group">
+                        <label for="taics-bulk-batch-size">
+                            📦
+                            <?php esc_html_e('Batch Size', 'technodrome-ai-content-assistant'); ?>
+                        </label>
+                        <select id="taics-bulk-batch-size" class="taics-field">
+                            <option value="1">1 <?php esc_html_e('article at a time', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="2">2 <?php esc_html_e('articles at a time', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="3" selected>3 <?php esc_html_e('articles at a time', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="5">5 <?php esc_html_e('articles at a time', 'technodrome-ai-content-assistant'); ?></option>
+                        </select>
+                    </div>
+
+                    <div class="taics-form-group">
+                        <label for="taics-bulk-delay">
+                            ⏱️
+                            <?php esc_html_e('Delay Between Batches', 'technodrome-ai-content-assistant'); ?>
+                        </label>
+                        <select id="taics-bulk-delay" class="taics-field">
+                            <option value="0"><?php esc_html_e('No delay', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="5">5 <?php esc_html_e('seconds', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="10" selected>10 <?php esc_html_e('seconds', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="30">30 <?php esc_html_e('seconds', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="60">1 <?php esc_html_e('minute', 'technodrome-ai-content-assistant'); ?></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="taics-form-group">
+                    <label>
+                        ⚙️
+                        <?php esc_html_e('Settings Source', 'technodrome-ai-content-assistant'); ?>
+                    </label>
+                    <div class="taics-radio-group">
+                        <label class="taics-radio-label">
+                            <input type="radio" name="taics-bulk-settings" value="active_profile" checked>
+                            <span><?php esc_html_e('Use Active Profile Settings', 'technodrome-ai-content-assistant'); ?></span>
+                        </label>
+                        <label class="taics-radio-label">
+                            <input type="radio" name="taics-bulk-settings" value="custom">
+                            <span><?php esc_html_e('Use Custom Settings for Each Topic', 'technodrome-ai-content-assistant'); ?></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="taics-bulk-buttons">
+                    <button type="button"
+                            id="taics-bulk-start"
+                            class="taics-btn taics-btn-success">
+                        🚀
+                        <?php esc_html_e('Start Bulk Generation', 'technodrome-ai-content-assistant'); ?>
+                    </button>
+                    <button type="button"
+                            id="taics-bulk-pause"
+                            class="taics-btn taics-btn-warning"
+                            style="display:none;">
+                        ⏸️
+                        <?php esc_html_e('Pause Queue', 'technodrome-ai-content-assistant'); ?>
+                    </button>
+                    <button type="button"
+                            id="taics-bulk-resume"
+                            class="taics-btn taics-btn-info"
+                            style="display:none;">
+                        ▶️
+                        <?php esc_html_e('Resume Queue', 'technodrome-ai-content-assistant'); ?>
+                    </button>
+                    <button type="button"
+                            id="taics-bulk-cancel"
+                            class="taics-btn taics-btn-danger"
+                            style="display:none;">
+                        ⛔
+                        <?php esc_html_e('Cancel Queue', 'technodrome-ai-content-assistant'); ?>
+                    </button>
+                    <button type="button"
+                            id="taics-bulk-clear"
+                            class="taics-btn taics-btn-secondary">
+                        🧽
+                        <?php esc_html_e('Clear Topics', 'technodrome-ai-content-assistant'); ?>
+                    </button>
+                </div>
+            </div>
+
+            <div class="taics-bulk-right">
+                <!-- Queue Panel -->
+                <div class="taics-bulk-queue">
+                    <h3>
+                        🔢
+                        <?php esc_html_e('Generation Queue', 'technodrome-ai-content-assistant'); ?>
+                    </h3>
+
+                    <div class="taics-queue-progress">
+                        <div class="taics-progress-bar">
+                            <div class="taics-progress-fill" style="width: 0%;"></div>
+                        </div>
+                        <div class="taics-progress-text">
+                            <span id="taics-queue-completed">0</span> / <span id="taics-queue-total">0</span> <?php esc_html_e('completed', 'technodrome-ai-content-assistant'); ?>
+                        </div>
+                    </div>
+
+                    <div id="taics-queue-list" class="taics-queue-list">
+                        <div class="taics-empty-queue">
+                            <div class="taics-empty-icon">📋</div>
+                            <h4><?php esc_html_e('Queue is Empty', 'technodrome-ai-content-assistant'); ?></h4>
+                            <p><?php esc_html_e('Add topics to start bulk generation.', 'technodrome-ai-content-assistant'); ?></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bulk Analytics -->
+                <div class="taics-bulk-stats">
+                    <h3>
+                        📊
+                        <?php esc_html_e('Bulk Analytics', 'technodrome-ai-content-assistant'); ?>
+                    </h3>
+                    <div class="taics-stats-grid">
+                        <div class="taics-stat-box">
+                            <div class="taics-stat-number" id="taics-stat-total">0</div>
+                            <div class="taics-stat-label"><?php esc_html_e('TOTAL', 'technodrome-ai-content-assistant'); ?></div>
+                        </div>
+                        <div class="taics-stat-box taics-stat-success">
+                            <div class="taics-stat-number" id="taics-stat-completed">0</div>
+                            <div class="taics-stat-label"><?php esc_html_e('COMPLETED', 'technodrome-ai-content-assistant'); ?></div>
+                        </div>
+                        <div class="taics-stat-box taics-stat-processing">
+                            <div class="taics-stat-number" id="taics-stat-processing">0</div>
+                            <div class="taics-stat-label"><?php esc_html_e('PROCESSING', 'technodrome-ai-content-assistant'); ?></div>
+                        </div>
+                        <div class="taics-stat-box taics-stat-error">
+                            <div class="taics-stat-number" id="taics-stat-failed">0</div>
+                            <div class="taics-stat-label"><?php esc_html_e('FAILED', 'technodrome-ai-content-assistant'); ?></div>
+                        </div>
+                    </div>
+
+                    <div class="taics-time-stats">
+                        <div class="taics-time-stat">
+                            <span class="taics-time-label">⏱️ <?php esc_html_e('Avg. Time:', 'technodrome-ai-content-assistant'); ?></span>
+                            <span class="taics-time-value" id="taics-avg-time">-</span>
+                        </div>
+                        <div class="taics-time-stat">
+                            <span class="taics-time-label">⏳ <?php esc_html_e('Est. Remaining:', 'technodrome-ai-content-assistant'); ?></span>
+                            <span class="taics-time-value" id="taics-est-time">-</span>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

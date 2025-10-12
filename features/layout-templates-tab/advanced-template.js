@@ -158,6 +158,28 @@
                 }
             });
 
+            // CRITICAL FIX (v3.2.0): Listen for profile changes and reload canvas if Template 6 is active
+            $(document).on('taics_profile_changed.advanced-builder', function(e, profileNumber) {
+                console.log('🔄 Profile changed to:', profileNumber, '- checking if canvas needs reload');
+
+                const currentTemplate = $('input[name="layout_template"]:checked').val();
+                if (parseInt(currentTemplate) === 6) {
+                    // Give profile-buttons.js time to set canvasData in our object
+                    setTimeout(function() {
+                        if (self.canvasData && self.canvasData.length > 0) {
+                            console.log('✅ Reloading Template 6 canvas from profile data');
+                            self.setValue(self.canvasData);
+                        } else {
+                            console.log('ℹ️ Profile has no canvas data - clearing canvas');
+                            self.$canvas.empty();
+                            self.$canvas.html('<p class="taics-canvas-placeholder">Drag elements here to build your custom layout</p>');
+                        }
+                    }, 200);
+                } else {
+                    console.log('⏭️ Template 6 not active, canvas will auto-load when switched');
+                }
+            });
+
             // Check initial state ALWAYS - even if Template 6 is not selected yet
             // This ensures canvas data is loaded when user switches to Template 6 later
             const initialTemplate = $('input[name="layout_template"]:checked').val();

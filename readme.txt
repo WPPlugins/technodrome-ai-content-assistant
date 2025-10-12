@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 3.1.0
+Stable tag: 3.2.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,7 @@ Technodrome AI Content Assistant is a powerful content generation plugin that in
 * **Full Integration**: Seamless integration with categories and post management
 * **Smart Language Selector**: Search by language name, country, or flag
 * **Content History**: Track and manage all generated content
+* **Bulk Generation**: Generate multiple articles at once with queue management (v3.2.0+)
 
 = AI Provider Support =
 
@@ -56,7 +57,7 @@ Technodrome AI Content Assistant is a powerful content generation plugin that in
 **Pro Version (Coming Soon):**
 * Unlimited content rules
 * Advanced AI templates
-* Bulk content generation
+* Enhanced bulk generation features
 * Custom brand voice training
 * Priority AI processing
 * Advanced analytics
@@ -131,6 +132,29 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 6. Settings and configuration panel
 
 == Changelog ==
+
+= 3.2.0 - 2025-01-23 =
+* **MAJOR FEATURE:** Bulk Article Generation - generate multiple articles at once with intelligent queue management
+* **NEW:** Batch processing - process 1-5 articles simultaneously in configurable batches
+* **NEW:** Real-time queue management with Pause/Resume/Cancel controls
+* **NEW:** Bulk analytics dashboard showing Total/Completed/Processing/Failed articles with live statistics
+* **NEW:** Progress tracking with visual progress bar and estimated completion time
+* **NEW:** Topic input with multi-line textarea (one topic per line) and real-time counter
+* **NEW:** Smart delays - configurable delay between batches (0-60 seconds) to prevent API throttling
+* **NEW:** Error handling - failed articles are marked and tracked, processing continues with remaining items
+* **IMPROVEMENT:** Queue system with complete state management (pending/processing/completed/failed/cancelled statuses)
+* **IMPROVEMENT:** Real-time updates with status icons (⏳ Pending, 🔄 Processing, ✅ Completed, ❌ Failed, ⛔ Cancelled)
+* **IMPROVEMENT:** Responsive two-column layout (input + queue/analytics) with mobile support
+* **IMPROVEMENT:** Color-coded status indicators with smooth animations and pulse effects
+* **TECHNICAL:** Uses existing taics_generate_content AJAX handler - no new PHP/database required
+* **TECHNICAL:** Profile-based generation - uses Active Profile settings for all articles
+* **USE CASES:** Content calendar filling, topic research batch, multi-language content, SEO creation, emergency publishing
+
+= 3.1.1 - 2025-01-22 =
+* **CRITICAL FIX:** Resolved Template 6 canvas persistence issue - canvas data now properly loads even when plugin initializes on different tabs
+* **FIX:** Added placeholder object creation for TAICS_Advanced_Template when module hasn't loaded yet, preventing canvas data loss
+* **IMPROVEMENT:** Enhanced profile-buttons.js to always set canvasData in Advanced Template object regardless of current tab
+* **TECHNICAL:** Improved canvas data initialization logic to handle asynchronous module loading scenarios
 
 = 3.1.0 - 2025-01-20 =
 * **NEW FEATURE:** Structure Name field added to Content Rules tab for organizing custom content structures
