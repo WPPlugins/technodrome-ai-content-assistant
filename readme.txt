@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 3.0.0
+Stable tag: 3.1.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -131,6 +131,24 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 6. Settings and configuration panel
 
 == Changelog ==
+
+= 3.1.0 - 2025-01-20 =
+* **NEW FEATURE:** Structure Name field added to Content Rules tab for organizing custom content structures
+* **NEW FEATURE:** Writing Guidelines editor - define custom writing instructions, style guidelines, and formatting rules
+* **NEW FEATURE:** Web Sources input - add up to 5 URLs as reference sources for AI content generation
+* **NEW FEATURE:** Structure Preview panel - real-time preview of headings structure with visual formatting
+* **NEW FEATURE:** Web Sources validation with traffic light system (red/yellow/green) for URL status
+* **IMPROVEMENT:** Enhanced Content Structure Builder with complete workflow: Name → Guidelines → Sources → Headings → Preview
+* **IMPROVEMENT:** Unicode character support - Serbian Cyrillic and special characters now save correctly (fixed JSON_UNESCAPED_UNICODE issue)
+* **IMPROVEMENT:** AI content generation quality - increased max_tokens from 2x to 3x word count for all 5 AI providers (OpenAI, Anthropic, Google, DeepSeek, Cohere)
+* **IMPROVEMENT:** Template 6 Custom Builder persistence - canvas data now properly loads when plugin initializes, even before Layout Tab is accessed
+* **FIX:** Resolved Template 6 canvas preview loss after plugin reload - added initialization logic to restore canvas elements
+* **FIX:** Fixed profile save/load for structure_name field - properly sanitized and stored in database
+* **FIX:** Corrected headings array handling - fixed sanitization to support both array and string formats
+* **FIX:** WordPress Coding Standards compliance - added phpcs:disable comments for legitimate third-party embed scripts (TikTok, Twitter, Instagram)
+* **TECHNICAL:** Added JSON_UNESCAPED_UNICODE flag to profile manager for proper UTF-8 character storage
+* **TECHNICAL:** Enhanced advanced-template.js initialization to check for pre-loaded canvas data
+* **TECHNICAL:** Improved profile-buttons.js to properly load and restore all Content Rules fields
 
 = 3.0.0 - 2025-01-17 =
 * **MAJOR RELEASE:** Introduced Template 6 - Custom Builder with advanced drag & drop canvas

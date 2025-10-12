@@ -1,5 +1,67 @@
 # Changelog
 
+## Version 3.1.0 - Content Structure Builder & Enhanced Content Rules (2025-01-20)
+
+### MAJOR FEATURES
+- **Content Structure Builder:** Complete workflow for organizing and structuring AI-generated content
+  - **Structure Name Field:** Name and organize your custom content structures
+  - **Writing Guidelines Editor:** Define custom writing instructions, style guidelines, and formatting rules for AI to follow
+  - **Web Sources Input:** Add up to 5 reference URLs for AI to research and incorporate information
+  - **Structure Preview Panel:** Real-time visual preview of headings structure with proper formatting
+  - **URL Validation System:** Traffic light indicators (🔴 Red/🟡 Yellow/🟢 Green) show URL validity status
+
+### IMPROVEMENTS
+- **Unicode Character Support:** Serbian Cyrillic (Ћ, Ђ, Ж, Љ, Њ, Џ, Ш, Ч, Ц) and all special characters now save correctly
+  - Added `JSON_UNESCAPED_UNICODE` flag to profile manager
+  - Characters no longer convert to escape sequences (e.g., \u017e)
+- **AI Content Quality Enhancement:** Increased `max_tokens` from 2x to 3x word count for all 5 AI providers
+  - **OpenAI:** `max_tokens => word_count * 3`
+  - **Anthropic:** `max_tokens => word_count * 3`
+  - **Google:** `maxOutputTokens => word_count * 3`
+  - **DeepSeek:** `max_tokens => word_count * 3`
+  - **Cohere:** `max_tokens => word_count * 3`
+  - AI now generates complete articles without premature cutoff (fixes 90% text issue)
+- **Template 6 Canvas Persistence:** Enhanced initialization logic to properly restore canvas elements
+  - Canvas data loads even when plugin starts on different tab
+  - Added initialization checks for pre-loaded canvas data
+  - Canvas elements auto-restore when Layout Tab is accessed
+
+### BUG FIXES
+- **Template 6 Preview Loss:** Fixed canvas reset after plugin reload/page refresh
+  - Added persistent storage check in `advanced-template.js init()`
+  - Canvas data now loads from `this.canvasData` if set before initialization
+- **Profile Save/Load for Structure Name:** Properly sanitized and stored in database
+  - Added `structure_name` field to Content Rules sanitization
+  - Field now loads and resets correctly when switching profiles
+- **Headings Array Handling:** Fixed sanitization to support both array and string formats
+  - `sanitize_content_rules()` now checks `is_array()` before processing
+  - Prevents PHP errors when headings arrive as arrays from frontend
+- **WordPress Coding Standards:** Added `phpcs:disable` comments for legitimate third-party embed scripts
+  - TikTok embed script: Required for TikTok functionality
+  - Twitter/X embed script: Required for Twitter/X functionality
+  - Instagram embed script: Required for Instagram functionality
+
+### TECHNICAL CHANGES
+- **Profile Manager Enhancement:**
+  - Added `JSON_UNESCAPED_UNICODE` flag to `wp_json_encode()` calls
+  - Enhanced `sanitize_content_rules()` to handle `structure_name` field
+  - Fixed array/string detection for headings field
+- **JavaScript Improvements:**
+  - `advanced-template.js`: Added canvas data initialization check in `init()`
+  - `profile-buttons.js`: Added `structure_name` load/reset in profile switching
+  - Canvas loading logic now checks if Template 6 is active before rendering
+- **AI Provider Updates:**
+  - Updated all 5 provider classes with increased `max_tokens` multiplier
+  - Ensures consistent content generation across all AI models
+
+### CONTENT RULES TAB STRUCTURE
+The Content Rules tab now provides a complete content structuring workflow:
+1. **Structure Name:** Name your content structure (e.g., "Tech Review Template")
+2. **Writing Guidelines:** Define tone, style, formatting rules
+3. **Web Sources:** Add reference URLs (with validation indicators)
+4. **Headings Editor:** Create custom heading structure
+5. **Structure Preview:** See real-time formatted preview
+
 ## Version 3.0.0 - Custom Builder & Advanced Canvas (2025-01-17)
 
 ### MAJOR FEATURES

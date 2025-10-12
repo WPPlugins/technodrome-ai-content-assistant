@@ -42,7 +42,8 @@ class TAICS_Profile_Manager {
             'api_key' => '',
         ),
         'content_rules' => array(
-            'headings' => '',
+            'structure_name' => '',
+            'headings' => array(),
             'guidelines' => '',
             'web_sources' => array(),
         ),
@@ -105,7 +106,8 @@ class TAICS_Profile_Manager {
         }
 
         try {
-            $json_data = wp_json_encode($profile_data);
+            // Use JSON_UNESCAPED_UNICODE to preserve Serbian/Croatian characters (Č, Ć, Š, Ž, etc.)
+            $json_data = wp_json_encode($profile_data, JSON_UNESCAPED_UNICODE);
             if (false === $json_data) {
                 throw new Exception('JSON encode error: ' . json_last_error_msg());
             }
@@ -539,9 +541,37 @@ class TAICS_Profile_Manager {
         if (!is_array($rules)) {
             return self::$default_profile['content_rules'];
         }
+
+        // Sanitize headings - can be array or string
+        $headings = '';
+        if (isset($rules['headings'])) {
+            if (is_array($rules['headings'])) {
+                // If it's an array, sanitize each item
+                $headings = array_map('sanitize_text_field', $rules['headings']);
+            } elseif (is_string($rules['headings'])) {
+                // If it's a string, use wp_kses_post
+                $headings = wp_kses_post($rules['headings']);
+            }
+        }
+
+        // Sanitize guidelines - string only
+        $guidelines = '';
+        if (isset($rules['guidelines'])) {
+            if (is_string($rules['guidelines'])) {
+                $guidelines = wp_kses_post($rules['guidelines']);
+            }
+        }
+
+        // Sanitize structure_name
+        $structure_name = '';
+        if (isset($rules['structure_name']) && is_string($rules['structure_name'])) {
+            $structure_name = sanitize_text_field($rules['structure_name']);
+        }
+
         return [
-            'headings' => isset($rules['headings']) ? wp_kses_post($rules['headings']) : '',
-            'guidelines' => isset($rules['guidelines']) ? wp_kses_post($rules['guidelines']) : '',
+            'structure_name' => $structure_name,
+            'headings' => $headings,
+            'guidelines' => $guidelines,
             'web_sources' => isset($rules['web_sources']) ? $this->sanitize_web_sources($rules['web_sources']) : [],
         ];
     }

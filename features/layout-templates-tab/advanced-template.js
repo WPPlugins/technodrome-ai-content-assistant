@@ -36,10 +36,23 @@
             this.bindEvents();
             this.listenForTemplateChanges();
 
-            // If there is saved data in canvasData, load it into the canvas
+            // CRITICAL: Check if canvas data was set BEFORE init() was called
+            // This happens when profile loads before user opens Layout Tab
             if (this.canvasData && this.canvasData.length > 0) {
-                console.log('Loading previously saved canvas data during init');
-                this.setValue(this.canvasData);
+                console.log('✅ Canvas data exists from profile load - checking if Template 6 is active');
+
+                // Check if Template 6 is currently selected
+                const currentTemplate = $('input[name="layout_template"]:checked').val();
+                if (parseInt(currentTemplate) === 6) {
+                    console.log('✅ Template 6 is active - loading canvas immediately');
+                    setTimeout(() => {
+                        this.setValue(this.canvasData);
+                    }, 100);
+                } else {
+                    console.log('⏳ Template 6 not active yet - canvas will auto-load when user switches to T6');
+                }
+            } else {
+                console.log('ℹ️ No canvas data found during init (this is normal for new/empty profiles)');
             }
 
             console.log('TAICS Advanced Template Builder initialized');
@@ -123,6 +136,18 @@
                     if (self.$builderSection.length > 0) {
                         self.$builderSection.slideDown(300);
                     }
+
+                    // IMPORTANT: Load saved canvas data if it exists and canvas is empty
+                    if (self.canvasData && self.canvasData.length > 0) {
+                        const currentElements = self.$canvas.find('.taics-canvas-element').length;
+                        if (currentElements === 0) {
+                            console.log('Loading saved canvas data when Template 6 becomes visible');
+                            setTimeout(function() {
+                                self.setValue(self.canvasData);
+                            }, 350); // Wait for animation to complete
+                        }
+                    }
+
                     console.log('Element Palette shown for Template 6');
                 } else {
                     // Hide Element Palette for other templates
@@ -133,10 +158,23 @@
                 }
             });
 
-            // Check initial state
+            // Check initial state ALWAYS - even if Template 6 is not selected yet
+            // This ensures canvas data is loaded when user switches to Template 6 later
             const initialTemplate = $('input[name="layout_template"]:checked').val();
             if (parseInt(initialTemplate) === 6 && this.$builderSection.length > 0) {
                 this.$builderSection.show();
+
+                // Load saved canvas data on initial load if Template 6 is selected
+                if (this.canvasData && this.canvasData.length > 0) {
+                    console.log('Loading saved canvas data on initial Template 6 load');
+                    setTimeout(function() {
+                        self.setValue(self.canvasData);
+                    }, 100);
+                }
+            } else {
+                // Even if Template 6 is NOT selected, check if there's saved canvas data
+                // and load it when Template 6 becomes visible later
+                console.log('Template 6 not initially selected, but canvas data will auto-load when switched to T6');
             }
         },
 
@@ -362,13 +400,16 @@
 
             if (!data || !Array.isArray(data) || data.length === 0) {
                 console.log('No advanced template data to load');
+                this.canvasData = []; // Clear canvas data
                 return;
             }
 
+            // ALWAYS store data first
+            this.canvasData = data;
+
             // Check if canvas is initialized
             if (!this.$canvas || this.$canvas.length === 0) {
-                console.log('Canvas not initialized yet, storing data for later');
-                this.canvasData = data;
+                console.log('Canvas not initialized yet, data stored for later auto-load');
                 return;
             }
 
@@ -415,8 +456,7 @@
                 }
             });
 
-            this.canvasData = data;
-            console.log('Advanced Template loaded successfully');
+            console.log('Advanced Template loaded successfully - ' + data.length + ' elements rendered');
         },
 
         previewLayout: function() {

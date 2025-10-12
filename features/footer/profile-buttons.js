@@ -259,6 +259,9 @@
         },
         
         loadContentRulesData: function(contentRules) {
+            // Load Structure Name
+            $('#taics-structure-name').val(contentRules.structure_name || '');
+
             if (window.TAICS_Headings_Editor && typeof window.TAICS_Headings_Editor.setValue === 'function') {
                 window.TAICS_Headings_Editor.setValue(contentRules.headings || '');
             } else {
@@ -335,8 +338,9 @@
             const lastProvider = localStorage.getItem('taics_provider') || 'google';
             const lastModel = localStorage.getItem('taics_model') || '';
             const lastApiKey = localStorage.getItem('taics_api_key') || '';
-            
+
             $('#taics-topic').val('');
+            $('#taics-structure-name').val('');
 
             if (window.TAICS_Language_Select && typeof window.TAICS_Language_Select.setValue === 'function') {
                 window.TAICS_Language_Select.setValue('en-US');

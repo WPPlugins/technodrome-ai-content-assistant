@@ -99,7 +99,7 @@
         
         collectProfileData: function() {
             const languageCode = this.getSelectedLanguage();
-            
+
             return {
                 topic: $('#taics-topic').val() || '',
                 content_type: $('#taics-content-type').val() || 'news',
@@ -114,8 +114,9 @@
                     api_key: $('#taics-api-key').val() || ''
                 },
                 content_rules: {
-                    headings: $('#taics-headings-editor').val() || '',
-                    guidelines: $('#taics-guidelines-editor').val() || '',
+                    structure_name: $('#taics-structure-name').val() || '',
+                    headings: this.collectHeadings(),
+                    guidelines: this.collectGuidelines(),
                     web_sources: this.collectWebSources()
                 },
                 layout_template: this.collectLayoutTemplateData(),
@@ -138,7 +139,37 @@
             return 'en-US';
         },
         
+        collectHeadings: function() {
+            // Use module getValue() if available
+            if (window.TAICS_Headings_Editor && typeof window.TAICS_Headings_Editor.getValue === 'function') {
+                return window.TAICS_Headings_Editor.getValue();
+            }
+            // Fallback to direct DOM access
+            const headings = [];
+            $('.taics-heading-input').each(function() {
+                const value = $(this).val().trim();
+                if (value) {
+                    headings.push(value);
+                }
+            });
+            return headings;
+        },
+
+        collectGuidelines: function() {
+            // Use module getValue() if available
+            if (window.TAICS_Guidelines_Editor && typeof window.TAICS_Guidelines_Editor.getValue === 'function') {
+                return window.TAICS_Guidelines_Editor.getValue();
+            }
+            // Fallback to direct DOM access
+            return $('#taics-writing-guidelines').val() || '';
+        },
+
         collectWebSources: function() {
+            // Use module getValue() if available
+            if (window.TAICS_Websources_Input && typeof window.TAICS_Websources_Input.getValue === 'function') {
+                return window.TAICS_Websources_Input.getValue();
+            }
+            // Fallback to direct DOM access
             const sources = [];
             $('.taics-websource-input, .taics-web-source-input').each(function() {
                 const value = $(this).val().trim();

@@ -16,7 +16,7 @@ class TAICS_Provider_Openai {
         $request_data = array(
             'model' => $args['model'] ?: 'gpt-4o',
             'messages' => array(array('role' => 'user', 'content' => $prompt)),
-            'max_tokens' => intval($args['word_count']) * 2,
+            'max_tokens' => intval($args['word_count']) * 3, // Increased from *2 to *3 for complete content
             'temperature' => 0.7
         );
         
@@ -45,7 +45,7 @@ class TAICS_Provider_Anthropic {
         $prompt = TAICS_Content_Generator::build_prompt($args);
         $request_data = array(
             'model' => $args['model'] ?: 'claude-3-5-sonnet-20241022',
-            'max_tokens' => intval($args['word_count']) * 2,
+            'max_tokens' => intval($args['word_count']) * 3, // Increased from *2 to *3 for complete content
             'messages' => array(array('role' => 'user', 'content' => $prompt))
         );
         
@@ -77,7 +77,7 @@ class TAICS_Provider_Google {
             'contents' => array(array('parts' => array(array('text' => $prompt)))),
             'generationConfig' => array(
                 'temperature' => 0.7,
-                'maxOutputTokens' => intval($args['word_count']) * 2
+                'maxOutputTokens' => intval($args['word_count']) * 3 // Increased from *2 to *3 for complete content
             )
         );
         
@@ -116,7 +116,7 @@ class TAICS_Provider_Deepseek {
         $request_data = array(
             'model' => $args['model'] ?: 'deepseek-chat',
             'messages' => array(array('role' => 'user', 'content' => $prompt)),
-            'max_tokens' => intval($args['word_count']) * 2,
+            'max_tokens' => intval($args['word_count']) * 3, // Increased from *2 to *3 for complete content
             'temperature' => 0.7
         );
         
@@ -146,7 +146,7 @@ class TAICS_Provider_Cohere {
         $request_data = array(
             'model' => $args['model'] ?: 'command-r-plus',
             'message' => $prompt,
-            'max_tokens' => intval($args['word_count']) * 2,
+            'max_tokens' => intval($args['word_count']) * 3, // Increased from *2 to *3 for complete content
             'temperature' => 0.7
         );
         

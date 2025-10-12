@@ -855,19 +855,25 @@ class TAICS_Content_Generator {
         }
 
         // TikTok
+        // phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Required for TikTok embed functionality
         if (preg_match('/tiktok\.com\/@[\w.-]+\/video\/(\d+)/i', $url, $match)) {
             return '<div class="taics-video-embed"><blockquote class="tiktok-embed" cite="' . esc_url($url) . '" data-video-id="' . $match[1] . '"><section></section></blockquote><script async src="https://www.tiktok.com/embed.js"></script></div>';
         }
+        // phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
 
         // X (Twitter)
+        // phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Required for Twitter embed functionality
         if (preg_match('/(?:twitter|x)\.com\/\w+\/status\/(\d+)/i', $url)) {
             return '<div class="taics-video-embed"><blockquote class="twitter-tweet"><a href="' . esc_url($url) . '"></a></blockquote><script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script></div>';
         }
+        // phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
 
         // Instagram
+        // phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Required for Instagram embed functionality
         if (preg_match('/instagram\.com\/(p|reel)\/([A-Za-z0-9_-]+)/i', $url, $match)) {
             return '<div class="taics-video-embed"><blockquote class="instagram-media" data-instgrm-permalink="' . esc_url($url) . '"><a href="' . esc_url($url) . '"></a></blockquote><script async src="//www.instagram.com/embed.js"></script></div>';
         }
+        // phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
 
         // Fallback: simple link
         return '<p><a href="' . esc_url($url) . '" target="_blank" rel="noopener">' . esc_html($url) . '</a></p>';
