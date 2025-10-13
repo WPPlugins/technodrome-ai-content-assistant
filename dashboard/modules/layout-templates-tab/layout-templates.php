@@ -137,6 +137,10 @@ $photo_positions = array();
                         <span class="taics-template-number">1</span>
                         <span class="taics-plan-badge taics-plan-free">FREE</span>
                     </div>
+                    <div class="taics-template-info">
+                        <h4><?php esc_html_e('Text Only Layout', 'technodrome-ai-content-assistant'); ?></h4>
+                        <p><?php esc_html_e('Clean text-only layout without images.', 'technodrome-ai-content-assistant'); ?></p>
+                    </div>
                     <div class="taics-template-preview">
                         <div class="taics-preview-layout">
                             <div class="taics-text-block"><?php esc_html_e('Text Only Layout', 'technodrome-ai-content-assistant'); ?></div>
@@ -144,10 +148,6 @@ $photo_positions = array();
                             <div class="taics-text-line"></div>
                             <div class="taics-text-line"></div>
                         </div>
-                    </div>
-                    <div class="taics-template-info">
-                        <h4><?php esc_html_e('Text Only Layout', 'technodrome-ai-content-assistant'); ?></h4>
-                        <p><?php esc_html_e('Clean text-only layout without images.', 'technodrome-ai-content-assistant'); ?></p>
                     </div>
                 </label>
 
@@ -159,16 +159,16 @@ $photo_positions = array();
                         <span class="taics-template-number">2</span>
                         <span class="taics-plan-badge taics-plan-pro">PRO</span>
                     </div>
+                    <div class="taics-template-info">
+                        <h4><?php esc_html_e('Single Image Layout', 'technodrome-ai-content-assistant'); ?></h4>
+                        <p><?php esc_html_e('Features a single prominent image.', 'technodrome-ai-content-assistant'); ?></p>
+                    </div>
                     <div class="taics-template-preview">
                         <div class="taics-preview-layout">
                             <div class="taics-image-block taics-green" style="width: 100%; height: 50px; line-height: 50px;">G</div>
                             <div class="taics-text-line"></div>
                             <div class="taics-text-line"></div>
                         </div>
-                    </div>
-                    <div class="taics-template-info">
-                        <h4><?php esc_html_e('Single Image Layout', 'technodrome-ai-content-assistant'); ?></h4>
-                        <p><?php esc_html_e('Features a single prominent image.', 'technodrome-ai-content-assistant'); ?></p>
                     </div>
                 </label>
 
@@ -180,16 +180,16 @@ $photo_positions = array();
                         <span class="taics-template-number">3</span>
                         <span class="taics-plan-badge taics-plan-pro">PRO</span>
                     </div>
+                    <div class="taics-template-info">
+                        <h4><?php esc_html_e('Vertical Split Layout', 'technodrome-ai-content-assistant'); ?></h4>
+                        <p><?php esc_html_e('Two images stacked with text in between.', 'technodrome-ai-content-assistant'); ?></p>
+                    </div>
                     <div class="taics-template-preview">
                         <div class="taics-preview-layout">
                             <div class="taics-image-block taics-green"><?php esc_html_e('Green (1)', 'technodrome-ai-content-assistant'); ?></div>
                             <div class="taics-text-line"></div>
                             <div class="taics-image-block taics-blue"><?php esc_html_e('Blue (2)', 'technodrome-ai-content-assistant'); ?></div>
                         </div>
-                    </div>
-                    <div class="taics-template-info">
-                        <h4><?php esc_html_e('Vertical Split Layout', 'technodrome-ai-content-assistant'); ?></h4>
-                        <p><?php esc_html_e('Two images stacked with text in between.', 'technodrome-ai-content-assistant'); ?></p>
                     </div>
                 </label>
 
@@ -201,6 +201,10 @@ $photo_positions = array();
                         <span class="taics-template-number">4</span>
                         <span class="taics-plan-badge taics-plan-premium">PREMIUM</span>
                     </div>
+                    <div class="taics-template-info">
+                        <h4><?php esc_html_e('Gallery Style', 'technodrome-ai-content-assistant'); ?></h4>
+                        <p><?php esc_html_e('Three images in gallery formation.', 'technodrome-ai-content-assistant'); ?></p>
+                    </div>
                     <div class="taics-template-preview">
                         <div class="taics-preview-layout">
                             <div class="taics-three-column">
@@ -211,10 +215,6 @@ $photo_positions = array();
                             <div class="taics-text-line"></div>
                         </div>
                     </div>
-                    <div class="taics-template-info">
-                        <h4><?php esc_html_e('Gallery Style', 'technodrome-ai-content-assistant'); ?></h4>
-                        <p><?php esc_html_e('Three images in gallery formation.', 'technodrome-ai-content-assistant'); ?></p>
-                    </div>
                 </label>
 
                 <!-- Template 5: Magazine Layout (PREMIUM) -->
@@ -224,6 +224,10 @@ $photo_positions = array();
                     <div class="taics-template-header">
                         <span class="taics-template-number">5</span>
                         <span class="taics-plan-badge taics-plan-premium">PREMIUM</span>
+                    </div>
+                    <div class="taics-template-info">
+                        <h4><?php esc_html_e('Magazine Layout', 'technodrome-ai-content-assistant'); ?></h4>
+                        <p><?php esc_html_e('Large main image with two smaller images.', 'technodrome-ai-content-assistant'); ?></p>
                     </div>
                     <div class="taics-template-preview">
                         <div class="taics-preview-layout">
@@ -236,10 +240,6 @@ $photo_positions = array();
                             </div>
                             <div class="taics-text-line"></div>
                         </div>
-                    </div>
-                    <div class="taics-template-info">
-                        <h4><?php esc_html_e('Magazine Layout', 'technodrome-ai-content-assistant'); ?></h4>
-                        <p><?php esc_html_e('Large main image with two smaller images.', 'technodrome-ai-content-assistant'); ?></p>
                     </div>
                 </label>
 

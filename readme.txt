@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 3.2.0
+Stable tag: 3.2.1
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -129,11 +129,14 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 3. Language selector with 40+ options  
 4. Generated content preview and editing
 5. Content history and management
-6. Settings and configuration panel
+6. Settings and configuration panel 
 
 == Changelog ==
 
-= 3.2.0 - 2025-01-23 =
+= 3.2.1 - 2025-10-13 =
+* **TECHNICAL:** Name postions of Templates 1-6
+
+= 3.2.0 - 2025-10-12 =
 * **MAJOR FEATURE:** Bulk Article Generation - generate multiple articles at once with intelligent queue management
 * **NEW:** Batch processing - process 1-5 articles simultaneously in configurable batches
 * **NEW:** Real-time queue management with Pause/Resume/Cancel controls
@@ -150,13 +153,13 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 * **TECHNICAL:** Profile-based generation - uses Active Profile settings for all articles
 * **USE CASES:** Content calendar filling, topic research batch, multi-language content, SEO creation, emergency publishing
 
-= 3.1.1 - 2025-01-22 =
+= 3.1.1 - 2025-10-11 =
 * **CRITICAL FIX:** Resolved Template 6 canvas persistence issue - canvas data now properly loads even when plugin initializes on different tabs
 * **FIX:** Added placeholder object creation for TAICS_Advanced_Template when module hasn't loaded yet, preventing canvas data loss
 * **IMPROVEMENT:** Enhanced profile-buttons.js to always set canvasData in Advanced Template object regardless of current tab
 * **TECHNICAL:** Improved canvas data initialization logic to handle asynchronous module loading scenarios
 
-= 3.1.0 - 2025-01-20 =
+= 3.1.0 - 2025-10-10 =
 * **NEW FEATURE:** Structure Name field added to Content Rules tab for organizing custom content structures
 * **NEW FEATURE:** Writing Guidelines editor - define custom writing instructions, style guidelines, and formatting rules
 * **NEW FEATURE:** Web Sources input - add up to 5 URLs as reference sources for AI content generation
@@ -174,7 +177,7 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 * **TECHNICAL:** Enhanced advanced-template.js initialization to check for pre-loaded canvas data
 * **TECHNICAL:** Improved profile-buttons.js to properly load and restore all Content Rules fields
 
-= 3.0.0 - 2025-01-17 =
+= 3.0.0 - 2025-10-17 =
 * **MAJOR RELEASE:** Introduced Template 6 - Custom Builder with advanced drag & drop canvas
 * **NEW FEATURE:** Custom Builder allows users to construct custom article layouts by dragging and dropping elements (AI Text, Photos, Custom Text, Video Embed, iFrame Embed)
 * **NEW FEATURE:** Video Embed element with support for YouTube, Vimeo, TikTok, Twitter/X, and Instagram embeds
@@ -191,7 +194,7 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 * **TECHNICAL:** Implemented proper canvas data flow: JavaScript collection → AJAX → Profile Manager → Database → Content Generator
 * **SECURITY:** All canvas elements are sanitized: URLs with esc_url_raw(), HTML content with wp_kses_post(), text fields with sanitize_text_field()
 
-= 2.7.1 - 2025-01-16 =
+= 2.7.1 - 2025-10-16 =
 * **NEW FEATURE:** Added photo link functionality - images in articles can now be clickable and redirect to custom URLs
 * **IMPROVEMENT:** Photo links persist across profile switches and tab navigation
 * **IMPROVEMENT:** Photo links are properly saved in user metadata and sent during content generation

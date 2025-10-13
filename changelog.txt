@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 3.2.1 - Custom Builder & Advanced Canvas (2025-01-17)
+### IMPROVEMENTS
+- **Technical:** Name postions of Templates 1-6
+
 ## Version 3.2.0 - Bulk Article Generation & Queue Management (2025-01-23)
 
 ### MAJOR FEATURES
