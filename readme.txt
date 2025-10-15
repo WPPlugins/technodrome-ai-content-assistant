@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 3.2.1
+Stable tag: 3.2.2
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,11 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 6. Settings and configuration panel 
 
 == Changelog ==
+
+= 3.2.2 - 2025-10-14 =
+* **NEW:** Added full interface translations for Spanish (es_ES), Mexican Spanish (es_MX), French (fr_FR), Serbian (sr_RS), Russian (ru_RU), German (de_DE), Japanese (ja), and Chinese (zh_CN).
+* **IMPROVEMENT:** The plugin interface will now automatically switch to the user's selected WordPress language.
+* **IMPROVEMENT:** If a translation is missing for a specific string, it will correctly fall back to English.
 
 = 3.2.1 - 2025-10-13 =
 * **TECHNICAL:** Name postions of Templates 1-6

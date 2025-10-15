@@ -1,0 +1,1688 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Technodrome AI Content Assistant\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-10-15 17:28+0000\n"
+"PO-Revision-Date: 2025-10-15 18:23+0000\n"
+"Last-Translator: \n"
+"Language-Team: German\n"
+"Language: de_DE\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Loco https://localise.biz/\n"
+"X-Loco-Version: 2.8.0; wp-6.8.3; php-8.1.33\n"
+"X-Domain: technodrome-ai-content-assistant"
+
+#: dashboard/modules/extras-tab/extras.php:197
+msgid "(One topic per line)"
+msgstr "(Ein Thema pro Zeile)"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:84
+msgid "[Article Title]"
+msgstr ""
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:41
+msgid "a) Select Photos for Template Positions"
+msgstr "a) Wählen Sie Fotos zur Vorlage Positionen"
+
+#: includes/class-content-generator.php:39
+msgid "Active profile ID is required."
+msgstr "Aktives Profil-ID erforderlich ist."
+
+#: dashboard/modules/footer/footer.php:181
+msgid "Active Profile:"
+msgstr "Aktive Profil:"
+
+#: dashboard/modules/extras-tab/extras.php:138
+msgid "Add articles to the schedule to see them here."
+msgstr "Fügen Sie Artikel hinzu, um den Zeitplan zu, sehen Sie hier."
+
+#: dashboard/modules/generate-tab/generate.php:132
+msgid "Add Content Title"
+msgstr "Inhalt Hinzufügen, Titel"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:48
+msgid "Add Heading"
+msgstr "Überschrift Hinzufügen"
+
+#: dashboard/modules/extras-tab/extras.php:104
+msgid "Add notes about this scheduled article..."
+msgstr "Hinzufügen von Notizen über das geplante Artikel..."
+
+#: dashboard/modules/content-rules-tab/content-rules.php:120
+msgid "Add Source"
+msgstr "Quelle Hinzufügen"
+
+#: dashboard/modules/extras-tab/extras.php:114
+msgid "Add to Schedule"
+msgstr "Hinzufügen zu Planen"
+
+#: dashboard/modules/extras-tab/extras.php:312
+msgid "Add topics to start bulk generation."
+msgstr "Hinzufügen von Themen zu starten bulk-generation."
+
+#: dashboard/modules/extras-tab/extras.php:9
+msgid "Additional tools and functionality for enhanced content creation"
+msgstr ""
+"Zusätzliche tools und Funktionen für eine verbesserte Erstellung von Inhalten"
+
+#. Description of the plugin
+msgid ""
+"Advanced AI content generation plugin with multiple AI providers, profile "
+"system, layout templates, and content rules for WordPress."
+msgstr ""
+"Advanced AI-content-generation-plugin mit mehreren AI-Anbieter, Profil-"
+"system, layout-Vorlagen und Inhalte-Regeln für WordPress."
+
+#: dashboard/modules/generate-tab/generate.php:437
+msgid "Advanced reasoning and coding capabilities"
+msgstr "Erweiterte Argumentation-und coding-Fähigkeiten"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:348
+msgid "Advanced Theme Options"
+msgstr "Erweiterte Theme Optionen"
+
+#: dashboard/modules/generate-tab/generate.php:235
+msgid "AI + Content Rules - AI skills combined with your Content Rules (PRO)"
+msgstr ""
+"AI + - Inhalte - Regeln, die KI-Fähigkeiten, kombiniert mit Ihre Inhalt-"
+"Regeln (PRO)"
+
+#: technodrome-ai-content-assistant.php:171
+msgid "AI Content"
+msgstr "AI Inhalt"
+
+#: dashboard/modules/header/header.php:74
+msgid "AI CONTENT ASSISTANT"
+msgstr "AI-CONTENT ASSISTANT"
+
+#: technodrome-ai-content-assistant.php:170
+msgid "AI Content Assistant"
+msgstr "AI-Content Assistant"
+
+#. %s: AI generation error message.
+#: includes/class-content-generator.php:446
+#: includes/class-content-generator.php:1064
+#, php-format
+msgid "AI generation failed: %s"
+msgstr "AI-Generierung ist fehlgeschlagen: %s"
+
+#: dashboard/modules/generate-tab/generate.php:304
+msgid "AI Model"
+msgstr "AI Modell"
+
+#: dashboard/modules/generate-tab/generate.php:279
+#: dashboard/modules/generate-tab/generate.php:289
+msgid "AI Provider"
+msgstr "AI-Anbieter"
+
+#: dashboard/modules/footer/footer.php:166
+msgid "AI Provider Connection Status - Click to refresh"
+msgstr "AI-Anbieter, Verbindung Status, Klicken Sie auf aktualisieren"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:279
+msgid "AI Text"
+msgstr "AI Text"
+
+#: dashboard/modules/generate-tab/generate.php:233
+msgid "AI Without Rules - Standard AI generation"
+msgstr "AI Ohne Regeln - Standard AI-generation"
+
+#. 1: version number, 2: author link, 3: year
+#: dashboard/modules/header/header.php:81
+#, php-format
+msgid "AI-powered content generation v%1$s by %2$s %3$s"
+msgstr "AI-powered content-generation-v%1$s von %2$s %3$s"
+
+#: includes/class-ajax-handler.php:647
+msgid "All fields are required."
+msgstr "Alle Felder sind erforderlich."
+
+#: technodrome-ai-content-assistant.php:419
+msgid "An error occurred. Please try again."
+msgstr "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut."
+
+#: includes/class-ai-providers.php:197
+msgid "Anthropic"
+msgstr "Anthropische"
+
+#: dashboard/modules/generate-tab/generate.php:294
+msgid "Anthropic (Claude)"
+msgstr "Anthropische (Claude)"
+
+#: includes/class-ai-providers.php:66
+msgid "Anthropic API error"
+msgstr "Anthropische API-Fehler"
+
+#: dashboard/modules/generate-tab/generate.php:426
+msgid "Anthropic Claude"
+msgstr "Anthropische Claude"
+
+#: dashboard/modules/footer/footer.php:238
+msgid "API Connected"
+msgstr "API Verbunden"
+
+#: dashboard/modules/generate-tab/generate.php:328
+msgid "API Key"
+msgstr "API-Schlüssel"
+
+#: includes/class-content-generator.php:415
+#: includes/class-content-generator.php:1027
+msgid "API key is required for AI provider"
+msgstr "API-Schlüssel ist erforderlich für die KI-Anbieter"
+
+#: dashboard/modules/generate-tab/generate.php:448
+msgid "API key is required for this provider."
+msgstr "API-Schlüssel ist erforderlich für diese Anbieter."
+
+#: dashboard/modules/generate-tab/generate.php:344
+msgid "API keys are stored locally in your browser for security."
+msgstr ""
+"API-Schlüssel gespeichert sind, lokal in Ihrem browser für die Sicherheit."
+
+#: technodrome-ai-content-assistant.php:475
+msgid "Arabic"
+msgstr "Arabisch"
+
+#: dashboard/modules/generate-tab/generate.php:162
+msgid "Article"
+msgstr "Artikel"
+
+#: dashboard/modules/extras-tab/extras.php:215
+msgid "article at a time"
+msgstr "Artikel zu einer Zeit,"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:36
+msgid "Article Headings"
+msgstr "Artikel-Überschriften"
+
+#: includes/class-ajax-handler.php:670
+msgid "Article successfully scheduled with Action Scheduler!"
+msgstr "Artikel erfolgreich geplant mit Action-Scheduler!"
+
+#: dashboard/modules/extras-tab/extras.php:29
+msgid "Article Title"
+msgstr "Artikel Titel"
+
+#: dashboard/modules/extras-tab/extras.php:196
+msgid "Article Topics"
+msgstr "Artikel Themen"
+
+#: dashboard/modules/extras-tab/extras.php:216
+#: dashboard/modules/extras-tab/extras.php:217
+#: dashboard/modules/extras-tab/extras.php:218
+msgid "articles at a time"
+msgstr "Artikel zu einer Zeit,"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:43
+msgid ""
+"Assign photos to template positions: Green (1), Blue (2), Orange (3). Click "
+"to select from WordPress Media Library."
+msgstr ""
+"Ordnen Sie Fotos mit der Vorlage der Positionen: Grün (1) Blau (2) Orange (3)"
+". Wählen Sie aus WordPress Media Library."
+
+#: includes/class-ajax-handler.php:296
+msgid "Auto publish setting saved successfully"
+msgstr "Auto veröffentlichen Einstellung erfolgreich gespeichert"
+
+#: includes/class-ajax-handler.php:286
+msgid "Auto publish value missing"
+msgstr "Auto veröffentlichen-Wert fehlt"
+
+#: dashboard/modules/footer/footer.php:132
+msgid "Auto-publish generated articles"
+msgstr "Auto-generierten Artikel veröffentlichen"
+
+#: dashboard/modules/extras-tab/extras.php:344
+msgid "Avg. Time:"
+msgstr "Avg. Zeit:"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:126
+msgid "b) Choose Template (1-6)"
+msgstr "b) Vorlage Auswählen (1-6)"
+
+#: dashboard/modules/extras-tab/extras.php:178
+msgid "Batch processing"
+msgstr "Batch-Verarbeitung"
+
+#: dashboard/modules/extras-tab/extras.php:212
+msgid "Batch Size"
+msgstr "Batch-Größe"
+
+#: dashboard/modules/generate-tab/generate.php:145
+msgid ""
+"Be specific and descriptive. The AI will use this as the foundation for your "
+"content."
+msgstr ""
+"Spezifisch und beschreibend. Die KI verwenden Sie diese als Grundlage für "
+"Ihre Inhalte."
+
+#: dashboard/modules/generate-tab/generate.php:158
+msgid "Blog Post"
+msgstr "Blog Post"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:191
+msgid "Blue (2)"
+msgstr "Blau (2)"
+
+#: technodrome-ai-content-assistant.php:486
+msgid "Bulgarian"
+msgstr "Bulgarisch"
+
+#: dashboard/modules/extras-tab/extras.php:321
+msgid "Bulk Analytics"
+msgstr "Bulk Analytics"
+
+#: dashboard/modules/extras-tab/extras.php:186
+msgid "Bulk analytics"
+msgstr "Bulk analytics"
+
+#: dashboard/modules/extras-tab/extras.php:169
+msgid "Bulk Article Generation"
+msgstr "Bulk-Artikel Generation"
+
+#: dashboard/modules/extras-tab/extras.php:280
+msgid "Cancel Queue"
+msgstr "Stornieren Warteschlange"
+
+#: dashboard/modules/generate-tab/generate.php:261
+msgid "Casual"
+msgstr "Casual"
+
+#: dashboard/modules/extras-tab/extras.php:41
+#: dashboard/modules/generate-tab/generate.php:182
+msgid "Category"
+msgstr "Kategorie"
+
+#: dashboard/modules/generate-tab/generate.php:141
+msgid "characters"
+msgstr "Zeichen"
+
+#: technodrome-ai-content-assistant.php:474
+msgid "Chinese"
+msgstr "Chinesisch"
+
+#: dashboard/modules/generate-tab/generate.php:249
+msgid ""
+"Choose how AI should handle your Content Rules from the Content Rules tab."
+msgstr ""
+"Wählen Sie, wie AI verarbeiten Ihre Inhalt-Regeln aus dem Inhalt "
+"Registerkarte \"Regeln\"."
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:34
+msgid ""
+"Choose template > Select photos from Media Library > Assign positions > "
+"Generate content"
+msgstr ""
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:142
+msgid "Clean text-only layout without images."
+msgstr "Reinigen nur-text-layout ohne Bilder."
+
+#: dashboard/modules/extras-tab/extras.php:121
+msgid "Clear Form"
+msgstr "Klare Form"
+
+#: dashboard/modules/extras-tab/extras.php:286
+msgid "Clear Topics"
+msgstr "Klare Themen"
+
+#: dashboard/modules/footer/footer.php:204
+msgid "Click Generate Content"
+msgstr "Klicken Sie Inhalte Generieren"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:53
+#: dashboard/modules/layout-templates-tab/layout-templates.php:78
+#: dashboard/modules/layout-templates-tab/layout-templates.php:103
+msgid "Click to select image"
+msgstr "Klicken Sie auf Bild auswählen"
+
+#: includes/class-ai-providers.php:200
+#: dashboard/modules/generate-tab/generate.php:297
+msgid "Cohere"
+msgstr "Zusammenhängend"
+
+#: dashboard/modules/generate-tab/generate.php:441
+msgid "Cohere AI"
+msgstr "Zusammenhängend AI"
+
+#: includes/class-ai-providers.php:166
+msgid "Cohere API error"
+msgstr "Zusammenhängend-API-Fehler"
+
+#: dashboard/modules/extras-tab/extras.php:330
+msgid "COMPLETED"
+msgstr "ABGESCHLOSSEN"
+
+#: dashboard/modules/extras-tab/extras.php:304
+msgid "completed"
+msgstr "abgeschlossen"
+
+#: dashboard/modules/footer/footer.php:239
+msgid "Connection Failed"
+msgstr "Verbindung Fehlgeschlagen"
+
+#: dashboard/modules/generate-tab/generate.php:427
+msgid "Constitutional AI designed for safety and helpfulness"
+msgstr "Verfassungs-AI entwickelt für Sicherheit und Hilfsbereitschaft"
+
+#: technodrome-ai-content-assistant.php:414
+#: includes/class-content-generator.php:995
+#: dashboard/modules/generate-tab/generate.php:450
+msgid "Content generated successfully!"
+msgstr "Inhalte erfolgreich generiert!"
+
+#: dashboard/modules/generate-tab/generate.php:123
+msgid "Content Generation"
+msgstr "Content-Generierung"
+
+#: dashboard/modules/history-tab/history.php:136
+msgid "Content History"
+msgstr "Inhalt Geschichte"
+
+#: dashboard/modules/generate-tab/generate.php:169
+msgid "Content Length"
+msgstr "Content-Length"
+
+#: dashboard/dashboard.php:126
+msgid "Content Rules"
+msgstr "Inhalt Regeln"
+
+#: includes/class-ajax-handler.php:408
+msgid "Content rules saved successfully"
+msgstr "Inhalt Regeln erfolgreich gespeichert"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:9
+msgid "Content Structure Builder"
+msgstr "Inhalt, Struktur Builder"
+
+#: dashboard/modules/generate-tab/generate.php:154
+msgid "Content Type"
+msgstr "Content-Type"
+
+#. %s: original profile name
+#: includes/class-profile-manager.php:339
+#, php-format
+msgid "Copy of %s"
+msgstr "Kopieren von %s"
+
+#: includes/class-content-generator.php:48
+msgid "Could not load settings for the specified profile."
+msgstr "Konnte nicht geladen die Einstellungen für den angegebenen Profil."
+
+#: dashboard/modules/generate-tab/generate.php:125
+msgid ""
+"Create AI-powered content with advanced profile system, generation modes, "
+"templates, and multi-language support"
+msgstr ""
+"Create AI-powered content-erweiterte Profil-system, generation Modi, "
+"Vorlagen und multi-Sprache Unterstützung"
+
+#: dashboard/modules/footer/footer.php:235
+msgid "create article"
+msgstr "Artikel erstellen"
+
+#: technodrome-ai-content-assistant.php:487
+msgid "Croatian"
+msgstr "Kroatisch"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:255
+msgid "Custom Builder"
+msgstr "Custom Builder"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:270
+msgid "Custom Builder - Element Palette"
+msgstr "Custom Builder - Element-Palette"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:351
+msgid "Custom dashboard themes and white-label branding options for agencies."
+msgstr ""
+"Benutzerdefinierte dashboard-Themen und white-label-branding-Optionen für "
+"Agenturen."
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:303
+msgid "Custom Text"
+msgstr "Custom Text"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:356
+msgid "Custom themes"
+msgstr "Benutzerdefinierte Designs"
+
+#: technodrome-ai-content-assistant.php:483
+msgid "Czech"
+msgstr "Tschechisch"
+
+#: technodrome-ai-content-assistant.php:479
+msgid "Danish"
+msgstr "Dänisch"
+
+#: includes/class-ajax-handler.php:327
+msgid "Dark mode setting saved successfully"
+msgstr "Dunkel-Modus-Einstellung erfolgreich gespeichert"
+
+#: includes/class-ajax-handler.php:316
+msgid "Dark mode value missing"
+msgstr "Dunkel-Modus-Wert fehlt"
+
+#: dashboard/modules/footer/footer.php:144
+msgid "Dark Mode:"
+msgstr "Dunkel-Modus:"
+
+#: includes/class-ai-providers.php:199
+#: dashboard/modules/generate-tab/generate.php:296
+msgid "DeepSeek"
+msgstr "DeepSeek"
+
+#: dashboard/modules/generate-tab/generate.php:436
+msgid "DeepSeek AI"
+msgstr "DeepSeek AI"
+
+#: includes/class-ai-providers.php:136
+msgid "DeepSeek API error"
+msgstr "DeepSeek API-Fehler"
+
+#: dashboard/modules/generate-tab/generate.php:255
+msgid "Default Tone"
+msgstr "Standardton"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:11
+msgid ""
+"Define custom article structure with headings, guidelines, and web sources "
+"for AI research"
+msgstr ""
+"Definieren Sie benutzerdefinierte Artikel-Struktur mit überschriften, die "
+"Richtlinien und die web-Quellen für die KI-Forschung"
+
+#: dashboard/modules/extras-tab/extras.php:225
+msgid "Delay Between Batches"
+msgstr "Verzögerung Zwischen Den Chargen"
+
+#: includes/class-ai-providers.php:201
+#: dashboard/modules/generate-tab/generate.php:292
+#: dashboard/modules/generate-tab/generate.php:416
+msgid "Demo Mode"
+msgstr "Demo-Modus"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:71
+msgid "Detailed AI writing instructions"
+msgstr "Detaillierte AI SCHRIFTLICHEN Anweisungen"
+
+#: dashboard/modules/extras-tab/extras.php:87
+msgid "Draft"
+msgstr "Entwurf"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:256
+msgid "Drag elements from palette below (max 8)"
+msgstr "Ziehen Sie Elemente aus der palette unten (max 8)"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:260
+msgid "Drag elements here (max 8)"
+msgstr "Ziehen Sie Elemente, die hier (max 8)"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:273
+msgid ""
+"Drag elements to Template 6 canvas above. Build your custom layout with AI "
+"text, photos, videos, and custom content (max 8 elements)."
+msgstr ""
+"Ziehen Sie Elemente auf die Vorlage 6 Leinwand oben. Bauen Sie Ihr eigenes "
+"layout mit AI text, photos, videos, and custom content (max 8 Elemente)."
+
+#: technodrome-ai-content-assistant.php:477
+msgid "Dutch"
+msgstr "Dutch"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:29
+msgid "e.g., Blog Post Structure"
+msgstr "z.B. Blog-Post Struktur"
+
+#: dashboard/modules/generate-tab/generate.php:386
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: dashboard/modules/history-tab/history.php:213
+msgid "Edit Post"
+msgstr "Edit Post"
+
+#: dashboard/modules/footer/footer.php:230
+msgid "EDIT PROFILE"
+msgstr "PROFIL BEARBEITEN"
+
+#: technodrome-ai-content-assistant.php:465
+msgid "English"
+msgstr "Englisch"
+
+#: dashboard/modules/extras-tab/extras.php:34
+msgid "Enter article title for scheduling..."
+msgstr "Geben Sie Artikel-Titel für die Planung..."
+
+#: dashboard/modules/footer/footer.php:200
+msgid "Enter article topic"
+msgstr "Geben Sie Artikel Thema"
+
+#: dashboard/modules/extras-tab/extras.php:202
+msgid ""
+"Enter article topics, one per line...&#10;Example:&#10;How to optimize "
+"WordPress performance&#10;Top 10 SEO strategies for 2025&#10;Best AI tools "
+"for content creation"
+msgstr ""
+
+#: dashboard/modules/content-rules-tab/content-rules.php:67
+msgid "Enter detailed writing instructions for AI..."
+msgstr "Geben Sie detaillierte Anweisungen schreiben für KI..."
+
+#: dashboard/modules/generate-tab/generate.php:136
+msgid ""
+"Enter your content title (e.g., 'Benefits of renewable energy', 'How to "
+"create a website', 'Review of latest smartphone')..."
+msgstr ""
+"Geben Sie Ihre Inhalte, Titel (z.B., \"Benefits of renewable energy', 'How "
+"to create a website', 'Beurteilung der neueste smartphone -')..."
+
+#: dashboard/modules/generate-tab/generate.php:442
+msgid "Enterprise-grade language models"
+msgstr "Enterprise-grade language-Modellen"
+
+#: dashboard/modules/generate-tab/generate.php:263
+msgid "Enthusiastic"
+msgstr "Begeisterte"
+
+#: technodrome-ai-content-assistant.php:415
+#: dashboard/modules/generate-tab/generate.php:451
+msgid "Error generating content. Please try again."
+msgstr "Fehler beim generieren des Inhalts. Bitte versuchen Sie es erneut."
+
+#: dashboard/modules/extras-tab/extras.php:348
+msgid "Est. Remaining:"
+msgstr "Est. Übrigen:"
+
+#: technodrome-ai-content-assistant.php:490
+msgid "Estonian"
+msgstr "Estnisch"
+
+#: dashboard/modules/generate-tab/generate.php:175
+msgid "Extended (1500 words)"
+msgstr "Extended (1500 Wörter)"
+
+#: dashboard/modules/extras-tab/extras.php:6
+msgid "Extra Features"
+msgstr "Zusätzliche Funktionen"
+
+#: dashboard/dashboard.php:134
+msgid "Extras"
+msgstr "Extras"
+
+#: dashboard/modules/extras-tab/extras.php:338
+msgid "FAILED"
+msgstr "FEHLGESCHLAGEN"
+
+#. %s is the error message from WordPress when creating a post fails
+#: includes/class-content-generator.php:901
+#, php-format
+msgid "Failed to create post: %s"
+msgstr "Fehler beim erstellen des Eintrag: %s"
+
+#: includes/class-ajax-handler.php:528 includes/class-ajax-handler.php:531
+msgid "Failed to delete photo"
+msgstr "Failed to delete photo"
+
+#: includes/class-ajax-handler.php:807
+msgid "Failed to delete post"
+msgstr "Failed to delete post"
+
+#: includes/class-ajax-handler.php:381 includes/class-ajax-handler.php:384
+msgid "Failed to delete profile"
+msgstr "Fehler beim Profil löschen"
+
+#: includes/class-content-generator.php:450
+#: includes/class-content-generator.php:1068
+msgid "Failed to generate content from AI provider"
+msgstr "Fehler beim generieren Inhalte von KI-Anbieter"
+
+#: includes/class-ajax-handler.php:438
+msgid "Failed to load content rules"
+msgstr "Fehler beim laden von Inhalten-Regeln"
+
+#: includes/class-ajax-handler.php:352
+msgid "Failed to load profiles"
+msgstr "Failed to load profile"
+
+#: includes/class-ajax-handler.php:300 includes/class-ajax-handler.php:303
+msgid "Failed to save auto publish setting"
+msgstr "Fehler beim speichern automatisch veröffentlichen-Einstellung"
+
+#: includes/class-ajax-handler.php:410 includes/class-ajax-handler.php:413
+msgid "Failed to save content rules"
+msgstr "Fehler beim speichern von Inhalten Regeln"
+
+#: includes/class-ajax-handler.php:331 includes/class-ajax-handler.php:334
+msgid "Failed to save dark mode setting"
+msgstr "Fehler beim speichern dark-Modus-Einstellung"
+
+#: includes/class-ajax-handler.php:145 includes/class-ajax-handler.php:197
+msgid "Failed to save profile"
+msgstr "Fehler beim speichern Profil"
+
+#: includes/class-ajax-handler.php:503
+msgid "Failed to upload photo"
+msgstr "Failed to upload photo"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:164
+msgid "Features a single prominent image."
+msgstr "Verfügt über eine einzelne Prominente Bild."
+
+#: includes/class-ajax-handler.php:489
+msgid "File too large. Maximum size is 5MB."
+msgstr "Datei zu groß. Maximale Dateigröße 5 MB."
+
+#: technodrome-ai-content-assistant.php:481
+msgid "Finnish"
+msgstr "Finnisch"
+
+#: dashboard/dashboard.php:180
+msgid "Footer module not found"
+msgstr "Footer Modul wurde nicht gefunden"
+
+#: dashboard/modules/generate-tab/generate.php:262
+msgid "Formal & Academic"
+msgstr "Formale & Academic"
+
+#: technodrome-ai-content-assistant.php:467
+msgid "French"
+msgstr "Französisch"
+
+#: dashboard/modules/generate-tab/generate.php:260
+msgid "Friendly & Conversational"
+msgstr "Freundlich & Konversation"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:205
+msgid "Gallery Style"
+msgstr "Galerie Stil"
+
+#: dashboard/modules/generate-tab/generate.php:307
+msgid "Gemini 1.5 Flash"
+msgstr "Gemini 1.5 Flash"
+
+#: dashboard/modules/footer/footer.php:110
+msgid "Generate AI Content"
+msgstr "Generieren AI Content"
+
+#: dashboard/modules/footer/footer.php:113
+msgid "GENERATE CONTENT"
+msgstr "INHALTE ERSTELLEN"
+
+#: dashboard/dashboard.php:122 dashboard/modules/history-tab/history.php:230
+msgid "Generate Content"
+msgstr "Inhalte Erstellen"
+
+#: dashboard/modules/extras-tab/extras.php:172
+msgid ""
+"Generate multiple articles at once with batch processing and queue "
+"management."
+msgstr ""
+"Erstellen Sie mehrere Artikel auf einmal mit einer batch-Verarbeitung und-"
+"queue-management."
+
+#: dashboard/modules/generate-tab/generate.php:381
+msgid "Generated Content Preview"
+msgstr "Generated Content Album Vorhören"
+
+#: dashboard/modules/generate-tab/generate.php:449
+msgid "Generating content..."
+msgstr "Die Erstellung von Inhalten..."
+
+#: dashboard/modules/footer/footer.php:234
+msgid "Generating..."
+msgstr "Erzeugung von..."
+
+#: dashboard/modules/generate-tab/generate.php:230
+msgid "Generation Mode"
+msgstr "Modus Generation"
+
+#: dashboard/modules/extras-tab/extras.php:296
+msgid "Generation Queue"
+msgstr "Generation Queue"
+
+#: technodrome-ai-content-assistant.php:468
+msgid "German"
+msgstr "Deutsch"
+
+#: dashboard/modules/generate-tab/generate.php:368
+msgid "Get API Key"
+msgstr "Get API Key"
+
+#: includes/class-ai-providers.php:198
+msgid "Google"
+msgstr "Google"
+
+#: dashboard/modules/generate-tab/generate.php:295
+msgid "Google (Gemini)"
+msgstr "Google (Gemini)"
+
+#: includes/class-ai-providers.php:106
+msgid "Google API error: Unexpected response format."
+msgstr "Google-API-Fehler: Unerwartete Antwort-format."
+
+#: dashboard/modules/generate-tab/generate.php:353
+#: dashboard/modules/generate-tab/generate.php:431
+msgid "Google Gemini"
+msgstr "Google Gemini"
+
+#: dashboard/modules/generate-tab/generate.php:356
+#: dashboard/modules/generate-tab/generate.php:432
+msgid "Google's most capable AI model"
+msgstr "Google leistungsstärksten KI-Modell"
+
+#: technodrome-ai-content-assistant.php:495
+msgid "Greek"
+msgstr "Griechisch"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:189
+msgid "Green (1)"
+msgstr "Grün (1)"
+
+#: dashboard/modules/generate-tab/generate.php:161
+msgid "Guide"
+msgstr "Guide"
+
+#: dashboard/dashboard.php:112
+msgid "Header module not found"
+msgstr "Header Modul wurde nicht gefunden"
+
+#: technodrome-ai-content-assistant.php:496
+msgid "Hebrew"
+msgstr "Hebrew"
+
+#: technodrome-ai-content-assistant.php:476
+msgid "Hindi"
+msgstr "Hindi"
+
+#: dashboard/dashboard.php:138
+msgid "History"
+msgstr "Geschichte"
+
+#. Author URI of the plugin
+msgid "https://technodrome.org"
+msgstr ""
+
+#. URI of the plugin
+msgid "https://technodrome.org/ai-content-assistant"
+msgstr ""
+
+#: dashboard/modules/header/header.php:110
+msgid "https://your-site.com"
+msgstr ""
+
+#: technodrome-ai-content-assistant.php:484
+msgid "Hungarian"
+msgstr "Ungarisch"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:299
+msgid "iFrame"
+msgstr "iFrame"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:327
+msgid "Images Required:"
+msgstr "Bilder:"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:331
+msgid "Images Selected:"
+msgstr "Bilder:"
+
+#: dashboard/modules/generate-tab/generate.php:264
+msgid "Informative"
+msgstr "Informative"
+
+#: includes/class-ajax-handler.php:55 includes/class-ajax-handler.php:107
+#: includes/class-ajax-handler.php:152 includes/class-ajax-handler.php:206
+#: includes/class-ajax-handler.php:246 includes/class-ajax-handler.php:280
+#: includes/class-ajax-handler.php:310 includes/class-ajax-handler.php:341
+#: includes/class-ajax-handler.php:359 includes/class-ajax-handler.php:391
+#: includes/class-ajax-handler.php:420 includes/class-ajax-handler.php:445
+#: includes/class-ajax-handler.php:510 includes/class-ajax-handler.php:539
+#: includes/class-ajax-handler.php:597 includes/class-ajax-handler.php:606
+#: includes/class-ajax-handler.php:617 includes/class-ajax-handler.php:626
+#: includes/class-ajax-handler.php:678 includes/class-ajax-handler.php:775
+#: includes/class-ajax-handler.php:818 includes/class-ajax-handler.php:859
+#: includes/class-license-manager.php:548
+#: includes/class-license-manager.php:579
+#: includes/class-license-manager.php:612
+msgid "Insufficient permissions"
+msgstr "Unzureichende Berechtigungen"
+
+#: includes/class-ajax-handler.php:484
+msgid "Invalid file type. Only images are allowed."
+msgstr "Ungültiger Dateityp. Nur Bilder erlaubt sind."
+
+#: includes/class-ajax-handler.php:470
+msgid "Invalid file upload - not a valid uploaded file"
+msgstr "Ungültige Datei-upload - keine gültige Datei hochgeladen"
+
+#: includes/class-ajax-handler.php:465
+msgid "Invalid file upload details or upload error"
+msgstr "Ungültige Datei-upload details oder hochladen Fehler"
+
+#: dashboard/modules/header/header.php:143
+#: dashboard/modules/header/header.php:175
+msgid "Invalid license key"
+msgstr "Ungültige Lizenz-Schlüssel"
+
+#: includes/class-license-manager.php:568
+msgid "Invalid license key or activation failed"
+msgstr "Ungültiger Lizenzschlüssel oder Aktivierung fehlgeschlagen"
+
+#: includes/class-ajax-handler.php:174
+msgid "Invalid profile data format"
+msgstr "Ungültiges Profil-Daten-format"
+
+#: includes/class-ajax-handler.php:118 includes/class-ajax-handler.php:163
+#: includes/class-ajax-handler.php:217 includes/class-ajax-handler.php:257
+#: includes/class-ajax-handler.php:371
+msgid "Invalid profile number"
+msgstr "Ungültiges Profil-Nummer"
+
+#: technodrome-ai-content-assistant.php:469
+msgid "Italian"
+msgstr "Italienisch"
+
+#: technodrome-ai-content-assistant.php:472
+msgid "Japanese"
+msgstr "Japanisch"
+
+#: technodrome-ai-content-assistant.php:473
+msgid "Korean"
+msgstr "Koreanisch"
+
+#: dashboard/modules/generate-tab/generate.php:453
+msgid "Language saved successfully!"
+msgstr "Sprache erfolgreich gespeichert!"
+
+#: dashboard/modules/generate-tab/generate.php:204
+msgid "Language Support (40 languages)"
+msgstr "Sprache Unterstützung (40 Sprachen)"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:230
+msgid "Large main image with two smaller images."
+msgstr "Großes Bild mit zwei kleineren Bildern."
+
+#: technodrome-ai-content-assistant.php:491
+msgid "Latvian"
+msgstr "Lettisch"
+
+#: dashboard/dashboard.php:130
+#: dashboard/modules/layout-templates-tab/layout-templates.php:32
+msgid "Layout Templates"
+msgstr "Layout-Vorlagen"
+
+#: dashboard/modules/footer/footer.php:184
+msgid "Length:"
+msgstr "Länge:"
+
+#: includes/class-license-manager.php:566
+msgid "License activated successfully"
+msgstr "Lizenz erfolgreich aktiviert"
+
+#: includes/class-license-manager.php:618
+msgid "License deactivated successfully"
+msgstr "Lizenz erfolgreich deaktiviert"
+
+#. %s: License plan name (e.g., 'Pro', 'Premium')
+#: includes/class-license-manager.php:535
+#, php-format
+msgid "License is active (%s plan)."
+msgstr "Lizenz aktiv ist (%s-plan)."
+
+#: includes/class-license-manager.php:538
+msgid "License is invalid or expired."
+msgstr "Die Lizenz ist ungültig oder abgelaufen."
+
+#: dashboard/modules/header/header.php:103
+msgid "License Key"
+msgstr "Lizenzschlüssel"
+
+#: includes/class-license-manager.php:592
+msgid "License key and site URL cannot be empty"
+msgstr "Lizenz und site-URL darf nicht leer sein"
+
+#: includes/class-license-manager.php:584
+msgid "License key and site URL required"
+msgstr "Lizenz-key und der Website-URL erforderlich"
+
+#: includes/class-license-manager.php:559
+msgid "License key cannot be empty"
+msgstr "Lizenzschlüssel darf nicht leer sein"
+
+#: dashboard/modules/header/header.php:146
+#: dashboard/modules/header/header.php:178
+msgid "License key copied to clipboard!"
+msgstr "Lizenzschlüssel in die Zwischenablage kopiert!"
+
+#: includes/class-license-manager.php:553
+msgid "License key missing"
+msgstr "Der Lizenz Schlüssel fehlt"
+
+#: includes/class-license-manager.php:529
+msgid "License not activated."
+msgstr "Lizenz nicht aktiviert."
+
+#: dashboard/modules/header/header.php:142
+#: dashboard/modules/header/header.php:174
+msgid "License valid!"
+msgstr "- Lizenz gültig!"
+
+#: includes/class-license-manager.php:599
+msgid "License validated successfully"
+msgstr "Lizenz erfolgreich überprüft"
+
+#: includes/class-license-manager.php:601
+msgid "License validation failed"
+msgstr "Lizenz-überprüfung fehlgeschlagen"
+
+#: technodrome-ai-content-assistant.php:492
+msgid "Lithuanian"
+msgstr "Litauisch"
+
+#: dashboard/modules/history-tab/history.php:243
+msgid "Load More Articles"
+msgstr "Laden Sie Mehr Artikel"
+
+#: dashboard/modules/history-tab/history.php:123
+msgid "Loading..."
+msgstr "Loading..."
+
+#: dashboard/modules/footer/footer.php:233
+msgid "lock fields"
+msgstr "lock Felder"
+
+#: dashboard/modules/generate-tab/generate.php:174
+msgid "Long (1000 words)"
+msgstr "Langen (1000 Wörter)"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:229
+msgid "Magazine Layout"
+msgstr "Magazin-Layout"
+
+#: dashboard/modules/generate-tab/generate.php:172
+msgid "Medium (650 words)"
+msgstr "Medium (650 Wörter)"
+
+#: dashboard/modules/extras-tab/extras.php:232
+msgid "minute"
+msgstr "minute"
+
+#. %s: module file name
+#: dashboard/dashboard.php:163
+#, php-format
+msgid "Module not found: %s"
+msgstr "Modul nicht gefunden: %s"
+
+#: dashboard/modules/generate-tab/generate.php:422
+msgid "Most advanced language models from OpenAI"
+msgstr "Die meisten advanced language Modellen von OpenAI"
+
+#: dashboard/modules/history-tab/history.php:207
+msgid "Move to Trash"
+msgstr "In den Papierkorb verschieben"
+
+#: includes/class-settings.php:148
+msgid "New Profile"
+msgstr "Neues Profil"
+
+#: dashboard/modules/generate-tab/generate.php:157
+msgid "News"
+msgstr "News"
+
+#: dashboard/modules/footer/footer.php:136
+#: dashboard/modules/footer/footer.php:155
+msgid "NO"
+msgstr "KEINE"
+
+#: dashboard/modules/generate-tab/generate.php:417
+msgid "No API key required. Perfect for testing the plugin functionality."
+msgstr ""
+"Kein API-Schlüssel erforderlich. Die perfekte für die Prüfung der plugin-"
+"Funktionalität."
+
+#: dashboard/modules/history-tab/history.php:224
+msgid "No content found"
+msgstr "Keine Inhalte gefunden"
+
+#. message when no content returned from AI
+#: includes/class-content-generator.php:1008
+msgid "No content generated."
+msgstr "Kein Inhalt generiert."
+
+#: dashboard/modules/extras-tab/extras.php:228
+msgid "No delay"
+msgstr "Keine Verzögerung"
+
+#: includes/class-ajax-handler.php:451
+msgid "No file uploaded"
+msgstr "Keine Datei hochgeladen"
+
+#: dashboard/modules/history-tab/history.php:124
+msgid "No more articles to load."
+msgstr "Keine mehr Artikel laden."
+
+#: dashboard/modules/extras-tab/extras.php:137
+msgid "No Scheduled Articles"
+msgstr "Keine Geplante Artikel"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:125
+msgid "No sources added yet"
+msgstr "Keine Quellen noch hinzu"
+
+#: technodrome-ai-content-assistant.php:480
+msgid "Norwegian"
+msgstr "Norwegisch"
+
+#: includes/class-ajax-handler.php:600 includes/class-ajax-handler.php:609
+#: includes/class-ajax-handler.php:620
+msgid "Not implemented"
+msgstr "Nicht implementiert"
+
+#: dashboard/modules/extras-tab/extras.php:96
+msgid "Notes (Optional)"
+msgstr "Notizen (Optional)"
+
+#: dashboard/modules/generate-tab/generate.php:241
+msgid "Only with Content Rules - Uses only your rules (PREMIUM)"
+msgstr "Nur mit dem Inhalt Regeln Verwendet nur Ihre Regeln (PREMIUM)"
+
+#: includes/class-ai-providers.php:196
+msgid "OpenAI"
+msgstr "OpenAI"
+
+#: dashboard/modules/generate-tab/generate.php:293
+msgid "OpenAI (GPT)"
+msgstr "OpenAI (GPT)"
+
+#: includes/class-ai-providers.php:36
+msgid "OpenAI API error"
+msgstr "OpenAI-API-Fehler"
+
+#: dashboard/modules/generate-tab/generate.php:421
+msgid "OpenAI GPT"
+msgstr "OpenAI GPT"
+
+#: dashboard/modules/extras-tab/extras.php:266
+msgid "Pause Queue"
+msgstr "Pause Queue"
+
+#: dashboard/modules/extras-tab/extras.php:88
+msgid "Pending Review"
+msgstr "Überprüfung Noch Aussteht"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:283
+msgid "Photo 1"
+msgstr "Foto 1"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:287
+msgid "Photo 2"
+msgstr "Foto 2"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:291
+msgid "Photo 3"
+msgstr "Foto 3"
+
+#: includes/class-ajax-handler.php:526
+msgid "Photo deleted successfully"
+msgstr "Foto erfolgreich gelöscht"
+
+#: includes/class-ajax-handler.php:516
+msgid "Photo ID missing"
+msgstr "Foto-ID fehlt"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:65
+#: dashboard/modules/layout-templates-tab/layout-templates.php:90
+#: dashboard/modules/layout-templates-tab/layout-templates.php:115
+msgid "Photo Link:"
+msgstr "Foto Link:"
+
+#: includes/class-ajax-handler.php:849
+msgid "Photos saved"
+msgstr "Gespeicherten Fotos"
+
+#: dashboard/modules/generate-tab/generate.php:447
+msgid "Please enter a content title."
+msgstr "Bitte Inhalt eingeben, Titel."
+
+#: dashboard/modules/header/header.php:145
+#: dashboard/modules/header/header.php:177
+msgid "Please enter a license key."
+msgstr "Bitte geben Sie einen Lizenzschlüssel."
+
+#: dashboard/modules/footer/footer.php:240
+msgid "Please enter a topic"
+msgstr "Bitte geben Sie ein Thema"
+
+#: dashboard/modules/footer/footer.php:241
+msgid "Please load or create a profile first"
+msgstr "Bitte laden oder erstellen Sie ein Profil erste"
+
+#: technodrome-ai-content-assistant.php:553
+msgid "Plugin cannot be activated because the requirements are not met."
+msgstr ""
+"Plugin kann nicht aktiviert werden, weil die Voraussetzungen nicht erfüllt "
+"sind."
+
+#: technodrome-ai-content-assistant.php:482
+msgid "Polish"
+msgstr "Polnisch"
+
+#: technodrome-ai-content-assistant.php:470
+msgid "Portuguese"
+msgstr "Portugiesisch"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:48
+msgid "Position 1 - Green"
+msgstr "Position 1 - Grün"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:73
+msgid "Position 2 - Blue"
+msgstr "Position 2 - Blau"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:98
+msgid "Position 3 - Orange"
+msgstr "Position 3 - Orange"
+
+#: includes/class-ajax-handler.php:780
+msgid "Post ID missing"
+msgstr "Post-ID fehlt"
+
+#: includes/class-ajax-handler.php:803
+msgid "Post moved to trash successfully"
+msgstr "Post in den Papierkorb verschoben erfolgreich"
+
+#: includes/class-ajax-handler.php:789
+msgid "Post not found"
+msgstr "Beitrag nicht gefunden"
+
+#: dashboard/modules/extras-tab/extras.php:334
+msgid "PROCESSING"
+msgstr "VERARBEITUNG"
+
+#: includes/class-content-generator.php:1003
+msgid "Processing your request"
+msgstr "Bei der Verarbeitung Ihrer Anfrage"
+
+#: technodrome-ai-content-assistant.php:418
+msgid "Processing..."
+msgstr "Processing..."
+
+#: dashboard/modules/generate-tab/generate.php:259
+msgid "Professional"
+msgstr "Professional"
+
+#. %d: profile number
+#. %d is the index number of the profile button
+#: includes/class-profile-manager.php:98 dashboard/modules/footer/footer.php:74
+msgid "Profile %d"
+msgstr "Profil - %d"
+
+#: includes/class-ajax-handler.php:123 includes/class-ajax-handler.php:168
+msgid "Profile data missing"
+msgstr "Profil-Daten fehlen"
+
+#: includes/class-ajax-handler.php:379
+msgid "Profile deleted successfully"
+msgstr "Profil erfolgreich gelöscht"
+
+#: dashboard/modules/footer/footer.php:242
+msgid "Profile incomplete"
+msgstr "Profil unvollständig"
+
+#: technodrome-ai-content-assistant.php:417
+#: dashboard/modules/footer/footer.php:237
+msgid "Profile loaded successfully!"
+msgstr "Profil erfolgreich geladen!"
+
+#: includes/class-ajax-handler.php:225
+msgid "Profile not found"
+msgstr "Profil nicht gefunden"
+
+#: includes/class-ajax-handler.php:112 includes/class-ajax-handler.php:157
+#: includes/class-ajax-handler.php:211 includes/class-ajax-handler.php:251
+#: includes/class-ajax-handler.php:365
+msgid "Profile number missing"
+msgstr "Profil-Nummer fehlt"
+
+#: includes/class-ajax-handler.php:199
+msgid "Profile saved"
+msgstr "Profil gespeichert"
+
+#: includes/class-ajax-handler.php:143
+msgid "Profile saved successfully"
+msgstr "Profil erfolgreich gespeichert"
+
+#: technodrome-ai-content-assistant.php:416
+#: dashboard/modules/footer/footer.php:236
+msgid "Profile saved successfully!"
+msgstr "Profil erfolgreich gespeichert!"
+
+#: dashboard/modules/extras-tab/extras.php:86
+#: dashboard/modules/generate-tab/generate.php:390
+msgid "Publish"
+msgstr "Veröffentlichen"
+
+#: dashboard/modules/extras-tab/extras.php:58
+msgid "Publish Date"
+msgstr "Veröffentlichungsdatum"
+
+#: dashboard/modules/extras-tab/extras.php:81
+msgid "Publish Status"
+msgstr "Veröffentlichen Status"
+
+#: dashboard/modules/extras-tab/extras.php:69
+msgid "Publish Time"
+msgstr "Veröffentlichen Zeit"
+
+#: dashboard/modules/footer/footer.php:125
+msgid "Publish:"
+msgstr "Veröffentlichen:"
+
+#: dashboard/modules/extras-tab/extras.php:311
+msgid "Queue is Empty"
+msgstr "Queue Leer ist"
+
+#: dashboard/modules/extras-tab/extras.php:182
+msgid "Queue management"
+msgstr "Queue management"
+
+#: dashboard/modules/footer/footer.php:189
+msgid "Quick Start Guide:"
+msgstr "Quick Start Guide:"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:337
+msgid "Ready"
+msgstr "Bereit"
+
+#. 1: Number of recently shown articles, 2: Total number of articles
+#: dashboard/modules/history-tab/history.php:141
+#, php-format
+msgid "Recent articles (showing %1$d of %2$d total)"
+msgstr "Aktuelle Artikel (mit %1$d von %2$d insgesamt)"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:61
+#: dashboard/modules/layout-templates-tab/layout-templates.php:86
+#: dashboard/modules/layout-templates-tab/layout-templates.php:111
+msgid "Remove"
+msgstr "Entfernen"
+
+#: includes/class-ajax-handler.php:61
+msgid "Required data missing: Topic or Profile ID is empty."
+msgstr "Erforderliche Daten fehlen: Thema oder die Profil-ID ist leer."
+
+#: dashboard/modules/extras-tab/extras.php:273
+msgid "Resume Queue"
+msgstr "Resume Queue"
+
+#: dashboard/modules/generate-tab/generate.php:159
+msgid "Review"
+msgstr "Bewertung"
+
+#: technodrome-ai-content-assistant.php:485
+msgid "Romanian"
+msgstr "Rumänisch"
+
+#: technodrome-ai-content-assistant.php:471
+msgid "Russian"
+msgstr "Russisch"
+
+#: dashboard/modules/footer/footer.php:92
+msgid "Save Current Profile"
+msgstr "Speichern Sie Das Aktuelle Profil"
+
+#: dashboard/modules/footer/footer.php:96
+#: dashboard/modules/footer/footer.php:231
+msgid "SAVE PROFILE"
+msgstr "PROFIL SPEICHERN"
+
+#: dashboard/modules/footer/footer.php:99
+msgid "save settings"
+msgstr "Einstellungen speichern"
+
+#: dashboard/modules/footer/footer.php:192
+msgid "Save settings to Profile 1-6"
+msgstr "Einstellungen speichern, um ein Profil 1-6"
+
+#: dashboard/modules/extras-tab/extras.php:18
+msgid "Schedule Publishing"
+msgstr "Publishing Schedule"
+
+#: dashboard/modules/extras-tab/extras.php:21
+msgid ""
+"Schedule your AI-generated articles for automatic publishing at specific "
+"dates and times."
+msgstr ""
+"Planen Sie Ihre KI-generierte Beiträge für die automatische Veröffentlichung "
+"zu bestimmten Daten und Zeiten."
+
+#: dashboard/modules/extras-tab/extras.php:145
+msgid "SCHEDULED"
+msgstr "GEPLANT"
+
+#: dashboard/modules/extras-tab/extras.php:130
+msgid "Scheduled Articles"
+msgstr "Geplante Artikel"
+
+#: includes/class-ajax-handler.php:653
+msgid "Scheduled date must be in the future."
+msgstr "Termin muss in der Zukunft."
+
+#: dashboard/modules/extras-tab/extras.php:229
+#: dashboard/modules/extras-tab/extras.php:230
+#: dashboard/modules/extras-tab/extras.php:231
+msgid "seconds"
+msgstr "Sekunden"
+
+#: dashboard/modules/footer/footer.php:196
+msgid "Select desired profile"
+msgstr "Wählen Sie das gewünschte Profil"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:128
+msgid ""
+"Select from 6 professional templates. Template 6 allows custom layouts with "
+"drag & drop builder below."
+msgstr ""
+"Wählen Sie aus 6 professionelle Vorlagen. Vorlage 6 können "
+"benutzerdefinierte layouts mit drag & drop-generator unten."
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:58
+#: dashboard/modules/layout-templates-tab/layout-templates.php:83
+#: dashboard/modules/layout-templates-tab/layout-templates.php:108
+msgid "Select from Media Library"
+msgstr "Wählen Sie aus der Media-Bibliothek"
+
+#: dashboard/modules/generate-tab/generate.php:215
+msgid ""
+"Select the language for your content. The AI will generate native-quality "
+"text in the chosen language."
+msgstr ""
+"Wählen Sie die Sprache für Ihre Inhalte. Die KI generiert native-Qualität "
+"von text in der gewählten Sprache."
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:319
+msgid "Selected Template:"
+msgstr "Ausgewählten Vorlage:"
+
+#: dashboard/modules/generate-tab/generate.php:268
+msgid "Set the writing tone for your content."
+msgstr "Legen Sie die Schrift Ton für Ihre Inhalte."
+
+#: dashboard/modules/generate-tab/generate.php:452
+msgid "Settings saved successfully!"
+msgstr "Einstellungen erfolgreich gespeichert!"
+
+#: dashboard/modules/extras-tab/extras.php:240
+msgid "Settings Source"
+msgstr "Einstellungen Quelle"
+
+#: dashboard/modules/generate-tab/generate.php:173
+msgid "Short (400 words)"
+msgstr "Kurze (400 Wörter)"
+
+#: dashboard/modules/generate-tab/generate.php:338
+msgid "Show/Hide API Key"
+msgstr "Ein - /Ausblenden-API-Schlüssel"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:163
+msgid "Single Image Layout"
+msgstr "Single-Bild-Layout"
+
+#: technodrome-ai-content-assistant.php:488
+msgid "Slovak"
+msgstr "Slovak"
+
+#: technodrome-ai-content-assistant.php:489
+msgid "Slovenian"
+msgstr "Slowenisch"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:94
+msgid "Sources:"
+msgstr "Quellen:"
+
+#: technodrome-ai-content-assistant.php:466
+msgid "Spanish"
+msgstr "Spanisch"
+
+#: dashboard/modules/extras-tab/extras.php:259
+msgid "Start Bulk Generation"
+msgstr "Start Bulk Generation"
+
+#: dashboard/modules/history-tab/history.php:225
+msgid ""
+"Start by creating your first AI-generated content using the Generate Content "
+"tab!"
+msgstr ""
+"Beginnen Sie, indem Sie Ihre erste KI-generierte Inhalte, die über die "
+"Inhalte Generieren tab!"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:24
+msgid "Structure Name"
+msgstr "Struktur Name"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:79
+msgid "Structure Preview"
+msgstr "Struktur Vorschau"
+
+#: dashboard/modules/header/header.php:36
+msgid "Super User"
+msgstr "Super User"
+
+#: technodrome-ai-content-assistant.php:478
+msgid "Swedish"
+msgstr "Schwedisch"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:370
+msgid "Team management"
+msgstr "Team-management"
+
+#: dashboard/modules/header/header.php:83
+msgid "Technodrome"
+msgstr "Technodrome"
+
+#. Name of the plugin
+msgid "Technodrome AI Content Assistant"
+msgstr "Technodrome AI-Content Assistant"
+
+#. 1: minimum PHP version required, 2: current PHP version
+#: technodrome-ai-content-assistant.php:667
+#, php-format
+msgid ""
+"Technodrome AI Content Assistant requires PHP %1$s or higher. You are "
+"running version %2$s."
+msgstr ""
+"Technodrome AI-Content Assistant erfordert PHP %1$s oder höher. Sie sind mit "
+"version %2$s\"."
+
+#. 1: minimum WordPress version required, 2: current WordPress version
+#: technodrome-ai-content-assistant.php:654
+#, php-format
+msgid ""
+"Technodrome AI Content Assistant requires WordPress %1$s or higher. You are "
+"running version %2$s."
+msgstr ""
+"Technodrome AI-Content Assistant erfordert WordPress %1$s oder höher. Sie "
+"sind mit version %2$s\"."
+
+#. Author of the plugin
+msgid "Technodrome Team"
+msgstr "Technodrome-Team"
+
+#. %d is the selected template ID/number
+#: dashboard/modules/layout-templates-tab/layout-templates.php:322
+msgid "Template %d - Layout"
+msgstr "Vorlage %d - Layout"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:314
+msgid "Template Status"
+msgstr "Vorlage Status"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:335
+msgid "Template Status:"
+msgstr "Vorlage Status:"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:141
+#: dashboard/modules/layout-templates-tab/layout-templates.php:146
+msgid "Text Only Layout"
+msgstr "Nur-Text-Layout"
+
+#: technodrome-ai-content-assistant.php:497
+msgid "Thai"
+msgstr "Thai"
+
+#: technodrome-ai-content-assistant.php:420
+#: dashboard/modules/generate-tab/generate.php:454
+msgid "This feature requires a higher plan."
+msgstr "Diese Funktion erfordert einen höheren plan."
+
+#: includes/class-ajax-handler.php:634
+msgid "This feature requires a PRO or PREMIUM license."
+msgstr "Diese Funktion erfordert eine PRO-oder PREMIUM-Lizenz."
+
+#: dashboard/modules/extras-tab/extras.php:157
+msgid "THIS MONTH"
+msgstr "IN DIESEM MONAT"
+
+#: dashboard/modules/extras-tab/extras.php:153
+msgid "THIS WEEK"
+msgstr "DIESE WOCHE"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:206
+msgid "Three images in gallery formation."
+msgstr "Drei Bilder in der Galerie Bildung."
+
+#: dashboard/modules/extras-tab/extras.php:149
+msgid "TODAY"
+msgstr "HEUTE"
+
+#: dashboard/modules/footer/footer.php:151
+msgid "Toggle dark mode interface"
+msgstr "Toggle dark mode interface"
+
+#: includes/class-content-generator.php:35
+msgid "Topic is required"
+msgstr "Thema ist erforderlich"
+
+#: dashboard/modules/extras-tab/extras.php:204
+msgid "topics"
+msgstr "Themen"
+
+#: dashboard/modules/extras-tab/extras.php:326
+msgid "TOTAL"
+msgstr "TOTAL"
+
+#: technodrome-ai-content-assistant.php:494
+msgid "Turkish"
+msgstr "Türkisch"
+
+#: dashboard/modules/generate-tab/generate.php:160
+msgid "Tutorial"
+msgstr "Tutorial"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:185
+msgid "Two images stacked with text in between."
+msgstr "Zwei Bilder in Kombination mit text dazwischen."
+
+#: technodrome-ai-content-assistant.php:493
+msgid "Ukrainian"
+msgstr "Ukrainisch"
+
+#: dashboard/modules/generate-tab/generate.php:192
+msgid "Uncategorized"
+msgstr "Uncategorized"
+
+#: dashboard/modules/footer/footer.php:232
+msgid "unlock fields"
+msgstr "entsperren Felder"
+
+#. %s: AI provider name.
+#: includes/class-content-generator.php:422
+#: includes/class-content-generator.php:1042
+#, php-format
+msgid "Unsupported AI provider: %s"
+msgstr "Nicht unterstützte AI-provider: %s"
+
+#: dashboard/modules/extras-tab/extras.php:245
+msgid "Use Active Profile Settings"
+msgstr "Verwenden Sie Aktives Profil Einstellungen"
+
+#: dashboard/modules/generate-tab/generate.php:258
+msgid "Use article-specific tone"
+msgstr "Artikel-spezifische Ton"
+
+#: dashboard/modules/extras-tab/extras.php:249
+msgid "Use Custom Settings for Each Topic"
+msgstr "Verwenden Sie Benutzerdefinierte Einstellungen für Jedes Thema"
+
+#: includes/class-ajax-handler.php:189 includes/class-ajax-handler.php:263
+msgid "User not logged in"
+msgstr "Benutzer nicht angemeldet"
+
+#: includes/class-content-generator.php:999
+msgid "Using model"
+msgstr "Mithilfe des Modell -"
+
+#: dashboard/modules/header/header.php:118
+msgid "Validate License"
+msgstr "Lizenz Prüfen"
+
+#: dashboard/modules/header/header.php:141
+#: dashboard/modules/header/header.php:173
+msgid "Validating license..."
+msgstr "Validierung der Lizenz..."
+
+#: dashboard/modules/header/header.php:144
+#: dashboard/modules/header/header.php:176
+msgid "Validation error. Please try again."
+msgstr "Validation error. Bitte versuchen Sie es erneut."
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:184
+msgid "Vertical Split Layout"
+msgstr "Vertikale Split-Layout"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:295
+msgid "Video"
+msgstr "Video"
+
+#: dashboard/modules/history-tab/history.php:201
+msgid "View Post"
+msgstr "View Post"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:108
+msgid "Web Sources"
+msgstr "Web Sources"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:94
+msgid "websites"
+msgstr "websites"
+
+#: dashboard/modules/layout-templates-tab/layout-templates.php:363
+msgid "White-label"
+msgstr "White-label"
+
+#: dashboard/modules/content-rules-tab/content-rules.php:60
+msgid "Writing Guidelines"
+msgstr "Schreibrichtlinien"
+
+#: dashboard/modules/footer/footer.php:136
+#: dashboard/modules/footer/footer.php:155
+msgid "YES"
+msgstr "JA"
+
+#: includes/class-ajax-handler.php:794
+msgid "You can only delete your own posts"
+msgstr "Du kannst nur deine eigenen Beiträge löschen"
+
+#: technodrome-ai-content-assistant.php:186
+msgid "You do not have sufficient permissions to access this page."
+msgstr ""
+"Sie verfügen nicht über ausreichende Berechtigungen, um auf diese Seite "
+"zuzugreifen."
+
+#: dashboard/modules/generate-tab/generate.php:334
+msgid "••••••••••••••••••••••••••••••••••••••••••••••••••••"
+msgstr "••••••••••••••••••••••••••••••••••••••••••••••••••••"
