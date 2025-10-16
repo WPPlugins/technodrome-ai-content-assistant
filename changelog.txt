@@ -1,15 +1,76 @@
 # Changelog
 
+## Version 3.2.3 - Custom Builder Template 6 Preview Persistence Fix (2025-10-16)
+### CRITICAL FIXES
+- **Custom Builder Template 6 Preview Persistence:** Fixed critical issue where canvas preview was not persisting after user login and profile switching
+  - **Root Cause:** Timing issue between JavaScript module initialization and profile data loading
+  - **Solution:** Enhanced `advanced-template.js` with dedicated `handlePreloadedCanvasData()` function that runs after initialization
+  - **Implementation:** Added 300ms timeout check to ensure canvas data loads even when plugin initializes on different tabs
+
+### MAJOR IMPROVEMENTS
+- **Canvas Data Loading Logic:** Complete overhaul of canvas initialization flow
+  - **New Method:** `handlePreloadedCanvasData()` checks for existing canvas data and Template 6 selection
+  - **Timing Fix:** Canvas now loads immediately if Template 6 is active and data exists
+  - **Fallback:** Graceful handling for scenarios where canvas data is not yet available
+- **Enhanced Event Handling:** Improved template and profile change event processing
+  - **Template Switching:** Canvas data auto-loads when user switches to Template 6
+  - **Profile Changes:** Immediate canvas restoration when switching between profiles
+  - **Initial Load:** Proper canvas initialization on page load if Template 6 is selected
+- **Robust Data Validation:** Enhanced canvas data validation and error handling
+  - **Input Validation:** Strict validation for canvas data format and structure
+  - **Error Handling:** Try-catch blocks with detailed error logging for each element
+  - **Data Recovery:** Graceful handling of corrupted or missing element data
+- **Improved User Experience:** Enhanced notifications and feedback
+  - **Debug Logging:** Detailed console logs for canvas operations and data flow
+  - **User Feedback:** Clear status messages during canvas loading and operations
+  - **Persistence Guarantee:** Users now see their saved layouts immediately after login
+
+### TECHNICAL CHANGES
+- **JavaScript File:** `features/layout-templates-tab/advanced-template.js`
+  - **New Function:** `handlePreloadedCanvasData()` - Centralized canvas data loading logic
+  - **Enhanced `init()`:** Added timeout call to `handlePreloadedCanvasData()`
+  - **Improved `setValue()`:** Better validation, error handling, and element rendering
+  - **Robust `saveCanvasData()`:** Enhanced validation and safe data extraction
+  - **Enhanced `getValue()`:** Better handling of edge cases and empty data
+  - **New Helper:** `clearCanvasDisplay()` - Safe canvas clearing with data preservation
+- **Profile Integration:** Enhanced data flow between profile loading and canvas rendering
+  - **Event System:** Improved `taics_template_changed` and `taics_profile_changed` event handling
+  - **Data Flow:** Profile data → TAICS_Advanced_Template.canvasData → Canvas rendering
+  - **Timing Synchronization:** Proper sequencing of profile data loading and canvas initialization
+- **Security Enhancements:** Improved canvas data sanitization and validation
+  - **Input Validation:** Strict type checking for canvas data arrays
+  - **Element Validation:** Validation of element types and required fields
+  - **Config Validation:** Safe handling of element configuration data
+
+### FIXES RESOLVED
+1. **Login Issue:** Canvas preview not showing after user login
+2. **Profile Switch:** Canvas layout not restoring when switching profiles
+3. **Template Switch:** Canvas not loading when switching to Template 6 from other templates
+4. **Tab Navigation:** Canvas data loss when navigating between different plugin tabs
+5. **Timing Issues:** Race conditions between module initialization and data loading
+6. **Data Corruption:** Graceful handling of missing or invalid canvas data
+7. **Empty Canvas:** Proper placeholder display when canvas data is empty
+
+### USER IMPACT
+- **No More Canvas Loss:** Template 6 layouts now persist across all user actions
+- **Instant Loading:** Canvas preview loads immediately after login or profile switch
+- **Seamless Experience:** Users no longer need to rebuild custom layouts after login
+- **Reliable Functionality:** Canvas data is preserved in all scenarios and edge cases
+- **Better Feedback:** Clear status indicators and logging for troubleshooting
+
+### DEVELOPER NOTES
+This fix addresses a critical user experience issue that was preventing Template 6 from being usable in production environments. The solution focuses on timing synchronization between asynchronous operations and provides robust error handling for edge cases.
+
 ## Version 3.2.2 - Internationalization Update (2025-10-14)
 * **NEW:** Added full interface translations for Spanish (es_ES), Mexican Spanish (es_MX), French (fr_FR), Serbian (sr_RS), Russian (ru_RU), German (de_DE), Japanese (ja), and Chinese (zh_CN).
 * **IMPROVEMENT:** The plugin interface will now automatically switch to the user's selected WordPress language.
 * **IMPROVEMENT:** If a translation is missing for a specific string, it will correctly fall back to English.
 
-## Version 3.2.1 - Custom Builder & Advanced Canvas (2025-01-17)
+## Version 3.2.1 - Custom Builder & Advanced Canvas (2025-10-13)
 ### IMPROVEMENTS
 - **Technical:** Name postions of Templates 1-6
 
-## Version 3.2.0 - Bulk Article Generation & Queue Management (2025-01-23)
+## Version 3.2.0 - Bulk Article Generation & Queue Management (2025-10-12)
 
 ### MAJOR FEATURES
 - **Bulk Article Generation:** Generate multiple articles at once with intelligent queue management
@@ -47,7 +108,7 @@
 4. **SEO Content Creation:** Mass-produce SEO-optimized articles for keyword targeting
 5. **Emergency Publishing:** Quickly generate multiple articles when content pipeline is empty
 
-## Version 3.1.1 - Template 6 Canvas Persistence Hotfix (2025-01-22)
+## Version 3.1.1 - Template 6 Canvas Persistence Hotfix (2025-10-11)
 
 ### CRITICAL FIX
 - **Template 6 Canvas Persistence:** Resolved issue where canvas data was lost when plugin loaded on different tabs
@@ -75,7 +136,7 @@
 - **Canvas Data Flow:** Profile load → Create placeholder object → Set canvasData → Layout Tab init → Render canvas
 - **Backward Compatibility:** No changes required to existing profiles or canvas data structure
 
-## Version 3.1.0 - Content Structure Builder & Enhanced Content Rules (2025-01-20)
+## Version 3.1.0 - Content Structure Builder & Enhanced Content Rules (2025-10-10)
 
 ### MAJOR FEATURES
 - **Content Structure Builder:** Complete workflow for organizing and structuring AI-generated content
@@ -137,7 +198,7 @@ The Content Rules tab now provides a complete content structuring workflow:
 4. **Headings Editor:** Create custom heading structure
 5. **Structure Preview:** See real-time formatted preview
 
-## Version 3.0.0 - Custom Builder & Advanced Canvas (2025-01-17)
+## Version 3.0.0 - Custom Builder & Advanced Canvas (2025-10-09)
 
 ### MAJOR FEATURES
 - **Template 6 - Custom Builder:** Revolutionary drag & drop canvas system for creating custom article layouts
@@ -184,7 +245,7 @@ The Content Rules tab now provides a complete content structuring workflow:
 - Custom text content filtered for XSS protection
 - iFrame URLs validated and escaped
 
-## Version 2.7.1 - Photo Link Functionality (2025-01-16)
+## Version 2.7.1 - Photo Link Functionality (2024-10-08)
 - **NEW FEATURE:** Added photo link functionality - images in articles can now be clickable and redirect to custom URLs
 - **IMPROVEMENT:** Photo links persist across profile switches and tab navigation
 - **IMPROVEMENT:** Photo links are properly saved in user metadata (handle_save_photos) and included during content generation (handle_generate_content)

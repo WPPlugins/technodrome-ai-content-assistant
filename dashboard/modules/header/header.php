@@ -182,7 +182,7 @@ if (is_admin()) {
         window.taics_header = {
             user_name: '<?php echo esc_js($user_name); ?>',
             user_plan: '<?php echo esc_js($user_plan); ?>',
-            version: '2.0.0',
+            version: '', // Removed version to avoid confusion
             site_url: '<?php echo esc_js($site_url); ?>',
             has_license: <?php echo !empty($license_key) ? 'true' : 'false'; ?>
         };

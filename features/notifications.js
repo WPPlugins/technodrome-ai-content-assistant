@@ -26,19 +26,18 @@
         },
 
         showPluginInitialization: function() {
-            // Get license and version info from global data
+            // Get license info from global data
             const userPlan = window.taicsData?.user?.plan || 'free';
-            const version = window.taicsData?.version || '2.0.0';
             const licenseStatus = window.taicsData?.license?.status || 'inactive';
-            
-            // Main initialization message
+
+            // Main initialization message (without version number)
             this.showNotification(
-                `AI Content Assistant v${version} loaded successfully`,
+                'AI Content Assistant loaded successfully',
                 'success',
                 4000
             );
 
-            // License and version info (slight delay for better UX)
+            // License and plan info (slight delay for better UX)
             setTimeout(() => {
                 const planMessage = this.getPlanMessage(userPlan, licenseStatus);
                 this.showNotification(planMessage, 'info', 5000);
