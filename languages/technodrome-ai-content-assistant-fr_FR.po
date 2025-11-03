@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: Technodrome AI Content Assistant\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-10-15 17:28+0000\n"
-"PO-Revision-Date: 2025-10-15 18:25+0000\n"
+"PO-Revision-Date: 2025-11-02 16:01+0000\n"
 "Last-Translator: \n"
 "Language-Team: French (France)\n"
 "Language: fr_FR\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Loco https://localise.biz/\n"
-"X-Loco-Version: 2.8.0; wp-6.8.3; php-8.1.33\n"
+"X-Loco-Version: 2.8.0; wp-6.8.3; php-8.3.27\n"
 "X-Domain: technodrome-ai-content-assistant"
 
 #: dashboard/modules/extras-tab/extras.php:197
@@ -809,7 +809,7 @@ msgstr "L'histoire"
 
 #. Author URI of the plugin
 msgid "https://technodrome.org"
-msgstr ""
+msgstr "https://technodrome.nasrpskom.com/"
 
 #. URI of the plugin
 msgid "https://technodrome.org/ai-content-assistant"

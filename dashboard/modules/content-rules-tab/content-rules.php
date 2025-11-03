@@ -120,6 +120,13 @@
                         <?php esc_html_e('Add Source', 'technodrome-ai-content-assistant'); ?>
                     </button>
 
+                    <button class="taics-btn taics-btn-primary taics-check-sources-btn"
+                            id="taics-check-sources"
+                            type="button">
+                        🔍
+                        <?php esc_html_e('Check the entered websources', 'technodrome-ai-content-assistant'); ?>
+                    </button>
+
                     <div class="taics-field-help">
                         ℹ️
                         <span class="taics-sources-notice"><?php esc_html_e('No sources added yet', 'technodrome-ai-content-assistant'); ?></span>

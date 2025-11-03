@@ -66,9 +66,10 @@ class TAICS_Ajax_Handler {
                 'topic'             => sanitize_text_field(wp_unslash($_POST['topic'])),
                 'active_profile_id' => intval(wp_unslash($_POST['active_profile_id'])),
                 'publish'           => isset($_POST['publish']) && $_POST['publish'] === 'true',
-                'photos'            => [] // Default to empty array
+                'photos'            => [], // Default to empty array
+                'web_sources'       => [] // Default to empty array
             ];
-            
+
             // Sanitize photos if they are sent
             if (isset($_POST['photos']) && is_array($_POST['photos'])) {
                 $photos_raw = map_deep(wp_unslash($_POST['photos']), 'sanitize_text_field');
@@ -88,9 +89,17 @@ class TAICS_Ajax_Handler {
                     }
                 }
             }
+
+            // Sanitize web sources if they are sent
+            if (isset($_POST['web_sources']) && is_array($_POST['web_sources'])) {
+                $web_sources_raw = map_deep(wp_unslash($_POST['web_sources']), 'sanitize_text_field');
+                foreach ($web_sources_raw as $source) {
+                    if (!empty($source) && filter_var($source, FILTER_VALIDATE_URL)) {
+                        $args['web_sources'][] = esc_url_raw($source);
+                    }
+                }
+            }
             
-            require_once plugin_dir_path(__FILE__) . 'class-content-generator.php';
-                        
             require_once plugin_dir_path(__FILE__) . 'class-content-generator.php';
             $result = TAICS_Content_Generator::generate($args);
             

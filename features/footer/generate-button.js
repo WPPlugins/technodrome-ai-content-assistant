@@ -42,19 +42,25 @@
                                 ? window.TAICS_Photo_Positions.getValue()
                                 : [];
 
+            const webSources = (window.TAICS_Websources_Input && typeof window.TAICS_Websources_Input.getValue === 'function')
+                                ? window.TAICS_Websources_Input.getValue()
+                                : [];
+
             console.log('📤 GENERATE - Photos being sent:', photos);
             console.log('📤 GENERATE - Photo links:', window.TAICS_Photo_Positions ? window.TAICS_Photo_Positions.photoLinks : 'N/A');
+            console.log('📤 GENERATE - Web sources being sent:', webSources);
 
             if (!activeProfileId) {
                 this.showNotification('No active profile selected. Please select or create a profile.', 'warning');
                 return;
             }
-            
+
             const generationData = {
                 topic: topic,
                 active_profile_id: activeProfileId,
                 publish: publish,
-                photos: photos // Add collected photos
+                photos: photos, // Add collected photos
+                web_sources: webSources // Add collected web sources
             };
             
             this.setGeneratingState($button, true);
@@ -106,10 +112,11 @@
                 topic: generationData.topic,
                 active_profile_id: generationData.active_profile_id,
                 publish: generationData.publish,
-                photos: generationData.photos // Pass photos to backend
+                photos: generationData.photos, // Pass photos to backend
+                web_sources: generationData.web_sources // Pass web sources to backend
             };
 
-            console.log('TAICS Generate: Sending simplified AJAX request:', ajaxData);
+            console.log('TAICS Generate: Sending complete AJAX request with web sources:', ajaxData);
 
             $.ajax({
                 url: taics_generate.ajax_url,

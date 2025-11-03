@@ -6,9 +6,9 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/technodrome-ai-"
 "content-assistant\n"
 "POT-Creation-Date: 2025-01-25T12:00:00+00:00\n"
-"PO-Revision-Date: 2025-10-15 18:38+0000\n"
+"PO-Revision-Date: 2025-10-20 20:54+0000\n"
 "Last-Translator: \n"
-"Language-Team: Српски језик\n"
+"Language-Team: Serbian\n"
 "Language: sr_RS\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -33,7 +33,7 @@ msgstr "а) Изаберите фотографије за локација у �
 
 #: includes/class-content-generator.php:39
 msgid "Active profile ID is required."
-msgstr "Захтева активан иб профила."
+msgstr "Захтева активан ID профила."
 
 #: dashboard/modules/footer/footer.php:181
 msgid "Active Profile:"
@@ -100,7 +100,7 @@ msgstr "Садржај вештачке интелигенције"
 
 #: dashboard/modules/header/header.php:74
 msgid "AI CONTENT ASSISTANT"
-msgstr "ПОМОЋНИК ПО САДРЖАЈУ СА ВЕШТАЧКОМ ИНТЕЛИГЕНЦИЈОМ"
+msgstr "AI CONTENT ASSISTANT"
 
 #: technodrome-ai-content-assistant.php:170
 msgid "AI Content Assistant"
@@ -153,19 +153,19 @@ msgstr "Дошло је до грешке. Покушајте још једно�
 
 #: includes/class-ai-providers.php:197
 msgid "Anthropic"
-msgstr "Антропичких"
+msgstr "Anthropic"
 
 #: dashboard/modules/generate-tab/generate.php:294
 msgid "Anthropic (Claude)"
-msgstr "Антропичких (Клод)"
+msgstr "Anthropic (Claude)"
 
 #: includes/class-ai-providers.php:66
 msgid "Anthropic API error"
-msgstr "Антропная грешка АПИ"
+msgstr "Anthropic API грешка"
 
 #: dashboard/modules/generate-tab/generate.php:426
 msgid "Anthropic Claude"
-msgstr "Антропичких Клод"
+msgstr "Anthropic Claude"
 
 #: dashboard/modules/footer/footer.php:238
 msgid "API Connected"
@@ -195,11 +195,11 @@ msgstr "Арапски"
 
 #: dashboard/modules/generate-tab/generate.php:162
 msgid "Article"
-msgstr "Члан"
+msgstr "Чланак"
 
 #: dashboard/modules/extras-tab/extras.php:215
 msgid "article at a time"
-msgstr "члан за пут"
+msgstr "чланак у време"
 
 #: dashboard/modules/content-rules-tab/content-rules.php:36
 msgid "Article Headings"
@@ -358,7 +358,7 @@ msgstr "Договорено вештачка интелигенција"
 
 #: includes/class-ai-providers.php:166
 msgid "Cohere API error"
-msgstr "Грешка Cohere АПИ"
+msgstr "Cohere API Грешка Cohere "
 
 #: dashboard/modules/extras-tab/extras.php:330
 msgid "COMPLETED"
@@ -482,7 +482,7 @@ msgstr "Тамни режим"
 #: includes/class-ai-providers.php:199
 #: dashboard/modules/generate-tab/generate.php:296
 msgid "DeepSeek"
-msgstr "Дубоко поглед"
+msgstr "DeepSeek"
 
 #: dashboard/modules/generate-tab/generate.php:436
 msgid "DeepSeek AI"
@@ -765,11 +765,11 @@ msgstr "Набавите кључ АПИ"
 
 #: includes/class-ai-providers.php:198
 msgid "Google"
-msgstr "Гоогле"
+msgstr "Google"
 
 #: dashboard/modules/generate-tab/generate.php:295
 msgid "Google (Gemini)"
-msgstr "Гоогле (Близанци)"
+msgstr "Google (Gemini)"
 
 #: includes/class-ai-providers.php:106
 msgid "Google API error: Unexpected response format."
@@ -778,7 +778,7 @@ msgstr "Грешка Google API: Неочекивани формат одгов�
 #: dashboard/modules/generate-tab/generate.php:353
 #: dashboard/modules/generate-tab/generate.php:431
 msgid "Google Gemini"
-msgstr "Гоогле Близанци"
+msgstr "Google Gemini"
 
 #: dashboard/modules/generate-tab/generate.php:356
 #: dashboard/modules/generate-tab/generate.php:432
@@ -1105,7 +1105,7 @@ msgstr "Само са Правилима садржаја - Користи са�
 
 #: includes/class-ai-providers.php:196
 msgid "OpenAI"
-msgstr "Отворени приступ"
+msgstr "OpenAI"
 
 #: dashboard/modules/generate-tab/generate.php:293
 msgid "OpenAI (GPT)"
@@ -1117,7 +1117,7 @@ msgstr "Грешка OpenAI АПИ"
 
 #: dashboard/modules/generate-tab/generate.php:421
 msgid "OpenAI GPT"
-msgstr "OpenAI ГПТ"
+msgstr "OpenAI GPT"
 
 #: dashboard/modules/extras-tab/extras.php:266
 msgid "Pause Queue"
@@ -1301,7 +1301,7 @@ msgstr "Ред празан"
 
 #: dashboard/modules/extras-tab/extras.php:182
 msgid "Queue management"
-msgstr "Куеуе манагемент"
+msgstr "Queue management"
 
 #: dashboard/modules/footer/footer.php:189
 msgid "Quick Start Guide:"
@@ -1501,11 +1501,11 @@ msgstr "Управљање тимом"
 
 #: dashboard/modules/header/header.php:83
 msgid "Technodrome"
-msgstr "Технодром"
+msgstr "Technodrome"
 
 #. Name of the plugin
 msgid "Technodrome AI Content Assistant"
-msgstr "Помоћник по садржају са вештачком Интелигенцијом Technodrome"
+msgstr "Technodrome AI Content Assistant"
 
 #. 1: minimum PHP version required, 2: current PHP version
 #: technodrome-ai-content-assistant.php:667
@@ -1514,7 +1514,7 @@ msgid ""
 "Technodrome AI Content Assistant requires PHP %1$s or higher. You are "
 "running version %2$s."
 msgstr ""
-"За Technodrome АИ Content Помоћник захтева ПХП %1$s или новији. Ви користите "
+"Technodrome AI Content Assistant захтева ПХП %1$s или новији. Ви користите "
 "издање %2$s."
 
 #. 1: minimum WordPress version required, 2: current WordPress version
@@ -1524,12 +1524,12 @@ msgid ""
 "Technodrome AI Content Assistant requires WordPress %1$s or higher. You are "
 "running version %2$s."
 msgstr ""
-"За Technodrome АИ Content Помоћник захтева Вордпрес %1$s или новији. Ви "
+"Technodrome AI Content Assistant захтева Вордпрес %1$s или новији. Ви "
 "користите издање %2$s."
 
 #. Author of the plugin
 msgid "Technodrome Team"
-msgstr "Тим Технодрома"
+msgstr "Тим Technodrome "
 
 #. %d is the selected template ID/number
 #: dashboard/modules/layout-templates-tab/layout-templates.php:322

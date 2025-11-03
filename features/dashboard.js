@@ -95,12 +95,12 @@
                 },
                 templates_locked: [false, true, true, true, true, true],
                 generation_modes_locked: {
-                    ai_with_rules: true,
-                    rules_only: true
+                    ai_with_rules: false,  // Allow AI with rules for free users
+                    rules_only: false      // Allow rules only for free users
                 },
                 features_locked: {
                     content_rules: true,
-                    web_sources: true,
+                    web_sources: false,   // UNLOCK web sources for all users (FREE access)
                     schedule_publishing: true,
                     bulk_generation: true,
                     advanced_themes: true
@@ -110,6 +110,9 @@
 
         applyRestrictions: function(restrictions) {
             console.log('Applying license restrictions:', restrictions);
+
+            // Log web sources status specifically
+            console.log('TAICS: Web sources locked status:', restrictions.features_locked.web_sources);
 
             // Ensure core fields are always enabled regardless of plan
             const alwaysEnabledFields = [
@@ -147,7 +150,7 @@
                 $('.taics-guidelines-editor, .taics-headings-editor, .taics-structure-name, .taics-structure-preview').prop('disabled', true).addClass('taics-field-locked');
             }
             if (restrictions.features_locked.web_sources) {
-                $('.taics-websource-input, .taics-add-websource-btn').prop('disabled', true).addClass('taics-field-locked');
+                $('.taics-web-source-input, .taics-add-source-btn').prop('disabled', true).addClass('taics-field-locked');
             }
 
             // EXTRAS TAB
@@ -242,9 +245,21 @@
                     break;
                     
                 case 'tab-content-rules':
+                    console.log('🔀 TAICS: Switching to content-rules tab, initializing modules...');
+
+                    // ENHANCED: Apply license restrictions first, then initialize modules
+                    if (this.licenseRestrictions) {
+                        this.applyRestrictions(this.licenseRestrictions);
+                    }
+
                     this.initModule('TAICS_Headings_Editor');
                     this.initModule('TAICS_Guidelines_Editor');
-                    this.initModule('TAICS_Websources_Input');
+
+                    // ENHANCED: Web sources initialization with delay to ensure DOM is ready
+                    setTimeout(() => {
+                        console.log('🔄 TAICS: Web sources delayed initialization...');
+                        this.initModule('TAICS_Websources_Input');
+                    }, 200);
                     break;
                     
                 case 'tab-layout':
@@ -279,24 +294,26 @@
         
         initModule: function(moduleName) {
             try {
+                console.log(`🔧 TAICS: Attempting to initialize ${moduleName}`);
+                console.log(`🔧 TAICS: Module found:`, !!window[moduleName]);
+                console.log(`🔧 TAICS: Init method found:`, window[moduleName] && typeof window[moduleName].init === 'function');
+
                 if (window[moduleName] && typeof window[moduleName].init === 'function') {
-                    if (!this.activeModules[moduleName]) {
-                        // Cleanup first if method exists
-                        if (typeof window[moduleName].cleanup === 'function') {
-                            window[moduleName].cleanup();
-                        }
-                        
-                        window[moduleName].init();
-                        this.activeModules[moduleName] = true;
-                        console.log(`TAICS: Initialized ${moduleName}`);
-                    } else {
-                        console.log(`TAICS: Module ${moduleName} already active`);
+                    // ENHANCED: Always cleanup first to ensure clean initialization
+                    if (typeof window[moduleName].cleanup === 'function') {
+                        console.log(`🧹 TAICS: Cleaning up ${moduleName} before initialization`);
+                        window[moduleName].cleanup();
                     }
+
+                    window[moduleName].init();
+                    this.activeModules[moduleName] = true;
+                    console.log(`✅ TAICS: Initialized ${moduleName}`);
                 } else {
-                    console.warn(`TAICS: Module ${moduleName} not found or missing init method`);
+                    console.warn(`❌ TAICS: Module ${moduleName} not found or missing init method`);
+                    console.warn(`📋 TAICS: Available modules:`, Object.keys(window).filter(key => key.startsWith('TAICS_')));
                 }
             } catch (error) {
-                console.error(`TAICS: Error initializing ${moduleName}:`, error);
+                console.error(`💥 TAICS: Error initializing ${moduleName}:`, error);
             }
         },
         
@@ -444,6 +461,16 @@
         // A single entry point for initialization
         setTimeout(function() {
             TAICS_Dashboard.init();
+
+            // Force initialization of web sources after dashboard is ready
+            setTimeout(function() {
+                if (window.TAICS_Websources_Input && typeof window.TAICS_Websources_Input.init === 'function') {
+                    console.log('TAICS: Forcing web sources initialization...');
+                    window.TAICS_Websources_Input.init();
+                } else {
+                    console.log('TAICS: Web sources module not available for forced initialization');
+                }
+            }, 500);
         }, 100);
     });
 
