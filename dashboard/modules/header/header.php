@@ -12,55 +12,55 @@ if (!defined('ABSPATH')) {
 }
 
 // Load required classes safely
-$includes_path = plugin_dir_path(__FILE__) . '../../../includes/';
-$license_file = $includes_path . 'class-license-manager.php';
-if (file_exists($license_file)) {
-    require_once $license_file;
+$taics_includes_path = plugin_dir_path(__FILE__) . '../../../includes/';
+$taics_license_file = $taics_includes_path . 'class-license-manager.php';
+if (file_exists($taics_license_file)) {
+    require_once $taics_license_file;
 }
 
 // Get current user info
-$current_user = wp_get_current_user();
+$taics_current_user = wp_get_current_user();
 
 // Initialize license manager
-$license_manager = null;
+$taics_license_manager = null;
 if (class_exists('TAICS_License_Manager')) {
-    $license_manager = new TAICS_License_Manager();
+    $taics_license_manager = new TAICS_License_Manager();
 }
 
 // Get user details with fallbacks
-$user_name = $current_user->display_name;
-if (empty($user_name)) {
-    $user_name = $current_user->user_login;
+$taics_user_name = $taics_current_user->display_name;
+if (empty($taics_user_name)) {
+    $taics_user_name = $taics_current_user->user_login;
 }
-if (empty($user_name)) {
-    $user_name = esc_html__('Super User', 'technodrome-ai-content-assistant');
+if (empty($taics_user_name)) {
+    $taics_user_name = esc_html__('Super User', 'technodrome-ai-content-assistant');
 }
 
 // Get user plan
-$user_plan = 'free';
-if ($license_manager) {
-    $user_plan = $license_manager->get_user_plan($current_user->ID);
+$taics_user_plan = 'free';
+if ($taics_license_manager) {
+    $taics_user_plan = $taics_license_manager->get_user_plan($taics_current_user->ID);
 } else {
-    $stored_plan = get_user_meta($current_user->ID, 'taics_user_plan', true);
-    $user_plan = !empty($stored_plan) ? $stored_plan : 'free';
+    $taics_stored_plan = get_user_meta($taics_current_user->ID, 'taics_user_plan', true);
+    $taics_user_plan = !empty($taics_stored_plan) ? $taics_stored_plan : 'free';
 }
 
 // Get license key (masked for display)
-$license_key = '';
-if ($license_manager) {
-    $full_key = $license_manager->get_license_key($current_user->ID);
-    if (!empty($full_key)) {
-        $license_key = substr($full_key, 0, 8) . '...' . substr($full_key, -4);
+$taics_license_key = '';
+if ($taics_license_manager) {
+    $taics_full_key = $taics_license_manager->get_license_key($taics_current_user->ID);
+    if (!empty($taics_full_key)) {
+        $taics_license_key = substr($taics_full_key, 0, 8) . '...' . substr($taics_full_key, -4);
     }
 }
 
 // translators: %s URL to parse for site name extraction
-$site_url = get_site_url();
-$parsed_url = wp_parse_url($site_url);
-$site_name = isset($parsed_url['host']) ? $parsed_url['host'] : $site_url;
+$taics_site_url = get_site_url();
+$taics_parsed_url = wp_parse_url($taics_site_url);
+$taics_site_name = isset($taics_parsed_url['host']) ? $taics_parsed_url['host'] : $taics_site_url;
 
 // Use wp_strip_all_tags instead of strip_tags for content sanitization example
-$clean_example_text = wp_strip_all_tags('<p>Some HTML content</p>');
+$taics_clean_example_text = wp_strip_all_tags('<p>Some HTML content</p>');
 ?>
 
 <div class="taics-header-main">
@@ -90,9 +90,9 @@ $clean_example_text = wp_strip_all_tags('<p>Some HTML content</p>');
         <div class="taics-header-right">
             <!-- IMPROVED USER INFO - SINGLE ROW WITH CORRECT FORMAT -->
             <div class="taics-header-user-info-improved">
-                <span class="taics-header-user-name-large"><?php echo esc_html($user_name . ' v' . esc_html(TAICS_VERSION)); ?></span>
-                <span class="taics-header-version-large taics-plan-<?php echo esc_attr($user_plan); ?>">
-                    <?php echo esc_html(strtoupper($user_plan)); ?>
+                <span class="taics-header-user-name-large"><?php echo esc_html($taics_user_name . ' v' . esc_html(TAICS_VERSION)); ?></span>
+                <span class="taics-header-version-large taics-plan-<?php echo esc_attr($taics_user_plan); ?>">
+                    <?php echo esc_html(strtoupper($taics_user_plan)); ?>
                 </span>
             </div>
             
@@ -102,14 +102,14 @@ $clean_example_text = wp_strip_all_tags('<p>Some HTML content</p>');
                        id="taics-license-key" 
                        placeholder="<?php echo esc_attr__('License Key', 'technodrome-ai-content-assistant'); ?>"
                        class="taics-header-license-input"
-                       value="<?php echo esc_attr($license_key); ?>"
+                       value="<?php echo esc_attr($taics_license_key); ?>"
                        autocomplete="off" />
                        
                 <input type="url" 
                        id="taics-site-url" 
                        placeholder="<?php echo esc_attr__('https://your-site.com', 'technodrome-ai-content-assistant'); ?>"
                        class="taics-header-license-input"
-                       value="<?php echo esc_attr($site_url); ?>"
+                       value="<?php echo esc_attr($taics_site_url); ?>"
                        readonly />
                        
                 <button type="button" 
@@ -127,16 +127,16 @@ $clean_example_text = wp_strip_all_tags('<p>Some HTML content</p>');
 // FIXED: Always localize script if we're in admin, regardless of enqueue status
 if (is_admin()) {
     // Localize script for license validation - add to any enqueued script
-    $available_scripts = ['taics-dashboard-js', 'taics-dashboard', 'taics-add-licence-js', 'taics-add-licence'];
-    $script_localized = false;
+    $taics_available_scripts = ['taics-dashboard-js', 'taics-dashboard', 'taics-add-licence-js', 'taics-add-licence'];
+    $taics_script_localized = false;
     
-    foreach ($available_scripts as $script_handle) {
-        if (wp_script_is($script_handle, 'enqueued') || wp_script_is($script_handle, 'registered')) {
-            wp_localize_script($script_handle, 'taics_license', array(
+    foreach ($taics_available_scripts as $taics_script_handle) {
+        if (wp_script_is($taics_script_handle, 'enqueued') || wp_script_is($taics_script_handle, 'registered')) {
+            wp_localize_script($taics_script_handle, 'taics_license', array(
                 'ajax_url' => esc_url(admin_url('admin-ajax.php')),
                 'nonce' => esc_js(wp_create_nonce('taics_ajax_nonce')),
-                'user_id' => intval($current_user->ID),
-                'site_url' => $site_url,
+                'user_id' => intval($taics_current_user->ID),
+                'site_url' => $taics_site_url,
                 'messages' => array(
                     'validating' => __('Validating license...', 'technodrome-ai-content-assistant'),
                     'valid' => __('License valid!', 'technodrome-ai-content-assistant'),
@@ -147,28 +147,28 @@ if (is_admin()) {
                 )
             ));
             
-            wp_localize_script($script_handle, 'taics_header', array(
-                'user_name' => $user_name,
-                'user_plan' => $user_plan,
+            wp_localize_script($taics_script_handle, 'taics_header', array(
+                'user_name' => $taics_user_name,
+                'user_plan' => $taics_user_plan,
                 'version' => esc_html(TAICS_VERSION),
-                'site_url' => $site_url,
-                'has_license' => !empty($license_key)
+                'site_url' => $taics_site_url,
+                'has_license' => !empty($taics_license_key)
             ));
             
-            $script_localized = true;
+            $taics_script_localized = true;
             break;
         }
     }
     
     // Fallback: output inline script if no script was localized
-    if (!$script_localized) {
+    if (!$taics_script_localized) {
         ?>
         <script type="text/javascript">
         window.taics_license = {
             ajax_url: '<?php echo esc_url(admin_url('admin-ajax.php')); ?>',
             nonce: '<?php echo esc_js(wp_create_nonce('taics_ajax_nonce')); ?>',
-            user_id: <?php echo intval($current_user->ID); ?>,
-            site_url: '<?php echo esc_js($site_url); ?>',
+            user_id: <?php echo intval($taics_current_user->ID); ?>,
+            site_url: '<?php echo esc_js($taics_site_url); ?>',
             messages: {
                 validating: '<?php echo esc_js(__('Validating license...', 'technodrome-ai-content-assistant')); ?>',
                 valid: '<?php echo esc_js(__('License valid!', 'technodrome-ai-content-assistant')); ?>',
@@ -180,11 +180,11 @@ if (is_admin()) {
         };
         
         window.taics_header = {
-            user_name: '<?php echo esc_js($user_name); ?>',
-            user_plan: '<?php echo esc_js($user_plan); ?>',
+            user_name: '<?php echo esc_js($taics_user_name); ?>',
+            user_plan: '<?php echo esc_js($taics_user_plan); ?>',
             version: '', // Removed version to avoid confusion
-            site_url: '<?php echo esc_js($site_url); ?>',
-            has_license: <?php echo !empty($license_key) ? 'true' : 'false'; ?>
+            site_url: '<?php echo esc_js($taics_site_url); ?>',
+            has_license: <?php echo !empty($taics_license_key) ? 'true' : 'false'; ?>
         };
         </script>
         <?php

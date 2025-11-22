@@ -5,22 +5,22 @@ if (!defined('ABSPATH')) {
 }
 
 // Get current user
-$current_user = wp_get_current_user();
-$user_id = $current_user->ID;
+$taics_current_user = wp_get_current_user();
+$taics_user_id = $taics_current_user->ID;
 
 // Use variables from dashboard scope or create fallbacks
-if (!isset($categories)) {
-    $categories = get_categories(array('hide_empty' => false));
+if (!isset($taics_categories)) {
+    $taics_categories = get_categories(array('hide_empty' => false));
 }
 
 // FIXED: Always get languages from Language Handler
-$languages = array();
+$taics_languages = array();
 if (class_exists('TAICS_Language_Handler')) {
-    $language_handler = new TAICS_Language_Handler();
-    $language_data = TAICS_Language_Handler::get_supported_languages();
+    $taics_language_handler = new TAICS_Language_Handler();
+    $taics_language_data = TAICS_Language_Handler::get_supported_languages();
     
     // Convert to JS format with flags
-    $flag_map = array(
+    $taics_flag_map = array(
         'en-US' => '🇺🇸',
         'en-GB' => '🇬🇧',
         'sr-RS' => '🇷🇸',
@@ -63,18 +63,18 @@ if (class_exists('TAICS_Language_Handler')) {
         'mt-MT' => '🇲🇹'
     );
     
-    foreach ($language_data as $code => $name) {
-        $languages[] = array(
-            'code' => $code,
-            'name' => $name,
-            'flag' => isset($flag_map[$code]) ? $flag_map[$code] : '🏳️',
-            'search' => array(strtolower($name), strtolower($code))
+    foreach ($taics_language_data as $taics_code => $taics_name) {
+        $taics_languages[] = array(
+            'code' => $taics_code,
+            'name' => $taics_name,
+            'flag' => isset($taics_flag_map[$taics_code]) ? $taics_flag_map[$taics_code] : '🏳️',
+            'search' => array(strtolower($taics_name), strtolower($taics_code))
         );
     }
 }
 
-if (!isset($ai_models)) {
-    $ai_models = array(
+if (!isset($taics_ai_models)) {
+    $taics_ai_models = array(
         'demo' => array('Demo Mode'),
         'openai' => array('gpt-4', 'gpt-3.5-turbo'),
         'anthropic' => array('claude-3-opus', 'claude-3-sonnet'),
@@ -85,36 +85,35 @@ if (!isset($ai_models)) {
 }
 
 // Get user plan for feature restrictions
-$user_plan = 'free';
-if (isset($settings) && $settings instanceof TAICS_Settings) {
-    $user_plan = $settings->get_user_plan($user_id);
+$taics_user_plan = 'free';
+if (isset($taics_settings) && $taics_settings instanceof TAICS_Settings) {
+    $taics_user_plan = $taics_settings->get_user_plan($taics_user_id);
 } else {
-    $stored_plan = get_user_meta($user_id, 'taics_user_plan', true);
-    $user_plan = !empty($stored_plan) ? $stored_plan : 'free';
+    $taics_stored_plan = get_user_meta($taics_user_id, 'taics_user_plan', true);
+    $taics_user_plan = !empty($taics_stored_plan) ? $taics_stored_plan : 'free';
 }
 
 // Get user selected language or default
-$user_selected_language = get_user_meta($user_id, 'taics_language_preference', true) ?: 'en-US';
+$taics_user_selected_language = get_user_meta($taics_user_id, 'taics_language_preference', true) ?: 'en-US';
 
 // Get language name from handler or default
-$language_name = 'English (US)';
+$taics_language_name = 'English (US)';
 if (class_exists('TAICS_Language_Handler')) {
-    $language_name = TAICS_Language_Handler::get_name($user_selected_language);
+    $taics_language_name = TAICS_Language_Handler::get_name($taics_user_selected_language);
 }
 
 // Get flag for selected language
-$selected_flag = '🇺🇸';
-foreach ($languages as $lang) {
-    if ($lang['code'] === $user_selected_language) {
-        $selected_flag = $lang['flag'];
+$taics_selected_flag = '🇺🇸';
+foreach ($taics_languages as $taics_lang) {
+    if ($taics_lang['code'] === $taics_user_selected_language) {
+        $taics_selected_flag = $taics_lang['flag'];
         break;
     }
 }
 ?>
 
 <!-- Generate Content Tab -->
-<div id="tab-generate" class="taics-tab-panel active">
-    <div class="taics-generate-layout">
+<div class="taics-generate-layout">
         <!-- Left Column - Content Form -->
         <div class="taics-content-form">
             <div class="taics-section-header">
@@ -182,10 +181,10 @@ foreach ($languages as $lang) {
                         <?php esc_html_e('Category', 'technodrome-ai-content-assistant'); ?>
                     </label>
                     <select id="taics-category" class="taics-field">
-                        <?php if (!empty($categories)): ?>
-                            <?php foreach ($categories as $category): ?>
-                                <option value="<?php echo esc_attr($category->term_id); ?>">
-                                    <?php echo esc_html($category->name); ?>
+                        <?php if (!empty($taics_categories)): ?>
+                            <?php foreach ($taics_categories as $taics_category): ?>
+                                <option value="<?php echo esc_attr($taics_category->term_id); ?>">
+                                    <?php echo esc_html($taics_category->name); ?>
                                 </option>
                             <?php endforeach; ?>
                         <?php else: ?>
@@ -204,9 +203,9 @@ foreach ($languages as $lang) {
                         <?php esc_html_e('Language Support (40 languages)', 'technodrome-ai-content-assistant'); ?>
                     </label>
                     <select id="taics-language" class="taics-field">
-                        <?php foreach ($languages as $lang): ?>
-                            <option value="<?php echo esc_attr($lang['code']); ?>" <?php selected($lang['code'], $user_selected_language); ?>>
-                                <?php echo esc_html($lang['flag'] . ' ' . $lang['name']); ?>
+                        <?php foreach ($taics_languages as $taics_lang): ?>
+                            <option value="<?php echo esc_attr($taics_lang['code']); ?>" <?php selected($taics_lang['code'], $taics_user_selected_language); ?>>
+                                <?php echo esc_html($taics_lang['flag'] . ' ' . $taics_lang['name']); ?>
                         </option>
                                         <?php endforeach; ?>
                         </select>
@@ -231,15 +230,15 @@ foreach ($languages as $lang) {
                     </label>
                     <select id="taics-generation-mode" class="taics-field">
                         <option value="ai_with_rules"><?php esc_html_e('AI Without Rules - Standard AI generation', 'technodrome-ai-content-assistant'); ?></option>
-                        <option value="ai_only" <?php echo $user_plan === 'free' ? 'disabled' : ''; ?>>
+                        <option value="ai_only" <?php echo $taics_user_plan === 'free' ? 'disabled' : ''; ?>>
                             <?php esc_html_e('AI + Content Rules - AI skills combined with your Content Rules (PRO)', 'technodrome-ai-content-assistant'); ?>
-                            <?php if ($user_plan === 'free'): ?>
+                            <?php if ($taics_user_plan === 'free'): ?>
                             🔒
                             <?php endif; ?>
                         </option>
-                        <option value="rules_only" <?php echo $user_plan !== 'premium' ? 'disabled' : ''; ?>>
+                        <option value="rules_only" <?php echo $taics_user_plan !== 'premium' ? 'disabled' : ''; ?>>
                             <?php esc_html_e('Only with Content Rules - Uses only your rules (PREMIUM)', 'technodrome-ai-content-assistant'); ?>
-                            <?php if ($user_plan !== 'premium'): ?>
+                            <?php if ($taics_user_plan !== 'premium'): ?>
                             🔒
                             <?php endif; ?>
                         </option>
@@ -305,12 +304,12 @@ foreach ($languages as $lang) {
                         </label>
                         <select id="taics-ai-model" class="taics-field">
                             <option value="gemini-1.5-flash" selected><?php esc_html_e('Gemini 1.5 Flash', 'technodrome-ai-content-assistant'); ?></option>
-                            <?php if (!empty($ai_models)): ?>
-                                <?php foreach ($ai_models as $provider => $models): ?>
-                                    <optgroup label="<?php echo esc_attr(ucfirst($provider)); ?>">
-                                        <?php foreach ($models as $model): ?>
-                                            <option value="<?php echo esc_attr($model); ?>" data-provider="<?php echo esc_attr($provider); ?>">
-                                                <?php echo esc_html($model); ?>
+                            <?php if (!empty($taics_ai_models)): ?>
+                                <?php foreach ($taics_ai_models as $taics_provider => $taics_models): ?>
+                                    <optgroup label="<?php echo esc_attr(ucfirst($taics_provider)); ?>">
+                                        <?php foreach ($taics_models as $taics_model): ?>
+                                            <option value="<?php echo esc_attr($taics_model); ?>" data-provider="<?php echo esc_attr($taics_provider); ?>">
+                                                <?php echo esc_html($taics_model); ?>
                                             </option>
                                         <?php endforeach; ?>
                                     </optgroup>
@@ -395,21 +394,20 @@ foreach ($languages as $lang) {
             <!-- Generated content will be displayed here -->
         </div>
     </div>
-</div>
 
 <?php
 // Only localize script if we're in admin area and script is enqueued
-if (is_admin() && wp_script_is('taics-dashboard', 'enqueued')) {
+if (is_admin() && wp_script_is('taics-dashboard-js', 'enqueued')) {
     // Localize script for generate tab
-    wp_localize_script('taics-dashboard', 'taics_generate', array(
+    wp_localize_script('taics-dashboard-js', 'taics_generate', array(
         'ajax_url' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('taics_generate_nonce'),
-        'user_id' => $user_id,
-        'user_plan' => $user_plan,
-        'languages' => $languages, // Now properly formatted with ALL languages and flags
-        'selected_language' => $user_selected_language,
-        'ai_models' => $ai_models,
-        'categories' => $categories,
+        'user_id' => $taics_user_id,
+        'user_plan' => $taics_user_plan,
+        'languages' => $taics_languages, // Now properly formatted with ALL languages and flags
+        'selected_language' => $taics_user_selected_language,
+        'ai_models' => $taics_ai_models,
+        'categories' => $taics_categories,
         'max_topic_length' => 500,
         'provider_info' => array(
             'demo' => array(

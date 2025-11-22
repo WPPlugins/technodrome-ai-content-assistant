@@ -262,10 +262,11 @@
                     }, 200);
                     break;
                     
-                case 'tab-layout':
+                case 'tab-layout-templates':
                     this.initModule('TAICS_Template_Selector');
                     this.initModule('TAICS_Photo_Positions');
                     this.initModule('TAICS_Advanced_Template');
+                    // TAICS_Video_Manager is handled by PHP backend, no JS wrapper needed
                     break;
                     
                 case 'tab-extras':
@@ -352,10 +353,11 @@
                     'TAICS_Guidelines_Editor',
                     'TAICS_Websources_Input'
                 ],
-                'tab-layout': [
+                'tab-layout-templates': [
                     'TAICS_Template_Selector',
                     'TAICS_Photo_Positions',
                     'TAICS_Advanced_Template'
+                    // TAICS_Video_Manager is handled by PHP backend, no JS wrapper needed
                 ],
                 'tab-extras': [
                     'TAICS_Schedule_Picker',
@@ -373,7 +375,7 @@
             // Ctrl/Cmd + Number for quick tab switching
             if ((e.ctrlKey || e.metaKey) && e.key >= '1' && e.key <= '5') {
                 e.preventDefault();
-                const tabs = ['tab-generate', 'tab-content-rules', 'tab-layout', 'tab-extras', 'tab-history'];
+                const tabs = ['tab-generate', 'tab-content-rules', 'tab-layout-templates', 'tab-extras', 'tab-history'];
                 const tabIndex = parseInt(e.key) - 1;
                 if (tabs[tabIndex]) {
                     this.switchTab(tabs[tabIndex]);

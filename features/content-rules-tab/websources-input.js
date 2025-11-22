@@ -3,7 +3,7 @@
  * Manages web sources list with simple URL validation and traffic light indicators
  * Part of Content Rules Tab (PREMIUM feature)
  */
-jQuery(document).ready(function($) {
+(function($) {
     'use strict';
 
     window.TAICS_Websources_Input = {
@@ -728,10 +728,10 @@ jQuery(document).ready(function($) {
     };
 
     // Initialize module when DOM is ready
-    setTimeout(function() {
+    $(document).ready(function() {
         if (window.TAICS_Websources_Input) {
             window.TAICS_Websources_Input.init();
         }
-    }, 100);
+    });
 
 })(jQuery);

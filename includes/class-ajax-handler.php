@@ -10,6 +10,9 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// Include required classes
+require_once plugin_dir_path(__FILE__) . 'class-video-manager.php';
+
 class TAICS_Ajax_Handler {
     
     private static $instance = null;
@@ -28,6 +31,8 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_load_content_rules', [__CLASS__, 'handle_load_content_rules']);
         add_action('wp_ajax_taics_upload_photo', [__CLASS__, 'handle_upload_photo']);
         add_action('wp_ajax_taics_delete_photo', [__CLASS__, 'handle_delete_photo']);
+        add_action('wp_ajax_taics_save_video_data', [__CLASS__, 'handle_save_video_data']);
+        add_action('wp_ajax_taics_load_video_data', [__CLASS__, 'handle_load_video_data']);
         add_action('wp_ajax_taics_load_more_history', [self::get_instance(), 'handle_load_more_history']);
         add_action('wp_ajax_taics_save_settings', [__CLASS__, 'handle_save_settings']);
         add_action('wp_ajax_taics_load_settings', [__CLASS__, 'handle_load_settings']);
@@ -67,12 +72,33 @@ class TAICS_Ajax_Handler {
                 'active_profile_id' => intval(wp_unslash($_POST['active_profile_id'])),
                 'publish'           => isset($_POST['publish']) && $_POST['publish'] === 'true',
                 'photos'            => [], // Default to empty array
-                'web_sources'       => [] // Default to empty array
+                'web_sources'       => [], // Default to empty array
+                'layout_template'   => [] // Default to empty array
             ];
+
+            // Sanitize layout template if sent
+            if (isset($_POST['layout_template']) && is_array($_POST['layout_template'])) {
+                // We use map_deep but allow basic HTML in canvas if needed
+                $layout_raw = map_deep(wp_unslash($_POST['layout_template']), 'sanitize_text_field');
+                
+                $args['layout_template'] = [
+                    'template_id' => isset($layout_raw['template_id']) ? intval($layout_raw['template_id']) : 1,
+                    'advanced_template_canvas' => isset($layout_raw['advanced_template_canvas']) ? $layout_raw['advanced_template_canvas'] : []
+                ];
+                
+                // We DO NOT use sanitize_text_field here for canvas because it strips HTML tags which breaks Custom Text elements.
+                // Instead we rely on kses filtering on output or more specific sanitization if needed.
+                /*
+                if (!empty($args['layout_template']['advanced_template_canvas'])) {
+                     $args['layout_template']['advanced_template_canvas'] = map_deep($args['layout_template']['advanced_template_canvas'], 'sanitize_text_field');
+                }
+                */
+            }
 
             // Sanitize photos if they are sent
             if (isset($_POST['photos']) && is_array($_POST['photos'])) {
                 $photos_raw = map_deep(wp_unslash($_POST['photos']), 'sanitize_text_field');
+                
                 foreach ($photos_raw as $photo_data) {
                     if (is_array($photo_data)) {
                         $sanitized_photo = [
@@ -82,12 +108,24 @@ class TAICS_Ajax_Handler {
                             'alt'  => isset($photo_data['alt']) ? sanitize_text_field($photo_data['alt']) : '',
                             'link' => isset($photo_data['link']) ? esc_url_raw($photo_data['link']) : '' // IMPORTANT: Include photo link for clickable images
                         ];
+                        
                         // Only add photos with a valid URL
                         if (!empty($sanitized_photo['url'])) {
                             $args['photos'][] = $sanitized_photo;
                         }
                     }
                 }
+            }
+
+            // Load and include video data (global storage, not profile-specific)
+            $video_manager = TAICS_Video_Manager::get_instance();
+            $global_videos = $video_manager->get_global_video_data(get_current_user_id());
+            $args['videos'] = $global_videos;
+            
+            // CRITICAL FIX: Also include videos in layout_template for Template 6
+            if (isset($args['layout_template']['advanced_template_canvas']) && !empty($global_videos)) {
+                // Add video data to layout template for Custom Builder
+                $args['layout_template']['videos'] = $global_videos;
             }
 
             // Sanitize web sources if they are sent
@@ -101,6 +139,7 @@ class TAICS_Ajax_Handler {
             }
             
             require_once plugin_dir_path(__FILE__) . 'class-content-generator.php';
+            
             $result = TAICS_Content_Generator::generate($args);
             
             wp_send_json_success($result);
@@ -871,12 +910,71 @@ class TAICS_Ajax_Handler {
     
         $user_id = get_current_user_id();
         $photos = get_user_meta($user_id, 'taics_current_photos', true);
-    
+
         if (!is_array($photos)) {
             $photos = [];
         }
-    
+
         // Ensure the data is returned as a numerically indexed array if empty, or an object with keys otherwise
         wp_send_json_success(['photos' => $photos]);
+    }
+
+    /**
+     * Save video data (global storage - not profile-specific)
+     */
+    public static function handle_save_video_data() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        $user_id = get_current_user_id();
+        $video_data = map_deep(wp_unslash($_POST['video_data'] ?? []), 'sanitize_text_field');
+
+        // Ensure video data is properly structured
+        $sanitized_video_data = [];
+        foreach ($video_data as $key => $value) {
+            if (strpos($key, 'video-') === 0) {
+                $sanitized_video_data[$key] = sanitize_text_field($value);
+            }
+        }
+
+        // Use Video Manager for global storage
+        $video_manager = TAICS_Video_Manager::get_instance();
+        $result = $video_manager->save_global_video_data($user_id, $sanitized_video_data);
+
+        if ($result) {
+            wp_send_json_success([
+                'message' => esc_html__('Video data saved successfully', 'technodrome-ai-content-assistant')
+            ]);
+        } else {
+            wp_send_json_error(esc_html__('Failed to save video data', 'technodrome-ai-content-assistant'));
+        }
+    }
+
+    /**
+     * Load video data (global storage - not profile-specific)
+     */
+    public static function handle_load_video_data() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        $user_id = get_current_user_id();
+
+        // Use Video Manager for global storage
+        $video_manager = TAICS_Video_Manager::get_instance();
+        $video_data = $video_manager->get_global_video_data($user_id);
+
+        if (!is_array($video_data)) {
+            $video_data = [];
+        }
+
+        wp_send_json_success([
+            'video_data' => $video_data
+        ]);
     }
 }

@@ -208,6 +208,8 @@ class TAICS_License_Manager {
                 'content_lengths' => array('short', 'medium'),
                 'templates_allowed' => array(1),
                 'photo_positions' => array(),
+                'video_slots' => 1, // 1 video slot for free
+                'video_platforms' => array('youtube'), // Only YouTube for free
                 'generation_modes' => array('ai_only'),
                 'content_rules' => false,
                 'web_sources' => false,
@@ -220,6 +222,8 @@ class TAICS_License_Manager {
                 'content_lengths' => array('short', 'medium', 'long'),
                 'templates_allowed' => array(1, 2, 3),
                 'photo_positions' => array(1),
+                'video_slots' => 2, // 2 video slots for pro
+                'video_platforms' => array('youtube', 'vimeo'), // YouTube + Vimeo for pro
                 'generation_modes' => array('ai_only', 'ai_with_rules'),
                 'content_rules' => true,
                 'web_sources' => false,
@@ -232,6 +236,8 @@ class TAICS_License_Manager {
                 'content_lengths' => array('short', 'medium', 'long', 'extended'),
                 'templates_allowed' => array(1, 2, 3, 4, 5, 6),
                 'photo_positions' => array(1, 2, 3),
+                'video_slots' => 2, // 2 video slots for premium
+                'video_platforms' => array('youtube', 'vimeo', 'tiktok', 'twitter', 'instagram'), // All platforms for premium
                 'generation_modes' => array('ai_only', 'ai_with_rules', 'rules_only'),
                 'content_rules' => true,
                 'web_sources' => true,
@@ -295,10 +301,16 @@ class TAICS_License_Manager {
                 
             case 'photo_position':
                 return in_array(intval($value), $features['photo_positions']);
-                
+
+            case 'video_slot':
+                return intval($value) <= $features['video_slots'];
+
+            case 'video_platform':
+                return in_array($value, $features['video_platforms']);
+
             case 'generation_mode':
                 return in_array($value, $features['generation_modes']);
-                
+
             case 'content_rules':
             case 'web_sources':
             case 'schedule_publishing':

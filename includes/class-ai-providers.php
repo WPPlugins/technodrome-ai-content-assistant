@@ -36,7 +36,8 @@ class TAICS_Provider_Openai {
             throw new Exception(esc_html__('OpenAI API error', 'technodrome-ai-content-assistant'));
         }
         
-        return trim($data['choices'][0]['message']['content']);
+        $content = trim($data['choices'][0]['message']['content']);
+        return $content;
     }
 }
 
@@ -66,7 +67,8 @@ class TAICS_Provider_Anthropic {
             throw new Exception(esc_html__('Anthropic API error', 'technodrome-ai-content-assistant'));
         }
         
-        return trim($data['content'][0]['text']);
+        $content = trim($data['content'][0]['text']);
+        return $content;
     }
 }
 
@@ -136,7 +138,8 @@ class TAICS_Provider_Deepseek {
             throw new Exception(esc_html__('DeepSeek API error', 'technodrome-ai-content-assistant'));
         }
         
-        return trim($data['choices'][0]['message']['content']);
+        $content = trim($data['choices'][0]['message']['content']);
+        return $content;
     }
 }
 
@@ -166,7 +169,8 @@ class TAICS_Provider_Cohere {
             throw new Exception(esc_html__('Cohere API error', 'technodrome-ai-content-assistant'));
         }
         
-        return trim($data['text']);
+        $content = trim($data['text']);
+        return $content;
     }
 }
 

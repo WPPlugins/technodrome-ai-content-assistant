@@ -17,37 +17,28 @@
         photoLinks: {}, // Stores optional photo links keyed by position: {1: "url", 2: "url", 3: "url"}
 
         init: function() {
-            console.log('🔧 TAICS_Photo_Positions.init() called');
-            this.$container = $('#tab-layout');
-            console.log('📦 Container found:', this.$container.length);
+            // Fixed selector to match dashboard.php
+            this.$container = $('#tab-layout-templates');
 
             if (this.$container.length === 0) {
-                console.error('❌ Container #tab-layout NOT FOUND!');
+                console.error('Container #tab-layout-templates NOT FOUND!');
                 return;
             }
 
             this.bindEvents();
-            console.log('✅ Events bound');
 
             this.loadPhotosFromUserMeta(); // LOAD na startu
             // Listen for template changes to update the "required" status, but not to lock/unlock slots
             $(document).on('taics_template_changed.photo-positions-status', this.updateStatus.bind(this));
             this.updateStatus(); // Initial status check
-            console.log('✅ TAICS Photo Positions module initialized successfully');
         },
 
         bindEvents: function() {
-            console.log('🔗 Binding events...');
             // Bind to both media and upload buttons, as they perform the same action
             this.$container.on('click.taics-photo-positions', '.taics-btn-media, .taics-btn-upload', this.handleMediaSelect.bind(this));
             this.$container.on('click.taics-photo-positions', '.taics-btn-remove', this.handleRemoveImage.bind(this));
             // Bind link input change events
             this.$container.on('input.taics-photo-positions change.taics-photo-positions', '.taics-photo-link-input', this.handleLinkChange.bind(this));
-            console.log('🔗 Link input events bound to selector: .taics-photo-link-input');
-
-            // Check if link inputs exist at bind time
-            const linkInputsFound = this.$container.find('.taics-photo-link-input').length;
-            console.log('🔗 Link inputs found at bind time:', linkInputsFound);
         },
 
         handleMediaSelect: function(e) {
@@ -84,22 +75,13 @@
         },
 
         handleLinkChange: function(e) {
-            console.log('🔥🔥🔥 handleLinkChange FIRED! Event type:', e.type);
-
             const $input = $(e.currentTarget);
-            console.log('🔥 Input element:', $input.length, 'Class:', $input.attr('class'), 'ID:', $input.attr('id'));
-
             const position = parseInt($input.data('position'));
             const linkValue = $input.val().trim();
-
-            console.log('🔗 handleLinkChange - Position:', position, 'Value:', linkValue);
-            console.log('🔗 photoLinks BEFORE modification:', JSON.parse(JSON.stringify(this.photoLinks)));
 
             if (linkValue === '') {
                 // Remove link if empty
                 delete this.photoLinks[position];
-                console.log('🗑️ Link removed for position', position);
-                console.log('🗑️ photoLinks AFTER removal:', JSON.parse(JSON.stringify(this.photoLinks)));
                 this.savePhotosToUserMeta(); // AUTO-SAVE when link removed
             } else {
                 // Auto-fix URL if missing protocol
@@ -107,22 +89,16 @@
                 if (!linkValue.startsWith('http://') && !linkValue.startsWith('https://')) {
                     finalUrl = 'https://' + linkValue;
                     $input.val(finalUrl); // Update input to show corrected URL
-                    console.log('🔧 Auto-fixed URL from:', linkValue, 'to:', finalUrl);
                 }
 
-                console.log('🔍 Validating URL:', finalUrl);
                 const isValid = this.isValidUrl(finalUrl);
-                console.log('🔍 URL validation result:', isValid);
 
                 if (isValid) {
                     // Store valid URL
                     this.photoLinks[position] = finalUrl;
-                    console.log('✅ Photo link saved to photoLinks[' + position + ']:', finalUrl);
-                    console.log('✅ photoLinks AFTER save:', JSON.parse(JSON.stringify(this.photoLinks)));
                     this.savePhotosToUserMeta(); // AUTO-SAVE when link added
                 } else {
-                    console.warn('⚠️ Invalid URL format:', finalUrl);
-                    console.warn('⚠️ photoLinks unchanged:', JSON.parse(JSON.stringify(this.photoLinks)));
+                    console.warn('Invalid URL format:', finalUrl);
                 }
             }
         },
@@ -153,19 +129,14 @@
         },
 
         updateImagePreview: function(position, imageUrl, imageAlt) {
-            console.log('🎯 updateImagePreview called for position:', position);
             const $card = this.$container.find(`.taics-position-card[data-position="${position}"]`);
             const $previewDiv = $card.find('.taics-image-preview');
             const $removeBtn = $card.find('.taics-btn-remove');
             const $linkField = $card.find('.taics-photo-link-field');
 
-            console.log('📊 Found link field:', $linkField.length, 'elements');
-
             $previewDiv.html(`<img src="${imageUrl}" alt="${imageAlt}" class="taics-selected-image">`);
             $removeBtn.show();
             $linkField.show(); // Show link input when image is selected
-
-            console.log('✅ Link field should now be visible');
         },
 
         clearImagePreview: function(position) {
@@ -207,9 +178,6 @@
         },
 
         getValue: function() {
-            console.log('🎁 getValue called - selectedPhotos:', JSON.parse(JSON.stringify(this.selectedPhotos)));
-            console.log('🎁 getValue called - photoLinks:', JSON.parse(JSON.stringify(this.photoLinks)));
-
             const result = Object.keys(this.selectedPhotos).map(key => ({
                 slot: parseInt(key), // Keep 'slot' for backend consistency
                 id: this.selectedPhotos[key].id,
@@ -218,14 +186,10 @@
                 link: this.photoLinks[key] || '' // Add link if exists
             })).sort((a, b) => a.slot - b.slot);
 
-            console.log('🎁 getValue returning:', JSON.parse(JSON.stringify(result)));
             return result;
         },
 
         setValue: function(photosData) {
-            console.log('🔍 PHOTO setValue called with:', photosData);
-            console.log('🔍 Current photoLinks before setValue:', JSON.parse(JSON.stringify(this.photoLinks)));
-
             this.selectedPhotos = {};
             this.photoLinks = {};
 
@@ -278,7 +242,6 @@
                 }
             }
 
-            console.log('🔍 PHOTO setValue finished. New photoLinks:', JSON.parse(JSON.stringify(this.photoLinks)));
             this.updateStatus();
         },
 
@@ -290,66 +253,68 @@
             this.mediaUploader = null;
             this.activePosition = null;
             // this.selectedPhotos = {}; // DO NOT CLEAR - photos should persist across tab switches
-            console.log('TAICS Photo Positions module cleaned up, but photos preserved.');
+        },
+
+        // Storage functions for photos in user_meta
+        savePhotosToUserMeta: function() {
+            const photos = this.getValue();
+
+            // Use proper AJAX config like other modules
+            if (!window.taicsData || !window.taicsData.ajax_url || !window.taicsData.nonce) {
+                console.error('Missing taicsData config for photos save');
+                return;
+            }
+            const ajaxUrl = window.taicsData.ajax_url;
+            const nonce = window.taicsData.nonce;
+
+            $.ajax({
+                url: ajaxUrl,
+                type: 'POST',
+                data: {
+                    action: 'taics_save_photos',
+                    nonce: nonce,
+                    photos: photos
+                },
+                success: (response) => {
+                    if (!response.success) {
+                        console.error('Failed to save photos:', response.data);
+                    }
+                },
+                error: (xhr, status, error) => {
+                    console.error('AJAX error saving photos:', status, error);
+                }
+            });
+        },
+
+        loadPhotosFromUserMeta: function() {
+            // Use proper AJAX config like other modules
+            if (!window.taicsData || !window.taicsData.ajax_url || !window.taicsData.nonce) {
+                console.error('Missing taicsData config for photos load');
+                return;
+            }
+            const ajaxUrl = window.taicsData.ajax_url;
+            const nonce = window.taicsData.nonce;
+
+            $.ajax({
+                url: ajaxUrl,
+                type: 'POST',
+                data: {
+                    action: 'taics_load_photos',
+                    nonce: nonce
+                },
+                success: (response) => {
+                    if (response.success && response.data.photos) {
+                        this.setValue(response.data.photos);
+                    }
+                },
+                error: (xhr, status, error) => {
+                    console.error('Error loading photos from user_meta:', error);
+                }
+            });
         }
     };
 
     // Expose to global scope
     window.TAICS_Photo_Positions = TAICS_Photo_Positions;
-
-    // Storage functions for photos in user_meta
-    TAICS_Photo_Positions.savePhotosToUserMeta = function() {
-        console.log('💾 savePhotosToUserMeta called');
-        console.log('💾 Current selectedPhotos:', JSON.parse(JSON.stringify(this.selectedPhotos)));
-        console.log('💾 Current photoLinks:', JSON.parse(JSON.stringify(this.photoLinks)));
-
-        const photos = this.getValue();
-        console.log('💾 Photos array to save:', JSON.parse(JSON.stringify(photos)));
-
-        $.ajax({
-            url: taics_generate.ajax_url,
-            type: 'POST',
-            data: {
-                action: 'taics_save_photos',
-                nonce: taics_generate.nonce,
-                photos: photos
-            },
-            success: (response) => {
-                console.log('💾 Save response:', response);
-                if (!response.success) {
-                    console.error('❌ Failed to save photos:', response.data);
-                } else {
-                    console.log('✅ Photos saved successfully to user_meta');
-                }
-            },
-            error: (xhr, status, error) => {
-                console.error('❌ AJAX error saving photos:', status, error);
-            }
-        });
-    };
-
-    TAICS_Photo_Positions.loadPhotosFromUserMeta = function() {
-        console.log('📥 LOADING photos from user_meta...');
-        $.ajax({
-            url: taics_generate.ajax_url,
-            type: 'POST',
-            data: {
-                action: 'taics_load_photos',
-                nonce: taics_generate.nonce
-            },
-            success: (response) => {
-                console.log('📥 Received from user_meta:', response);
-                if (response.success && response.data.photos) {
-                    console.log('📥 Calling setValue with:', response.data.photos);
-                    this.setValue(response.data.photos);
-                } else {
-                    console.log('📥 No photos found in user_meta');
-                }
-            },
-            error: (xhr, status, error) => {
-                console.error('📥 Error loading photos from user_meta:', error);
-            }
-        });
-    };
 
 })(jQuery);

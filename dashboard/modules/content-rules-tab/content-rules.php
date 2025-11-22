@@ -1,6 +1,5 @@
 <!-- Content Rules Tab -->
-<div id="tab-content-rules" class="taics-tab-panel">
-    <div class="taics-content-rules-layout">
+<div class="taics-content-rules-layout">
 
         <!-- Section Header -->
         <div class="taics-section-header">
@@ -134,5 +133,4 @@
                 </div>
             </div>
         </div>
-    </div>
 </div>

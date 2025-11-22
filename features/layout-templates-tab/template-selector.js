@@ -45,6 +45,9 @@
 
             console.log(`Template changed to: ${templateId}`);
             $(document).trigger('taics_template_changed', [templateId]);
+
+            // Update usage guide
+            this.updateUsageGuide(templateId);
         },
 
                 getValue: function() {
@@ -76,6 +79,41 @@
                 // Broadcast the change
                 $(document).trigger('taics_template_changed', [templateId]);
             }
+        },
+
+        /**
+         * Update usage guide based on selected template
+         */
+        updateUsageGuide: function(templateId) {
+            const guideElement = $('#taics-template-guide');
+            if (!guideElement.length) return;
+
+            let guideText = '';
+
+            switch(parseInt(templateId)) {
+                case 1:
+                    guideText = 'Configure photos and videos in Template 1 layout.';
+                    break;
+                case 2:
+                    guideText = 'Select photos for Template 2\'s grid layout.';
+                    break;
+                case 3:
+                    guideText = 'Configure media for Template 3\'s mixed layout.';
+                    break;
+                case 4:
+                    guideText = 'Arrange photos and videos in Template 4\'s creative layout.';
+                    break;
+                case 5:
+                    guideText = 'Configure Template 5\'s multimedia layout with custom positioning.';
+                    break;
+                case 6:
+                    guideText = 'Use the Custom Layout Builder to drag and drop elements. Add photos, videos, text, and custom content.';
+                    break;
+                default:
+                    guideText = 'Select a template and configure photos/videos to generate content.';
+            }
+
+            guideElement.text(guideText);
         },
 
         cleanup: function() {

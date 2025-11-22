@@ -1,6 +1,30 @@
+<?php
+// Prevent direct access
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+// Initialize prefixed variables
+// Check for variables from dashboard scope with both new and old names for compatibility
+if (isset($taics_settings) && $taics_settings instanceof TAICS_Settings) {
+    $taics_user_plan = $taics_settings->get_user_plan(get_current_user_id());
+} elseif (isset($settings) && $settings instanceof TAICS_Settings) {
+    $taics_user_plan = $settings->get_user_plan(get_current_user_id());
+} else {
+    $taics_user_plan = isset($user_plan) ? $user_plan : 'free';
+}
+
+// Categories
+if (isset($taics_categories)) {
+    // Already set
+} elseif (isset($categories)) {
+    $taics_categories = $categories;
+} else {
+    $taics_categories = get_categories(array('hide_empty' => false));
+}
+?>
 <!-- Extras Tab -->
-<div id="tab-extras" class="taics-tab-panel">
-    <div class="taics-extras-header">
+<div class="taics-extras-header">
         <h1>
             🧩 
             <?php esc_html_e('Extra Features', 'technodrome-ai-content-assistant'); ?>
@@ -32,7 +56,7 @@
                            id="taics-schedule-title" 
                            class="taics-field" 
                            placeholder="<?php esc_attr_e('Enter article title for scheduling...', 'technodrome-ai-content-assistant'); ?>"
-                           <?php echo ($user_plan === 'free') ? 'disabled' : ''; ?>>
+                           <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>>
                 </div>
                 
                 <div class="taics-form-group">
@@ -42,10 +66,10 @@
                     </label>
                     <select id="taics-schedule-category" 
                             class="taics-field" 
-                            <?php echo ($user_plan === 'free') ? 'disabled' : ''; ?>>
-                        <?php foreach ($categories as $category): ?>
-                            <option value="<?php echo esc_attr($category->term_id); ?>">
-                                <?php echo esc_html($category->name); ?>
+                            <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>>
+                        <?php foreach ($taics_categories as $taics_category): ?>
+                            <option value="<?php echo esc_attr($taics_category->term_id); ?>">
+                                <?php echo esc_html($taics_category->name); ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -60,7 +84,7 @@
                         <input type="date" 
                                id="taics-publish-date" 
                                class="taics-field" 
-                               <?php echo ($user_plan === 'free') ? 'disabled' : ''; ?>>
+                               <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>>
                     </div>
                     
                     <div class="taics-form-group">
@@ -72,7 +96,7 @@
                                id="taics-publish-time" 
                                class="taics-field" 
                                value="09:00" 
-                               <?php echo ($user_plan === 'free') ? 'disabled' : ''; ?>>
+                               <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>>
                     </div>
                     
                     <div class="taics-form-group">
@@ -82,7 +106,7 @@
                         </label>
                         <select id="taics-publish-status" 
                                 class="taics-field" 
-                                <?php echo ($user_plan === 'free') ? 'disabled' : ''; ?>>
+                                <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>>
                             <option value="publish"><?php esc_html_e('Publish', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="draft"><?php esc_html_e('Draft', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="pending"><?php esc_html_e('Pending Review', 'technodrome-ai-content-assistant'); ?></option>
@@ -94,7 +118,7 @@
                     <label for="taics-schedule-notes">
                         🗒️ 
                         <?php esc_html_e('Notes (Optional)', 'technodrome-ai-content-assistant'); ?>
-                        <?php if ($user_plan === 'free'): ?>
+                        <?php if ($taics_user_plan === 'free'): ?>
                             <span class="taics-pro-lock">🔒</span>
                         <?php endif; ?>
                     </label>
@@ -102,21 +126,21 @@
                               class="taics-field" 
                               rows="3" 
                               placeholder="<?php esc_attr_e('Add notes about this scheduled article...', 'technodrome-ai-content-assistant'); ?>"
-                              <?php echo ($user_plan === 'free') ? 'disabled' : ''; ?>></textarea>
+                              <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>></textarea>
                 </div>
                 
                 <div class="taics-schedule-buttons">
                     <button type="button" 
                             id="taics-add-schedule" 
                             class="taics-btn taics-btn-success" 
-                            <?php echo ($user_plan === 'free') ? 'disabled' : ''; ?>>
+                            <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>>
                         ➕ 
                         <?php esc_html_e('Add to Schedule', 'technodrome-ai-content-assistant'); ?>
                     </button>
                     <button type="button" 
                             id="taics-clear-schedule" 
                             class="taics-btn taics-btn-secondary" 
-                            <?php echo ($user_plan === 'free') ? 'disabled' : ''; ?>>
+                            <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>>
                         🧽 
                         <?php esc_html_e('Clear Form', 'technodrome-ai-content-assistant'); ?>
                     </button>
@@ -353,4 +377,3 @@
             </div>
         </div>
     </div>
-</div>

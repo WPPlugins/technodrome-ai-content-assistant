@@ -1,12 +1,83 @@
 /**
  * TAICS Advanced Template Builder Functionality
- * Handles drag-and-drop custom layout building for Template 6 (PREMIUM)
+ * Handles CLICK-based custom layout building for Template 6 (PREMIUM)
  *
  * @package TAICS_Content_Assistant
  * @version 2.0.0
  */
 (function($) {
     'use strict';
+    
+    // Add CSS for click feedback
+    const clickStyles = `
+        <style>
+        .taics-palette-item.taics-clickable {
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+        
+        .taics-palette-item.taics-clickable:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            background: #f0f8ff !important;
+            border-color: #007cba !important;
+        }
+        
+        .taics-palette-item.taics-clicked {
+            transform: scale(0.95);
+            background: #e3f2fd !important;
+            border-color: #0056b3 !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2) inset;
+        }
+        
+        .taics-canvas-element {
+            border: 2px solid #007cba !important;
+            background: #f8f9fa !important;
+            margin-bottom: 12px !important;
+            padding: 10px !important;
+            border-radius: 4px !important;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            position: relative !important;
+            width: 100% !important;
+            float: none !important;
+            clear: both !important;
+        }
+        
+        .taics-builder-canvas {
+            min-height: 600px !important;
+            border: 2px dashed #ccc !important;
+            background: #fafafa !important;
+            padding: 15px !important;
+            border-radius: 8px !important;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            position: relative !important;
+            overflow: visible !important;
+        }
+        
+        .taics-canvas-placeholder {
+            text-align: center !important;
+            color: #666 !important;
+            font-style: italic !important;
+            padding: 50px 20px !important;
+            border: 2px dashed #ddd !important;
+            border-radius: 8px !important;
+            background: #f9f9f9 !important;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+        }
+        </style>
+    `;
+    
+    // Inject CSS into head
+    $(document).ready(function() {
+        $('head').append(clickStyles);
+    });
 
     const TAICS_Advanced_Template = {
         $container: null,
@@ -16,21 +87,68 @@
         elementCounter: 0,
 
         init: function() {
-            console.log('TAICS_Advanced_Template.init() called');
-
-            this.$container = $('#tab-layout');
+            // Fixed selector to match dashboard.php
+            this.$container = $('#tab-layout-templates');
             this.$builderSection = $('#taics-element-palette-section');
-            this.$canvas = $('#taics-builder-canvas-t6');
+
+            // CRITICAL FIX: Consolidate canvas selectors to avoid conflicts
+            let $canvas = $('#taics-builder-canvas-t6');
+            if ($canvas.length === 0) {
+                $canvas = $('.taics-builder-canvas-preview');
+            }
+            if ($canvas.length === 0) {
+                $canvas = $('.taics-builder-canvas');
+            }
+            
+            // CRITICAL FIX: If still not found, try to find canvas inside Template 6 card
+            if ($canvas.length === 0) {
+                $canvas = $('.taics-template-builder[data-template="6"]').find('.taics-builder-canvas-preview');
+            }
+            
+            // FINAL ATTEMPT: Try any canvas inside Template 6
+            if ($canvas.length === 0) {
+                $canvas = $('.taics-template-builder[data-template="6"]').find('.taics-builder-canvas-preview, .taics-builder-canvas, #taics-builder-canvas-t6');
+            }
+
+            // CRITICAL FIX: If still not found, try to find canvas inside Template 6 label (the actual structure)
+            if ($canvas.length === 0) {
+                $canvas = $('label.taics-template-builder[data-template="6"]').find('.taics-builder-canvas-preview, .taics-builder-canvas, #taics-builder-canvas-t6');
+            }
+
+            // LAST RESORT: Try any canvas with any selector
+            if ($canvas.length === 0) {
+                $canvas = $('.taics-builder-canvas-preview, .taics-builder-canvas, #taics-builder-canvas-t6');
+            }
+
+            this.$canvas = $canvas;
 
             if (this.$container.length === 0) {
                 console.error('Advanced Builder container NOT FOUND!');
                 return;
             }
 
-            // Canvas is inside Template 6 card, Palette is separate section below
             if (this.$canvas.length === 0) {
-                console.error('Canvas (Template 6) NOT FOUND!');
+                console.error('Canvas (Template 6) NOT FOUND! Cannot initialize advanced builder.');
                 return;
+            }
+
+            // Ensure canvas has proper visibility and dimensions
+            this.$canvas.css({
+                'display': 'flex',
+                'visibility': 'visible',
+                'opacity': '1',
+                'position': 'relative',
+                'overflow-y': 'auto',
+                'min-height': '600px'
+            });
+
+            // Force canvas container to be visible
+            const canvasParent = this.$canvas.parent();
+            if (canvasParent.length > 0) {
+                canvasParent.css({
+                    'display': 'block',
+                    'visibility': 'visible'
+                });
             }
 
             this.bindEvents();
@@ -42,65 +160,117 @@
                 this.handlePreloadedCanvasData();
             }, 300);
 
-            console.log('TAICS Advanced Template Builder initialized');
+            // Periodic visibility check to prevent visibility issues
+            setInterval(() => {
+                if (this.$canvas && this.$canvas.length > 0) {
+                    this.verifyCanvasVisibility();
+                }
+            }, 5000);
+        },
+
+        /**
+         * Force element visibility - simplified to avoid CSS conflicts
+         */
+        forceElementVisibility: function($element) {
+            if ($element.length === 0) {
+                return;
+            }
+
+            // Apply minimal CSS overrides
+            $element.css({
+                'display': 'block',
+                'visibility': 'visible',
+                'opacity': '1'
+            });
+
+            // Remove any conflicting classes
+            $element.removeClass('taics-hidden hidden d-none');
+        },
+
+        /**
+         * Verify all canvas elements are visible
+         */
+        verifyCanvasVisibility: function() {
+            const $elements = this.$canvas.find('.taics-canvas-element');
+
+            let visibleCount = 0;
+            $elements.each((index, element) => {
+                const $el = $(element);
+                const isVisible = $el.is(':visible');
+
+                if (!isVisible) {
+                    // CRITICAL FIX: Apply forced visibility with stronger CSS
+                    $el.css({
+                        'display': 'block !important',
+                        'visibility': 'visible !important',
+                        'opacity': '1 !important',
+                        'position': 'relative !important',
+                        'z-index': '10 !important',
+                        'width': '100% !important',
+                        'margin-bottom': '12px !important',
+                        'float': 'none !important',
+                        'clear': 'both !important'
+                    });
+                    
+                    // Remove any hidden classes
+                    $el.removeClass('taics-hidden hidden d-none invisible');
+                    
+                    visibleCount++;
+                }
+            });
+
+            // CRITICAL FIX: Also force canvas visibility
+            this.$canvas.css({
+                'display': 'block !important',
+                'visibility': 'visible !important',
+                'opacity': '1 !important',
+                'position': 'relative !important',
+                'overflow': 'visible !important',
+                'min-height': '600px !important'
+            });
+
+            return visibleCount;
         },
 
         handlePreloadedCanvasData: function() {
-            console.log('🔄 Checking for preloaded canvas data after init...');
-
             // Check if we have canvas data from profile (set by profile-buttons.js)
             if (this.canvasData && this.canvasData.length > 0) {
-                console.log('✅ Canvas data found in object:', this.canvasData.length, 'elements');
-
                 // Check if Template 6 is currently selected
                 const currentTemplate = $('input[name="layout_template"]:checked').val();
-                console.log('📋 Current template selected:', currentTemplate);
 
                 if (parseInt(currentTemplate) === 6) {
-                    console.log('🎨 Template 6 is active AND has canvas data - loading immediately');
                     this.setValue(this.canvasData);
                 } else {
-                    console.log('⏳ Template 6 not active - will auto-load when user switches to T6');
-
                     // Even if not active, ensure data is preserved
                     if (!this.canvasData || this.canvasData.length === 0) {
                         this.canvasData = [];
                     }
                 }
-            } else {
-                console.log('ℹ️ No canvas data found (normal for new/empty profiles)');
             }
         },
 
         bindEvents: function() {
             const self = this;
 
-            // Drag & Drop Events for Palette Items
-            this.$container.on('dragstart.taics-advanced-builder', '.taics-palette-item', function(e) {
-                const elementType = $(this).data('element-type');
-                e.originalEvent.dataTransfer.setData('elementType', elementType);
-                $(this).addClass('taics-dragging');
-                console.log('Drag started:', elementType);
-            });
-
-            this.$container.on('dragend.taics-advanced-builder', '.taics-palette-item', function() {
-                $(this).removeClass('taics-dragging');
-            });
-
-            // Canvas Drop Zone Events
-            this.$canvas.on('dragover.taics-advanced-builder', function(e) {
+            // CLICK Events for Palette Items (REPLACING Drag & Drop)
+            this.$container.on('click.taics-advanced-builder', '.taics-palette-item', function(e) {
                 e.preventDefault();
-                $(this).addClass('taics-drag-over');
-            });
+                e.stopPropagation();
+                
+                const $item = $(this);
+                const elementType = $item.data('element-type');
 
-            this.$canvas.on('dragleave.taics-advanced-builder', function() {
-                $(this).removeClass('taics-drag-over');
-            });
-
-            this.$canvas.on('drop.taics-advanced-builder', function(e) {
-                e.preventDefault();
-                $(this).removeClass('taics-drag-over');
-                const elementType = e.originalEvent.dataTransfer.getData('elementType');
+                // Check if the item is clickable
+                if (!$item.hasClass('taics-clickable')) {
+                    return;
+                }
+                
+                // Add visual feedback
+                $item.addClass('taics-clicked');
+                setTimeout(() => {
+                    $item.removeClass('taics-clicked');
+                }, 200);
+                
                 if (elementType) {
                     self.addElementToCanvas(elementType);
                 }
@@ -135,8 +305,6 @@
             this.$canvas.on('change.taics-advanced-builder input.taics-advanced-builder', '.taics-element-input, .taics-element-textarea', function() {
                 self.saveCanvasData();
             });
-
-            console.log('Advanced Builder events bound');
         },
 
         listenForTemplateChanges: function() {
@@ -145,34 +313,44 @@
             $(document).on('taics_template_changed.advanced-builder', function(_, templateId) {
                 console.log('🔄 Template changed to:', templateId);
 
-                if (parseInt(templateId) === 6) {
-                    // Show Element Palette for Template 6
-                    if (self.$builderSection.length > 0) {
-                        self.$builderSection.slideDown(300);
-                    }
+                // Always show builder buttons (MAJOR FIX: Always visible in Layout Tab)
+                if (self.$builderSection.length > 0) {
+                    self.$builderSection.show();
 
-                    // CRITICAL: Load saved canvas data if it exists and canvas is empty
-                    if (self.canvasData && self.canvasData.length > 0) {
-                        const currentElements = self.$canvas.find('.taics-canvas-element').length;
-                        if (currentElements === 0) {
-                            console.log('📦 Loading saved canvas data when Template 6 becomes visible');
-                            setTimeout(function() {
-                                self.setValue(self.canvasData);
-                            }, 350); // Wait for animation to complete
+                    // Enable/disable functionality based on template
+                    if (parseInt(templateId) === 6) {
+                        // Enable Template 6 functionality
+                        self.$builderSection.find('.taics-palette-item, .taics-canvas, .taics-builder-actions button').removeClass('taics-disabled');
+                        self.$builderSection.find('.taics-palette-item, .taics-canvas, .taics-builder-actions button').attr('disabled', false);
+
+                        // CRITICAL: Load saved canvas data if it exists and canvas is empty
+                        if (self.canvasData && self.canvasData.length > 0) {
+                            const currentElements = self.$canvas.find('.taics-canvas-element').length;
+                            if (currentElements === 0) {
+                                console.log('📦 Loading saved canvas data when Template 6 becomes visible');
+                                setTimeout(function() {
+                                    self.setValue(self.canvasData);
+                                }, 350); // Wait for animation to complete
+                            } else {
+                                console.log('📋 Canvas already has elements, not overwriting with saved data');
+                            }
                         } else {
-                            console.log('📋 Canvas already has elements, not overwriting with saved data');
+                            console.log('ℹ️ No canvas data to load for Template 6');
                         }
-                    } else {
-                        console.log('ℹ️ No canvas data to load for Template 6');
-                    }
 
-                    console.log('✅ Element Palette shown for Template 6');
-                } else {
-                    // Hide Element Palette for other templates
-                    if (self.$builderSection.length > 0) {
-                        self.$builderSection.slideUp(300);
+                        console.log('✅ Element Palette enabled for Template 6');
+                    } else {
+                        // Disable functionality for other templates
+                        self.$builderSection.find('.taics-palette-item, .taics-canvas, .taics-builder-actions button').addClass('taics-disabled');
+                        self.$builderSection.find('.taics-palette-item, .taics-canvas, .taics-builder-actions button').attr('disabled', true);
+
+                        // Show helpful message
+                        if (self.$builderSection.find('.taics-builder-hint').length === 0) {
+                            self.$builderSection.append('<p class="taics-builder-hint" style="text-align: center; color: #666; font-style: italic; padding: 10px; border: 1px dashed #ccc; border-radius: 4px;">Switch to Template 6 to use the Custom Layout Builder</p>');
+                        }
+
+                        console.log('📋 Element Palette visible but disabled for template:', templateId);
                     }
-                    console.log('📋 Element Palette hidden');
                 }
             });
 
@@ -198,32 +376,74 @@
                 }
             });
 
-            // Check initial state ALWAYS - even if Template 6 is not selected yet
-            // This ensures canvas data is available when user switches to Template 6 later
+            // CRITICAL FIX: Also listen for profile LOADED (initial load)
+            $(document).on('taics_profile_loaded.advanced-builder', function(_, profileNumber) {
+                console.log('🔄 Profile LOADED:', profileNumber, '- syncing canvas data');
+                
+                // Use a delay to ensure profile-buttons.js has processed the data
+                setTimeout(function() {
+                    // Check if we have new data in window.TAICS_Advanced_Template.canvasData
+                    // which might have been set by profile-buttons.js loadLayoutTemplateData
+                    if (window.TAICS_Advanced_Template && window.TAICS_Advanced_Template.canvasData) {
+                        self.canvasData = window.TAICS_Advanced_Template.canvasData;
+                        console.log('✅ Synced canvasData from global object:', self.canvasData.length);
+                        
+                        const currentTemplate = $('input[name="layout_template"]:checked').val();
+                        if (parseInt(currentTemplate) === 6) {
+                            self.setValue(self.canvasData);
+                        }
+                    }
+                }, 200);
+            });
+
+            // Check initial state ALWAYS - show builder section regardless of template
+            // This ensures builder buttons are always visible in Layout Tab
             const initialTemplate = $('input[name="layout_template"]:checked').val();
             console.log('📋 Initial template on page load:', initialTemplate);
 
-            if (parseInt(initialTemplate) === 6 && this.$builderSection.length > 0) {
+            // Always show builder section on initial load
+            if (this.$builderSection.length > 0) {
                 this.$builderSection.show();
-                console.log('🎨 Template 6 is initially selected, showing palette');
 
-                // Load saved canvas data on initial load if Template 6 is selected
-                if (this.canvasData && this.canvasData.length > 0) {
-                    console.log('📦 Loading saved canvas data on initial Template 6 load');
-                    setTimeout(function() {
-                        self.setValue(self.canvasData);
-                    }, 100);
+                // Apply initial state (enabled/disabled based on template)
+                if (parseInt(initialTemplate) === 6) {
+                    this.$builderSection.find('.taics-palette-item, .taics-canvas, .taics-builder-actions button').removeClass('taics-disabled');
+                    this.$builderSection.find('.taics-palette-item, .taics-canvas, .taics-builder-actions button').attr('disabled', false);
+                    console.log('🎨 Template 6 is initially selected, palette enabled');
+
+                    // Load saved canvas data on initial load if Template 6 is selected
+                    if (this.canvasData && this.canvasData.length > 0) {
+                        console.log('📦 Loading saved canvas data on initial Template 6 load');
+                        setTimeout(function() {
+                            self.setValue(self.canvasData);
+                        }, 100);
+                    }
+                } else {
+                    this.$builderSection.find('.taics-palette-item, .taics-canvas, .taics-builder-actions button').addClass('taics-disabled');
+                    this.$builderSection.find('.taics-palette-item, .taics-canvas, .taics-builder-actions button').attr('disabled', true);
+
+                    // Show helpful message
+                    if (this.$builderSection.find('.taics-builder-hint').length === 0) {
+                        this.$builderSection.append('<p class="taics-builder-hint" style="text-align: center; color: #666; font-style: italic; padding: 10px; border: 1px dashed #ccc; border-radius: 4px;">Switch to Template 6 to use the Custom Layout Builder</p>');
+                    }
+
+                    console.log('📋 Builder palette visible but disabled for template:', initialTemplate);
                 }
-            } else {
-                // Even if Template 6 is NOT selected, ensure canvas data is preserved
-                // so it will load when Template 6 becomes visible later
-                if (this.canvasData && this.canvasData.length > 0) {
-                    console.log('📋 Template 6 not initially selected, but canvas data will auto-load when switched to T6');
-                }
+            }
+
+            // Preserve canvas data for when Template 6 becomes active later
+            if (this.canvasData && this.canvasData.length > 0) {
+                console.log('📋 Canvas data preserved for when Template 6 is activated');
             }
         },
 
         addElementToCanvas: function(elementType) {
+            // Check if canvas is initialized
+            if (!this.$canvas || this.$canvas.length === 0) {
+                this.showNotification('Canvas not found. Please select Template 6 first.', 'error');
+                return;
+            }
+
             // Check 8 element limit
             const currentElementCount = this.$canvas.find('.taics-canvas-element').length;
             if (currentElementCount >= 8) {
@@ -259,11 +479,56 @@
                     break;
             }
 
-            this.$canvas.append(elementHTML);
-            this.saveCanvasData();
-            this.showNotification('Element added to canvas', 'success');
+            if (elementHTML) {
+                // Try to append and check for errors
+                try {
+                    this.$canvas.append(elementHTML);
+                } catch (appendError) {
+                    this.showNotification('Error adding element to canvas', 'error');
+                    return;
+                }
 
-            console.log('Element added:', elementType, elementId);
+                // CRITICAL FIX: Force immediate visibility for new element
+                const $newElement = this.$canvas.find('[data-element-id="' + elementId + '"]');
+                if ($newElement.length > 0) {
+                    // Apply forced visibility immediately
+                    $newElement.css({
+                        'display': 'block !important',
+                        'visibility': 'visible !important',
+                        'opacity': '1 !important',
+                        'position': 'relative !important',
+                        'z-index': '10 !important',
+                        'width': '100% !important',
+                        'margin-bottom': '12px !important',
+                        'float': 'none !important',
+                        'clear': 'both !important',
+                        'border': '2px solid #007cba !important',
+                        'background': '#f8f9fa !important'
+                    });
+                    
+                    // Remove any hidden classes
+                    $newElement.removeClass('taics-hidden hidden d-none invisible');
+                }
+
+                // Scroll to new element
+                if ($newElement.length > 0) {
+                    $newElement[0].scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'center'
+                    });
+                }
+
+                this.saveCanvasData();
+                this.showNotification('Element added to canvas', 'success');
+
+                // Verify visibility again after a short delay
+                setTimeout(() => {
+                    // Force visibility verification for all canvas elements
+                    this.verifyCanvasVisibility();
+                }, 100);
+            } else {
+                this.showNotification('Error generating element', 'error');
+            }
         },
 
         createAITextElement: function(id) {
@@ -306,9 +571,12 @@
                 '<button type="button" class="taics-btn-icon taics-element-move-down" title="Move Down">Down</button>' +
                 '</div>' +
                 '<div class="taics-element-content">' +
-                '<strong>Video Embed</strong>' +
-                '<input type="url" class="taics-element-input" placeholder="Enter YouTube or Vimeo URL" data-config="video-url">' +
-                '<small>Paste a YouTube or Vimeo link</small>' +
+                '<strong>Video Embed Slot</strong>' +
+                '<select class="taics-element-input" data-config="video-slot">' +
+                '<option value="1">Video Slot 1</option>' +
+                '<option value="2">Video Slot 2</option>' +
+                '</select>' +
+                '<small>Select which global video slot to display here</small>' +
                 '</div>' +
                 '</div>';
         },
@@ -449,27 +717,20 @@
             // Called when profile is being saved
             // Only try to save canvas data if canvas is initialized
             if (this.$canvas && this.$canvas.length > 0) {
-                console.log('🔄 Saving latest canvas data before profile save');
                 this.saveCanvasData(); // Ensure latest data
-            } else {
-                console.log('⚠️ Canvas not initialized, returning existing canvasData from memory');
             }
             return this.canvasData || [];
         },
 
         setValue: function(data) {
             // Called when profile is being loaded
-            console.log('🎨 Advanced Template setValue called with:', data);
-
             // Validate input data
             if (!data || !Array.isArray(data)) {
-                console.log('❌ Invalid advanced template data format');
                 this.canvasData = []; // Clear canvas data
                 return;
             }
 
             if (data.length === 0) {
-                console.log('ℹ️ No advanced template data to load (empty array)');
                 this.canvasData = []; // Clear canvas data
                 this.clearCanvasDisplay();
                 return;
@@ -477,11 +738,9 @@
 
             // ALWAYS store data first
             this.canvasData = data;
-            console.log('📦 Stored', data.length, 'canvas elements in memory');
 
             // Check if canvas is initialized
             if (!this.$canvas || this.$canvas.length === 0) {
-                console.log('⚠️ Canvas not initialized yet, data stored for later auto-load');
                 return;
             }
 
@@ -500,7 +759,6 @@
 
                     // Validate element data
                     if (!elementData || !elementData.type) {
-                        console.log('⚠️ Skipping invalid element at index', index);
                         return;
                     }
 
@@ -523,7 +781,6 @@
                             elementHTML = self.createCustomTextElement(elementId);
                             break;
                         default:
-                            console.log('⚠️ Unknown element type:', elementData.type);
                             return;
                     }
 
@@ -543,15 +800,9 @@
                         loadedElements++;
                     }
                 } catch (error) {
-                    console.error('❌ Error loading element', index, ':', error);
+                    console.error('Error loading element', index, ':', error);
                 }
             });
-
-            if (loadedElements === data.length) {
-                console.log('✅ Advanced Template loaded successfully - ' + loadedElements + ' elements rendered');
-            } else {
-                console.log('⚠️ Partial load: ' + loadedElements + '/' + data.length + ' elements loaded');
-            }
         },
 
         clearCanvasDisplay: function() {
@@ -644,7 +895,6 @@
             $(document).off('.advanced-builder');
 
             // DO NOT clear canvasData - it needs to persist
-            console.log('Advanced Template Builder cleaned up (data preserved)');
         }
     };
 

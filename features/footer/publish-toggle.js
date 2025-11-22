@@ -75,7 +75,7 @@
         
         savePublishPreference: function() {
             $.ajax({
-                url: taics_ajax?.ajax_url || ajaxurl,
+                url: window.taicsData?.ajax_url || '/wp-admin/admin-ajax.php',
                 method: 'POST',
                 data: {
                     action: 'taics_save_auto_publish',

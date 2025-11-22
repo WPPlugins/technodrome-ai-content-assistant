@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 3.2.5
+Stable tag: 3.2.6
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -133,13 +133,18 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 
 == Changelog ==
 
-= 3.2.5 - 2025-11-04 =
-* **ENHANCEMENT:** Web Sources Enhancement for Premium Users - Improved web sources validation and integration for AI content generation
-* **IMPROVEMENT:** Enhanced URL validation system with fixed infinite checking loop issue - button now properly returns to normal state after validation
-* **IMPROVEMENT:** Web sources are now properly integrated into AI prompts for premium generation modes (ai_with_rules and rules_only)
-* **IMPROVEMENT:** Fixed validation logic to prevent "checking" state from persisting indefinitely
-* **TECHNICAL:** Replaced jQuery each() with JavaScript for loop for synchronous validation in websources-input.js
-* **TECHNICAL:** Enhanced error handling and user feedback for web sources input validation
+= 3.2.6 - 2025-11-20 =
+* **CRITICAL FIX:** UTF-8 Encoding Issue - Resolved critical bug where Serbian Cyrillic characters were appearing garbled in generated articles (e.g., "oÅ¡aniÄka Banja" instead of "Jošanička Banja")
+* **FIX:** Removed problematic `mb_convert_encoding()` functions that were converting UTF-8 text to HTML entities and back, causing character corruption
+* **FIX:** Updated DOMDocument handling in content generator to preserve original UTF-8 encoding without unnecessary conversions
+* **FIX:** Removed UTF-8 encoding conversions from all AI provider classes (OpenAI, Anthropic, DeepSeek, Cohere)
+* **IMPROVEMENT:** Serbian and other non-Latin characters now display correctly in both demo and AI-generated content
+* **IMPROVEMENT:** Video embed codes now maintain proper encoding in generated articles
+* **NEW FEATURE:** Global Video System - Implemented new global video management with 2 video slots that can be added to Custom Template 6
+* **NEW FEATURE:** Video Slot Integration - Videos are now stored globally and can be referenced by slot number in Template 6 Custom Builder
+* **NEW FEATURE:** Auto-Save Video - Videos automatically save when user clicks outside of input field (blur event)
+* **NEW FEATURE:** Video Platform Support - Supports YouTube, Vimeo, TikTok, X/Twitter, and Instagram with automatic embed conversion
+* **TECHNICAL:** Simplified content processing to use WordPress's built-in UTF-8 handling instead of manual encoding conversions
 
 = 3.2.2 - 2025-10-14 =
 * **NEW:** Added full interface translations for Spanish (es_ES), Mexican Spanish (es_MX), French (fr_FR), Serbian (sr_RS), Russian (ru_RU), German (de_DE), Japanese (ja), and Chinese (zh_CN).

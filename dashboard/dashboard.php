@@ -23,8 +23,8 @@ add_action('admin_init', function() {
 });
 
 // Load required classes with error checking
-$includes_path = plugin_dir_path(__FILE__) . '../includes/';
-$required_classes = array(
+$taics_includes_path = plugin_dir_path(__FILE__) . '../includes/';
+$taics_required_classes = array(
     'class-settings.php',           
     'class-language-handler.php',
     'class-content-generator.php',
@@ -32,153 +32,179 @@ $required_classes = array(
     'class-license-manager.php'
 );
 
-foreach ($required_classes as $class_file) {
-    $file_path = $includes_path . $class_file;
-    if (file_exists($file_path)) {
-        require_once $file_path;
+foreach ($taics_required_classes as $taics_class_file) {
+    $taics_file_path = $taics_includes_path . $taics_class_file;
+    if (file_exists($taics_file_path)) {
+        require_once $taics_file_path;
     }
 }
 
 // Initialize classes safely
-$settings = class_exists('TAICS_Settings') ? new TAICS_Settings() : null;
-$generator = class_exists('TAICS_Content_Generator') ? new TAICS_Content_Generator() : null;
-$language_handler = class_exists('TAICS_Language_Handler') ? new TAICS_Language_Handler() : null;
-$ai_providers = class_exists('TAICS_AI_Providers') ? new TAICS_AI_Providers() : null;
-$license_manager = class_exists('TAICS_License_Manager') ? new TAICS_License_Manager() : null;
+$taics_settings = class_exists('TAICS_Settings') ? new TAICS_Settings() : null;
+$taics_generator = class_exists('TAICS_Content_Generator') ? new TAICS_Content_Generator() : null;
+$taics_language_handler = class_exists('TAICS_Language_Handler') ? new TAICS_Language_Handler() : null;
+$taics_ai_providers = class_exists('TAICS_AI_Providers') ? new TAICS_AI_Providers() : null;
+$taics_license_manager = class_exists('TAICS_License_Manager') ? new TAICS_License_Manager() : null;
 
 // Get current user info
-$current_user = wp_get_current_user();
-$user_id = $current_user->ID;
+$taics_current_user = wp_get_current_user();
+$taics_user_id = $taics_current_user->ID;
 
 // Get data with fallbacks
-$recent_posts = $generator ? $generator->get_recent_content(5) : array();
-$stats = $generator ? $generator->get_user_stats() : array();
-$categories = get_categories(array('hide_empty' => false));
-$languages = $language_handler ? $language_handler->get_languages_for_js() : array();
-$ai_models = $ai_providers ? $ai_providers->get_all_models() : array();
-$user_plan = $settings ? $settings->get_user_plan($user_id) : 'free';
+$taics_recent_posts = $taics_generator ? $taics_generator->get_recent_content(5) : array();
+$taics_stats = $taics_generator ? $taics_generator->get_user_stats() : array();
+$taics_categories = get_categories(array('hide_empty' => false));
+$taics_languages = $taics_language_handler ? $taics_language_handler->get_languages_for_js() : array();
+$taics_ai_models = $taics_ai_providers ? $taics_ai_providers->get_all_models() : array();
+$taics_user_plan = $taics_settings ? $taics_settings->get_user_plan($taics_user_id) : 'free';
 
 // Fallback for categories
-if (empty($categories)) {
-    $categories = array((object)array('term_id' => 1, 'name' => 'Uncategorized'));
+if (empty($taics_categories)) {
+    $taics_categories = array((object)array('term_id' => 1, 'name' => 'Uncategorized'));
 }
 
 // Prepare JavaScript data
-$dashboard_data = array(
+$taics_dashboard_data = array(
     'ajax_url' => admin_url('admin-ajax.php'),
     'nonce' => wp_create_nonce('taics_dashboard_nonce'),
-    'user_id' => $user_id,
-    'user_plan' => $user_plan,
-    'categories' => $categories,
-    'languages' => $languages,
-    'ai_models' => $ai_models,
-    'stats' => $stats,
+    'user_id' => $taics_user_id,
+    'user_plan' => $taics_user_plan,
+    'categories' => $taics_categories,
+    'languages' => $taics_languages,
+    'ai_models' => $taics_ai_models,
+    'stats' => $taics_stats,
     'classes_available' => array(
-        'settings' => !empty($settings),
-        'generator' => !empty($generator),
-        'language_handler' => !empty($language_handler),
-        'ai_providers' => !empty($ai_providers),
-        'license_manager' => !empty($license_manager)
+        'settings' => !empty($taics_settings),
+        'generator' => !empty($taics_generator),
+        'language_handler' => !empty($taics_language_handler),
+        'ai_providers' => !empty($taics_ai_providers),
+        'license_manager' => !empty($taics_license_manager)
     )
 );
 
 // Localize script data
-wp_localize_script('taics-dashboard', 'taics_dashboard', $dashboard_data);
+wp_localize_script('taics-dashboard-js', 'taics_dashboard', $taics_dashboard_data);
 
-$generate_data = array(
-    'languages' => $languages,
-    'selected_language' => get_user_meta($user_id, 'taics_current_language', true) ?: 'en-US',
+$taics_generate_data = array(
+    'languages' => $taics_languages,
+    'selected_language' => get_user_meta($taics_user_id, 'taics_current_language', true) ?: 'en-US',
 );
-wp_localize_script('taics-dashboard', 'taics_generate', $generate_data);
+wp_localize_script('taics-dashboard-js', 'taics_generate', $taics_generate_data);
                 
 // License specific data
-if ($license_manager) {
-    wp_localize_script('taics-dashboard', 'taics_license', array(
+if ($taics_license_manager) {
+    wp_localize_script('taics-dashboard-js', 'taics_license', array(
         'ajax_url' => admin_url('admin-ajax.php'),
-        'nonce' => wp_create_nonce('taics_license_validation')
+        'nonce' => wp_create_nonce('taics_license_validation'),
+        'user_id' => $taics_user_id,
+        'site_url' => get_site_url(),
+        'messages' => array(
+            'validating' => __('Validating license...', 'technodrome-ai-content-assistant'),
+            'valid' => __('License valid!', 'technodrome-ai-content-assistant'),
+            'invalid' => __('Invalid license key', 'technodrome-ai-content-assistant'),
+            'error' => __('Validation error. Please try again.', 'technodrome-ai-content-assistant'),
+            'empty_key' => __('Please enter a license key.', 'technodrome-ai-content-assistant'),
+            'key_copied' => __('License key copied to clipboard!', 'technodrome-ai-content-assistant')
+        )
     ));
 }
 ?>
 
-<div class="wrap">
-    <div class="taics-dashboard-container">
 
-        <!-- HEADER OUTSIDE OF MAIN CONTENT CONTAINER - NO MARGINS -->
-        <?php
-        $header_file = plugin_dir_path(__FILE__) . 'modules/header/header.php';
-        if (file_exists($header_file)) {
-            include_once($header_file);
-        } else {
-            echo '<div class="notice notice-error"><p>' . esc_html__('Header module not found', 'technodrome-ai-content-assistant') . '</p></div>';
-        }
-        ?>
-            
-        <!-- MAIN CONTENT WITH PROPER MARGINS -->
-        <div class="taics-main-content">
-            <!-- Tabs Navigation - FIXED WITH UNICODE ICONS -->
-            <div class="taics-tabs-nav">
-                <button type="button" class="taics-tab-button active" data-tab="tab-generate">
-                    <span class="taics-tab-icon">✨</span>
-                    <?php esc_html_e('Generate Content', 'technodrome-ai-content-assistant'); ?>
-                </button>
-                <button type="button" class="taics-tab-button" data-tab="tab-content-rules">
-                    <span class="taics-tab-icon">📋</span>
-                    <?php esc_html_e('Content Rules', 'technodrome-ai-content-assistant'); ?>
-                </button>
-                <button type="button" class="taics-tab-button" data-tab="tab-layout">
-                    <span class="taics-tab-icon">🖼️</span>
-                    <?php esc_html_e('Layout Templates', 'technodrome-ai-content-assistant'); ?>
-                </button>
-                <button type="button" class="taics-tab-button" data-tab="tab-extras">
-                    <span class="taics-tab-icon">🔧</span>
-                    <?php esc_html_e('Extras', 'technodrome-ai-content-assistant'); ?>
-                </button>
-                <button type="button" class="taics-tab-button" data-tab="tab-history">
-                    <span class="taics-tab-icon">📜</span>
-                    <?php esc_html_e('History', 'technodrome-ai-content-assistant'); ?>
-                </button>
+<div class="taics-dashboard-container">
+    <!-- Include Header Module -->
+    <?php
+    $taics_header_path = plugin_dir_path(__FILE__) . 'modules/header/header.php';
+    if (file_exists($taics_header_path)) {
+        include $taics_header_path;
+    }
+    ?>
+    
+    <!-- Main Content Area with Tabs -->
+    <div class="taics-main-content">
+        <!-- Tab Navigation -->
+        <div class="taics-tabs-nav">
+            <button class="taics-tab-button active" data-tab="tab-generate">
+                <span class="taics-tab-icon">📝</span>
+                <span class="taics-tab-label"><?php echo esc_html__('Generate', 'technodrome-ai-content-assistant'); ?></span>
+            </button>
+            <button class="taics-tab-button" data-tab="tab-content-rules">
+                <span class="taics-tab-icon">📋</span>
+                <span class="taics-tab-label"><?php echo esc_html__('Content Rules', 'technodrome-ai-content-assistant'); ?></span>
+            </button>
+            <button class="taics-tab-button" data-tab="tab-layout-templates">
+                <span class="taics-tab-icon">🎨</span>
+                <span class="taics-tab-label"><?php echo esc_html__('Layout Templates', 'technodrome-ai-content-assistant'); ?></span>
+            </button>
+            <button class="taics-tab-button" data-tab="tab-extras">
+                <span class="taics-tab-icon">⚙️</span>
+                <span class="taics-tab-label"><?php echo esc_html__('Extras', 'technodrome-ai-content-assistant'); ?></span>
+            </button>
+            <button class="taics-tab-button" data-tab="tab-history">
+                <span class="taics-tab-icon">📚</span>
+                <span class="taics-tab-label"><?php echo esc_html__('History', 'technodrome-ai-content-assistant'); ?></span>
+            </button>
+        </div>
+        
+        <!-- Tab Content Container -->
+        <div class="taics-tab-content">
+            <!-- Generate Tab Panel -->
+            <div class="taics-tab-panel active" id="tab-generate">
+                <?php
+                $taics_generate_path = plugin_dir_path(__FILE__) . 'modules/generate-tab/generate.php';
+                if (file_exists($taics_generate_path)) {
+                    include $taics_generate_path;
+                }
+                ?>
             </div>
             
-            <!-- Tab Content -->
-            <div class="taics-tab-content">
-                <?php 
-                $module_path = plugin_dir_path(__FILE__) . 'modules/';
-                $tab_modules = array(
-                    'generate-tab/generate.php',
-                    'content-rules-tab/content-rules.php',
-                    'layout-templates-tab/layout-templates.php', 
-                    'extras-tab/extras.php',
-                    'history-tab/history.php'
-                );
-                
-                foreach ($tab_modules as $module) {
-                    $module_file = $module_path . $module;
-                    if (file_exists($module_file)) {
-                        include_once($module_file);
-                    } else {
-                        echo '<div class="taics-tab-panel">';
-                        echo '<div class="notice notice-error">';
-                        echo '<p>' . sprintf(
-                            /* translators: %s: module file name */
-                            esc_html__('Module not found: %s', 'technodrome-ai-content-assistant'), 
-                            esc_html($module)
-                        ) . '</p>';
-                        echo '</div>';
-                        echo '</div>';
-                    }
+            <!-- Content Rules Tab Panel -->
+            <div class="taics-tab-panel" id="tab-content-rules">
+                <?php
+                $taics_content_rules_path = plugin_dir_path(__FILE__) . 'modules/content-rules-tab/content-rules.php';
+                if (file_exists($taics_content_rules_path)) {
+                    include $taics_content_rules_path;
                 }
-        ?>
+                ?>
+            </div>
+            
+            <!-- Layout Templates Tab Panel -->
+            <div class="taics-tab-panel" id="tab-layout-templates">
+                <?php
+                $taics_layout_templates_path = plugin_dir_path(__FILE__) . 'modules/layout-templates-tab/layout-templates.php';
+                if (file_exists($taics_layout_templates_path)) {
+                    include $taics_layout_templates_path;
+                }
+                ?>
+            </div>
+            
+            <!-- Extras Tab Panel -->
+            <div class="taics-tab-panel" id="tab-extras">
+                <?php
+                $taics_extras_path = plugin_dir_path(__FILE__) . 'modules/extras-tab/extras.php';
+                if (file_exists($taics_extras_path)) {
+                    include $taics_extras_path;
+                }
+                ?>
+            </div>
+
+            <!-- History Tab Panel -->
+            <div class="taics-tab-panel" id="tab-history">
+                <?php
+                $taics_history_path = plugin_dir_path(__FILE__) . 'modules/history-tab/history.php';
+                if (file_exists($taics_history_path)) {
+                    include $taics_history_path;
+                }
+                ?>
             </div>
         </div>
-
-        <!-- FOOTER WITH PROPER MARGINS -->
-        <?php
-        $footer_file = plugin_dir_path(__FILE__) . 'modules/footer/footer.php';
-        if (file_exists($footer_file)) {
-            include_once($footer_file);
-        } else {
-            echo '<div class="notice notice-error"><p>' . esc_html__('Footer module not found', 'technodrome-ai-content-assistant') . '</p></div>';
-        }
-        ?>
     </div>
+    
+    <!-- Include Footer Module -->
+    <?php
+    $taics_footer_path = plugin_dir_path(__FILE__) . 'modules/footer/footer.php';
+    if (file_exists($taics_footer_path)) {
+        include $taics_footer_path;
+    }
+    ?>
 </div>

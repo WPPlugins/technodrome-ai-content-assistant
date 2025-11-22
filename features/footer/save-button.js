@@ -32,6 +32,12 @@
             this.isProcessing = true;
             console.log('TAICS: Save clicked');
 
+            // CRITICAL FIX: Save video data explicitly if Video Manager exists
+            if (window.taicsVideoManager && typeof window.taicsVideoManager.saveVideoData === 'function') {
+                console.log('TAICS: Triggering explicit video data save');
+                window.taicsVideoManager.saveVideoData();
+            }
+
             this.saveProfile()
                 .then((response) => {
                     console.log('TAICS: Save promise resolved:', response);

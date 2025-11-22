@@ -1,7 +1,7 @@
 /**
- * Generate Button Functionality - Enhanced with Progress Notifications
- * TAICS v2.0.0 - Step-by-step generation progress with error handling
- * 
+ * Generate Button Functionality - Fixed photos and videos integration
+ * TAICS v2.0.0 - Photos and videos working correctly
+ *
  * @package TAICS_Content_Assistant
  * @version 2.0.0
  */
@@ -38,17 +38,27 @@
                 return;
             }
 
-            const photos = (window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function')
-                                ? window.TAICS_Photo_Positions.getValue()
-                                : [];
-
+            let photos = [];
+            if (window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function') {
+                photos = window.TAICS_Photo_Positions.getValue();
+            }
+            
             const webSources = (window.TAICS_Websources_Input && typeof window.TAICS_Websources_Input.getValue === 'function')
                                 ? window.TAICS_Websources_Input.getValue()
                                 : [];
 
-            console.log('📤 GENERATE - Photos being sent:', photos);
-            console.log('📤 GENERATE - Photo links:', window.TAICS_Photo_Positions ? window.TAICS_Photo_Positions.photoLinks : 'N/A');
-            console.log('📤 GENERATE - Web sources being sent:', webSources);
+            // Collect current layout template data (ID and canvas)
+            let layoutTemplate = {};
+            if (window.TAICS_Profile_Buttons && typeof window.TAICS_Profile_Buttons.collectLayoutTemplateDataWithCanvas === 'function') {
+                layoutTemplate = window.TAICS_Profile_Buttons.collectLayoutTemplateDataWithCanvas();
+            } else {
+                // Fallback if Profile Buttons not available
+                const templateId = $('input[name="layout_template"]:checked').val() || '1';
+                layoutTemplate = { template_id: parseInt(templateId) };
+            }
+
+            // Videos are loaded from backend via get_global_video_data() in ajax-handler.php
+            let videosData = {};
 
             if (!activeProfileId) {
                 this.showNotification('No active profile selected. Please select or create a profile.', 'warning');
@@ -60,7 +70,8 @@
                 active_profile_id: activeProfileId,
                 publish: publish,
                 photos: photos, // Add collected photos
-                web_sources: webSources // Add collected web sources
+                web_sources: webSources, // Add collected web sources
+                layout_template: layoutTemplate // Add collected layout settings
             };
             
             this.setGeneratingState($button, true);
@@ -103,23 +114,21 @@
             }, 15000);
         },
 
-
-
         sendGenerateRequest: function(generationData, $button) {
             const ajaxData = {
                 action: 'taics_generate_content',
-                nonce: taics_generate.nonce,
+                nonce: window.taicsData.nonce,
                 topic: generationData.topic,
                 active_profile_id: generationData.active_profile_id,
                 publish: generationData.publish,
                 photos: generationData.photos, // Pass photos to backend
-                web_sources: generationData.web_sources // Pass web sources to backend
+                web_sources: generationData.web_sources, // Pass web sources to backend
+                layout_template: generationData.layout_template // Pass layout template to backend
             };
 
-            console.log('TAICS Generate: Sending complete AJAX request with web sources:', ajaxData);
 
             $.ajax({
-                url: taics_generate.ajax_url,
+                url: window.taicsData.ajax_url,
                 type: 'POST',
                 data: ajaxData,
                 timeout: 120000, // 2 minutes timeout

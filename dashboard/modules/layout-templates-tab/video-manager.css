@@ -1,0 +1,405 @@
+/**
+ * TAICS Video Manager CSS
+ *
+ * Styles for video slot management in Layout Templates tab
+ *
+ * @package TechnodromeAIContentAssistant
+ * @since 3.3.0
+ */
+
+/* Video Section Styles */
+.taics-video-section {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border: 1px solid #dee2e6;
+    border-radius: 12px;
+    padding: 2rem;
+    margin-top: 2rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    transition: all 0.3s ease;
+}
+
+.taics-video-section:hover {
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+}
+
+.taics-video-section h3 {
+    color: #495057;
+    margin-bottom: 1rem;
+    font-size: 1.4rem;
+    font-weight: 600;
+}
+
+.taics-video-section p {
+    color: #6c757d;
+    margin-bottom: 1.5rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+/* Video Slots Grid */
+.taics-video-slots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+/* Video Slot Cards */
+.taics-video-slot-card {
+    background: white;
+    border: 2px solid #e9ecef;
+    border-radius: 12px;
+    padding: 1.5rem;
+    position: relative;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.taics-video-slot-card:hover {
+    border-color: #6c757d;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+}
+
+.taics-video-slot-card.taics-video-slot-primary {
+    border-left: 4px solid #dc3545;
+}
+
+.taics-video-slot-card.taics-video-slot-secondary {
+    border-left: 4px solid #fd7e14;
+}
+
+/* Video Slot Header */
+.taics-video-slot-header {
+    margin-bottom: 1rem;
+}
+
+.taics-video-slot-header h4 {
+    color: #495057;
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+/* Video Preview */
+.taics-video-preview {
+    width: 100%;
+    height: 150px;
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+    overflow: hidden;
+    position: relative;
+}
+
+.taics-empty-video-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.taics-empty-video-preview span {
+    text-align: center;
+}
+
+.taics-video-preview iframe,
+.taics-video-preview .taics-video-embed {
+    width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 8px;
+}
+
+.taics-video-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.taics-video-placeholder i {
+    font-size: 2rem;
+    color: #6c757d;
+}
+
+/* Video Actions */
+.taics-video-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.taics-btn {
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+}
+
+.taics-btn-video {
+    background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+    color: white;
+}
+
+.taics-btn-video:hover {
+    background: linear-gradient(135deg, #495057 0%, #343a40 100%);
+    transform: translateY(-1px);
+}
+
+.taics-btn-remove {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    color: white;
+}
+
+.taics-btn-remove:hover {
+    background: linear-gradient(135deg, #c82333 0%, #bd2130 100%);
+    transform: translateY(-1px);
+}
+
+/* Video Input Fields */
+.taics-video-url-field,
+.taics-video-title-field {
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+}
+
+.taics-video-url-field label,
+.taics-video-title-field label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: #495057;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+.taics-video-url-input,
+.taics-video-title-input {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    transition: border-color 0.2s ease;
+}
+
+.taics-video-url-input:focus,
+.taics-video-title-input:focus {
+    outline: none;
+    border-color: #80bdff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+.taics-video-title-input {
+    height: auto;
+}
+
+/* Video Embed Styles */
+.taics-video-embed {
+    width: 100%;
+    height: 100%;
+}
+
+.taics-video-container {
+    position: relative;
+}
+
+.taics-video-title {
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    background: rgba(0,0,0,0.7);
+    color: white;
+    text-align: center;
+    font-size: 0.9rem;
+    border-radius: 0 0 8px 8px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .taics-video-slots-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .taics-video-section {
+        padding: 1.5rem;
+    }
+
+    .taics-video-actions {
+        flex-direction: column;
+    }
+
+    .taics-btn {
+        justify-content: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .taics-video-section {
+        padding: 1rem;
+    }
+
+    .taics-video-slot-card {
+        padding: 1rem;
+    }
+
+    .taics-video-preview {
+        height: 120px;
+    }
+}
+
+/* Dark Mode Styles */
+[data-theme="dark"] .taics-video-section {
+    background: linear-gradient(135deg, #343a40 0%, #212529 100%);
+    border-color: #495057;
+}
+
+[data-theme="dark"] .taics-video-section h3 {
+    color: #dee2e6;
+}
+
+[data-theme="dark"] .taics-video-section p {
+    color: #adb5bd;
+}
+
+[data-theme="dark"] .taics-video-slot-card {
+    background: #343a40;
+    border-color: #495057;
+}
+
+[data-theme="dark"] .taics-video-slot-card:hover {
+    border-color: #6c757d;
+}
+
+[data-theme="dark"] .taics-video-slot-header h4 {
+    color: #dee2e6;
+}
+
+[data-theme="dark"] .taics-video-preview {
+    background: #212529;
+    border-color: #495057;
+}
+
+[data-theme="dark"] .taics-empty-video-preview,
+[data-theme="dark"] .taics-video-placeholder {
+    color: #adb5bd;
+}
+
+/* Dark Mode Support using body class (WordPress Standard) */
+body.taics-dark-mode .taics-video-url-field,
+body.taics-dark-mode .taics-video-title-field,
+[data-theme="dark"] .taics-video-url-field,
+[data-theme="dark"] .taics-video-title-field {
+    background: #343a40 !important;
+    border-color: #495057 !important;
+}
+
+body.taics-dark-mode .taics-video-url-field label,
+body.taics-dark-mode .taics-video-title-field label,
+[data-theme="dark"] .taics-video-url-field label,
+[data-theme="dark"] .taics-video-title-field label {
+    color: #e9ecef !important;
+}
+
+body.taics-dark-mode .taics-video-url-input,
+body.taics-dark-mode .taics-video-title-input,
+[data-theme="dark"] .taics-video-url-input,
+[data-theme="dark"] .taics-video-title-input {
+    background: #495057 !important;
+    border-color: #6c757d !important;
+    color: #fff !important;
+}
+
+body.taics-dark-mode .taics-video-slot-card,
+[data-theme="dark"] .taics-video-slot-card {
+    background: #343a40 !important;
+    border-color: #495057 !important;
+}
+
+body.taics-dark-mode .taics-video-slot-header h4,
+[data-theme="dark"] .taics-video-slot-header h4 {
+    color: #f8f9fa !important;
+}
+
+[data-theme="dark"] .taics-video-url-input:focus,
+[data-theme="dark"] .taics-video-title-input:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+/* Animations */
+@keyframes videoFadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.taics-video-preview iframe,
+.taics-video-preview .taics-video-embed {
+    animation: videoFadeIn 0.3s ease-out;
+}
+
+/* Loading State */
+.taics-video-loading {
+    position: relative;
+}
+
+.taics-video-loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #6c757d;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Success/Error States */
+.taics-video-success {
+    border-color: #28a745 !important;
+    background-color: #d4edda !important;
+}
+
+.taics-video-error {
+    border-color: #dc3545 !important;
+    background-color: #f8d7da !important;
+}
+
+[data-theme="dark"] .taics-video-success {
+    background-color: #155724 !important;
+}
+
+[data-theme="dark"] .taics-video-error {
+    background-color: #721c24 !important;
+}

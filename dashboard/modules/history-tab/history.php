@@ -12,28 +12,30 @@ if (!defined('ABSPATH')) {
 }
 
 // Get current user and user plan
-$current_user = wp_get_current_user();
-$user_id = $current_user->ID;
+$taics_current_user = wp_get_current_user();
+$taics_user_id = $taics_current_user->ID;
 
-$user_plan = 'free'; // Default fallback
-if (isset($settings) && $settings instanceof TAICS_Settings) {
-    $user_plan = $settings->get_user_plan($user_id);
+$taics_user_plan = 'free'; // Default fallback
+if (isset($taics_settings) && $taics_settings instanceof TAICS_Settings) {
+    $taics_user_plan = $taics_settings->get_user_plan($taics_user_id);
+} elseif (isset($settings) && $settings instanceof TAICS_Settings) {
+    $taics_user_plan = $settings->get_user_plan($taics_user_id);
 } else {
-    $stored_plan = get_user_meta($user_id, 'taics_user_plan', true);
-    $user_plan = !empty($stored_plan) ? $stored_plan : 'free';
+    $taics_stored_plan = get_user_meta($taics_user_id, 'taics_user_plan', true);
+    $taics_user_plan = !empty($taics_stored_plan) ? $taics_stored_plan : 'free';
 }
 
 // Initial posts per page
-$posts_per_page = 10;
+$taics_posts_per_page = 10;
 
 // FIXED: Better query args to get ALL user's posts, not just AI-generated ones
-$args = array(
+$taics_args = array(
     'post_type' => array('post', 'page'),
-    'posts_per_page' => $posts_per_page,
+    'posts_per_page' => $taics_posts_per_page,
     'post_status' => array('publish', 'draft', 'pending', 'private'),
     'orderby' => 'date',
     'order' => 'DESC',
-    'author' => $user_id,
+    'author' => $taics_user_id,
     'meta_query' => array(
         'relation' => 'OR',
         array(
@@ -48,77 +50,77 @@ $args = array(
     )
 );
 
-$history_query = new WP_Query($args);
+$taics_history_query = new WP_Query($taics_args);
 
-$history_items = array();
-$total_views = 0;
-$published_count = 0;
-$total_count = $history_query->found_posts;
+$taics_history_items = array();
+$taics_total_views = 0;
+$taics_published_count = 0;
+$taics_total_count = $taics_history_query->found_posts;
 
-if ($history_query->have_posts()) {
-    while ($history_query->have_posts()) {
-        $history_query->the_post();
-        $post_id = get_the_ID();
-        $post_status = get_post_status($post_id);
+if ($taics_history_query->have_posts()) {
+    while ($taics_history_query->have_posts()) {
+        $taics_history_query->the_post();
+        $taics_post_id = get_the_ID();
+        $taics_post_status = get_post_status($taics_post_id);
 
         // Calculate word count
-        $content = get_the_content();
-        $word_count = str_word_count(wp_strip_all_tags($content));
+        $taics_content = get_the_content();
+        $taics_word_count = str_word_count(wp_strip_all_tags($taics_content));
         
         // Get or simulate views
-        $views = get_post_meta($post_id, 'taics_views', true);
-        if (!$views) {
-            $views = wp_rand(50, 500); // Simulate views for demo
-            update_post_meta($post_id, 'taics_views', $views);
+        $taics_views = get_post_meta($taics_post_id, 'taics_views', true);
+        if (!$taics_views) {
+            $taics_views = wp_rand(50, 500); // Simulate views for demo
+            update_post_meta($taics_post_id, 'taics_views', $taics_views);
         }
-        $total_views += intval($views);
+        $taics_total_views += intval($taics_views);
         
-        if ($post_status === 'publish') {
-            $published_count++;
+        if ($taics_post_status === 'publish') {
+            $taics_published_count++;
         }
 
         // Get categories
-        $categories = get_the_category($post_id);
-        $category_name = 'Uncategorized';
-        if (!empty($categories)) {
-            $category_name = $categories[0]->name;
+        $taics_categories = get_the_category($taics_post_id);
+        $taics_category_name = 'Uncategorized';
+        if (!empty($taics_categories)) {
+            $taics_category_name = $taics_categories[0]->name;
         }
 
         // Check if AI generated
-        $is_ai_generated = get_post_meta($post_id, 'taics_generated', true) === '1';
-        $ai_provider = get_post_meta($post_id, 'taics_ai_provider', true) ?: 'Manual';
+        $taics_is_ai_generated = get_post_meta($taics_post_id, 'taics_generated', true) === '1';
+        $taics_ai_provider = get_post_meta($taics_post_id, 'taics_ai_provider', true) ?: 'Manual';
 
-        $history_items[] = array(
-            'id' => $post_id,
+        $taics_history_items[] = array(
+            'id' => $taics_post_id,
             'title' => get_the_title(),
             'date' => get_the_date('M j, Y'),
             'time' => get_the_time('H:i'),
-            'word_count' => $word_count,
-            'views' => $views,
-            'status' => $post_status,
-            'edit_link' => get_edit_post_link($post_id),
-            'view_link' => get_permalink($post_id),
+            'word_count' => $taics_word_count,
+            'views' => $taics_views,
+            'status' => $taics_post_status,
+            'edit_link' => get_edit_post_link($taics_post_id),
+            'view_link' => get_permalink($taics_post_id),
             'excerpt' => wp_trim_words(get_the_content(), 20),
-            'category' => $category_name,
-            'ai_provider' => $ai_provider,
-            'is_ai_generated' => $is_ai_generated
+            'category' => $taics_category_name,
+            'ai_provider' => $taics_ai_provider,
+            'is_ai_generated' => $taics_is_ai_generated
         );
     }
     wp_reset_postdata();
 } else {
     // If no posts found, maybe show some demo content or empty state
-    $total_count = 0;
+    $taics_total_count = 0;
 }
 
 // Localize data for JS and AJAX - Only for load more functionality
-if (is_admin() && wp_script_is('taics-dashboard', 'enqueued')) {
-    wp_localize_script('taics-dashboard', 'taics_history', array(
+if (is_admin() && wp_script_is('taics-dashboard-js', 'enqueued')) {
+    wp_localize_script('taics-dashboard-js', 'taics_history', array(
         'ajax_url' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('taics_history_nonce'),
-        'user_plan' => $user_plan,
-        'user_id' => $user_id,
-        'posts_per_page' => $posts_per_page,
-        'total_posts' => $total_count,
+        'user_plan' => $taics_user_plan,
+        'user_id' => $taics_user_id,
+        'posts_per_page' => $taics_posts_per_page,
+        'total_posts' => $taics_total_count,
         'messages' => array(
             'loading' => __('Loading...', 'technodrome-ai-content-assistant'),
             'no_more' => __('No more articles to load.', 'technodrome-ai-content-assistant')
@@ -128,8 +130,7 @@ if (is_admin() && wp_script_is('taics-dashboard', 'enqueued')) {
 ?>
 
 <!-- History Tab -->
-<div id="tab-history" class="taics-tab-panel">
-    <div class="taics-history-header">
+<div class="taics-history-header">
         <div class="taics-history-title">
             <h1>
                 ⏳
@@ -139,28 +140,28 @@ if (is_admin() && wp_script_is('taics-dashboard', 'enqueued')) {
                 <?php printf(
                     /* translators: 1: Number of recently shown articles, 2: Total number of articles */
                     esc_html__("Recent articles (showing %1\$d of %2\$d total)", 'technodrome-ai-content-assistant'),
-                    intval(count($history_items)),
-                    intval($total_count)
+                    intval(count($taics_history_items)),
+                    intval($taics_total_count)
                 ); ?>
             </p>
         </div>
     </div>
 
     <div class="taics-history-list">
-        <?php if (!empty($history_items)): ?>
-            <?php foreach ($history_items as $item): ?>
-                <div class="taics-history-item" data-post-id="<?php echo esc_attr($item['id']); ?>">
+        <?php if (!empty($taics_history_items)): ?>
+            <?php foreach ($taics_history_items as $taics_item): ?>
+                <div class="taics-history-item" data-post-id="<?php echo esc_attr($taics_item['id']); ?>">
                     <div class="taics-item-main">
                         <div class="taics-item-header">
                             <h3 class="taics-item-title">
-                                <?php echo esc_html($item['title']); ?>
-                                <?php if ($item['is_ai_generated']): ?>
+                                <?php echo esc_html($taics_item['title']); ?>
+                                <?php if ($taics_item['is_ai_generated']): ?>
                                     <span class="taics-ai-badge" title="AI Generated">🤖</span>
                                 <?php endif; ?>
                             </h3>
                             <div class="taics-item-status">
-                                <span class="taics-status-badge taics-status-<?php echo esc_attr($item['status']); ?>">
-                                    <?php echo esc_html(strtoupper($item['status'])); ?>
+                                <span class="taics-status-badge taics-status-<?php echo esc_attr($taics_item['status']); ?>">
+                                    <?php echo esc_html(strtoupper($taics_item['status'])); ?>
                                 </span>
                             </div>
                         </div>
@@ -168,34 +169,34 @@ if (is_admin() && wp_script_is('taics-dashboard', 'enqueued')) {
                             <div class="taics-meta-left">
                                 <span class="taics-meta-item">
                                     📅
-                                    <?php echo esc_html($item['date']); ?>
+                                    <?php echo esc_html($taics_item['date']); ?>
                                 </span>
                                 <span class="taics-meta-item">
                                     👁️
-                                    <?php echo esc_html($item['views']); ?>
+                                    <?php echo esc_html($taics_item['views']); ?>
                                 </span>
                                 <span class="taics-meta-item">
                                     📄
-                                    <?php echo esc_html($item['word_count'] . ' words'); ?>
+                                    <?php echo esc_html($taics_item['word_count'] . ' words'); ?>
                                 </span>
                                 <span class="taics-meta-item">
                                     📖
-                                    <?php echo esc_html($item['category']); ?>
+                                    <?php echo esc_html($taics_item['category']); ?>
                                 </span>
-                                <?php if ($item['is_ai_generated']): ?>
+                                <?php if ($taics_item['is_ai_generated']): ?>
                                 <span class="taics-meta-item">
                                     🤖
-                                    <?php echo esc_html($item['ai_provider']); ?>
+                                    <?php echo esc_html($taics_item['ai_provider']); ?>
                                 </span>
                                 <?php endif; ?>
                             </div>
                         </div>
                         <div class="taics-item-excerpt">
-                            <p><?php echo esc_html($item['excerpt']); ?></p>
+                            <p><?php echo esc_html($taics_item['excerpt']); ?></p>
                         </div>
                     </div>
                     <div class="taics-item-actions">
-                        <a href="<?php echo esc_url($item['view_link']); ?>"
+                        <a href="<?php echo esc_url($taics_item['view_link']); ?>"
                            class="taics-action-btn taics-btn-view"
                            target="_blank"
                            title="<?php esc_attr_e('View Post', 'technodrome-ai-content-assistant'); ?>">
@@ -203,11 +204,11 @@ if (is_admin() && wp_script_is('taics-dashboard', 'enqueued')) {
                         </a>
                         <button type="button"
                                 class="taics-action-btn taics-btn-delete"
-                                data-post-id="<?php echo esc_attr($item['id']); ?>"
+                                data-post-id="<?php echo esc_attr($taics_item['id']); ?>"
                                 title="<?php esc_attr_e('Move to Trash', 'technodrome-ai-content-assistant'); ?>">
                             🗑️
                         </button>
-                        <a href="<?php echo esc_url($item['edit_link']); ?>"
+                        <a href="<?php echo esc_url($taics_item['edit_link']); ?>"
                            class="taics-action-btn taics-btn-edit"
                            target="_blank"
                            title="<?php esc_attr_e('Edit Post', 'technodrome-ai-content-assistant'); ?>">
@@ -231,17 +232,16 @@ if (is_admin() && wp_script_is('taics-dashboard', 'enqueued')) {
                 </button>
             </div>
         <?php endif; ?>
-    </div>
 
-    <?php if ($total_count > $posts_per_page): ?>
+    <?php if ($taics_total_count > $taics_posts_per_page): ?>
     <div class="taics-history-footer">
         <button type="button" 
                 class="taics-btn taics-btn-secondary taics-load-more"
-                data-offset="<?php echo esc_attr($posts_per_page); ?>"
-                data-total="<?php echo esc_attr($total_count); ?>">
+                data-offset="<?php echo esc_attr($taics_posts_per_page); ?>"
+                data-total="<?php echo esc_attr($taics_total_count); ?>">
             ⬇️
             <?php esc_html_e('Load More Articles', 'technodrome-ai-content-assistant'); ?>
-            <span class="taics-load-count">(<?php echo esc_html($total_count - $posts_per_page); ?> remaining)</span>
+            <span class="taics-load-count">(<?php echo esc_html($taics_total_count - $taics_posts_per_page); ?> remaining)</span>
         </button>
     </div>
     <?php endif; ?>

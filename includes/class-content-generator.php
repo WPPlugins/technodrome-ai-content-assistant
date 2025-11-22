@@ -53,6 +53,8 @@ class TAICS_Content_Generator {
         $generation_args['topic'] = sanitize_text_field($args['topic']);
         $generation_args['publish'] = !empty($args['publish']); // Sent from frontend
         $generation_args['photos'] = $args['photos'] ?? []; // Pass photos from AJAX
+        $generation_args['videos'] = $args['videos'] ?? []; // Pass videos from AJAX
+        $generation_args['layout_template'] = $args['layout_template'] ?? []; // CRITICAL: Pass layout template from AJAX
 
         $ai_provider = sanitize_text_field($generation_args['ai_settings']['ai_provider'] ?? 'demo');
 
@@ -82,6 +84,7 @@ class TAICS_Content_Generator {
         $category = self::analyze_topic($topic);
         $content = self::generate_smart_demo_content($topic, $category, $length, $language);
         $content = self::insert_images_into_content($content, $args); // Insert images
+        $content = self::insert_videos_into_content($content, $args); // Insert videos - THIS WAS MISSING!
         $content .= self::get_demo_notice();
 
         $title = ucfirst(trim($topic));
@@ -450,8 +453,9 @@ class TAICS_Content_Generator {
             throw new Exception(esc_html__('Failed to generate content from AI provider', 'technodrome-ai-content-assistant'));
         }
 
-        // Insert images into the generated content
+        // Insert images and videos into the generated content
         $content = self::insert_images_into_content($content, $args);
+        $content = self::insert_videos_into_content($content, $args);
 
         $provider_name = esc_html(ucfirst($ai_provider));
         $current_date = esc_html(current_time('F j, Y'));
@@ -548,7 +552,9 @@ class TAICS_Content_Generator {
      * Preserves ALL HTML structure (headings, lists, etc.)
      */
     private static function insert_images_into_content($content, $args) {
-        $template_id = isset($args['layout_template']['template_id']) ? intval($args['layout_template']['template_id']) : 1;
+        // CRITICAL FIX: Use layout_template from AJAX request, not from profile
+        $layout_template = isset($args['layout_template']) ? $args['layout_template'] : [];
+        $template_id = isset($layout_template['template_id']) ? intval($layout_template['template_id']) : 1;
         $photos = isset($args['photos']) && is_array($args['photos']) ? $args['photos'] : [];
 
         // Template 1 or no photos
@@ -671,15 +677,18 @@ class TAICS_Content_Generator {
                 break;
     
             case 6: // Custom Builder - Advanced Template
-                $advanced_canvas = isset($args['layout_template']['advanced_template_canvas'])
-                    ? $args['layout_template']['advanced_template_canvas']
+                // CRITICAL FIX: Use layout_template from AJAX request, not from profile
+                $advanced_canvas = isset($layout_template['advanced_template_canvas'])
+                    ? $layout_template['advanced_template_canvas']
                     : array();
 
                 // Canvas data is now processed without debug logging
 
                 if (!empty($advanced_canvas) && is_array($advanced_canvas)) {
                     // Process custom builder elements - REPLACES content entirely
-                    $custom_content = self::process_advanced_template_elements($advanced_canvas, $image_blocks, $content);
+                    // Pass global videos data for slot lookup
+                    $global_videos = isset($args['videos']) ? $args['videos'] : array();
+                    $custom_content = self::process_advanced_template_elements($advanced_canvas, $image_blocks, $content, $global_videos);
 
                     // Return custom content directly - don't use DOM manipulation
                     return $custom_content;
@@ -710,7 +719,8 @@ class TAICS_Content_Generator {
         $output = '';
         if ($body) {
             foreach ($body->childNodes as $node) {
-                $output .= $dom->saveHTML($node);
+                $html = $dom->saveHTML($node);
+                $output .= $html;
             }
         }
     
@@ -769,7 +779,7 @@ class TAICS_Content_Generator {
      * Process Template 6 Advanced Builder elements
      * Converts canvas data into HTML blocks
      */
-    private static function process_advanced_template_elements($canvas_data, $image_blocks, $ai_content) {
+    private static function process_advanced_template_elements($canvas_data, $image_blocks, $ai_content, $videos = array()) {
         if (empty($canvas_data) || !is_array($canvas_data)) {
             return $ai_content;
         }
@@ -789,19 +799,68 @@ class TAICS_Content_Generator {
                     }
                     break;
 
+                case 'photo':
+                    // Handle photo elements with slot reference
+                    $photo_slot = isset($config['slot']) ? intval($config['slot']) : 0;
+                    if ($photo_slot > 0 && isset($image_blocks[$photo_slot])) {
+                        $output .= $image_blocks[$photo_slot] . "\n\n";
+                    }
+                    break;
+
                 case 'photo-1':
+                    // Handle Custom Builder photo-1 element
+                    if (isset($image_blocks[1])) {
+                        $output .= $image_blocks[1] . "\n\n";
+                    }
+                    break;
+
                 case 'photo-2':
+                    // Handle Custom Builder photo-2 element
+                    if (isset($image_blocks[2])) {
+                        $output .= $image_blocks[2] . "\n\n";
+                    }
+                    break;
+
                 case 'photo-3':
-                    $photo_num = intval(str_replace('photo-', '', $type));
-                    if (isset($image_blocks[$photo_num])) {
-                        $output .= $image_blocks[$photo_num] . "\n\n";
+                    // Handle Custom Builder photo-3 element
+                    if (isset($image_blocks[3])) {
+                        $output .= $image_blocks[3] . "\n\n";
+                    }
+                    break;
+
+                case 'video':
+                    // Handle video elements with slot reference
+                    $video_slot = isset($config['slot']) ? intval($config['slot']) : 0;
+                    $video_url = '';
+
+                    if ($video_slot > 0 && !empty($videos["video-url-$video_slot"])) {
+                        // Get URL from global video slot
+                        $video_url = $videos["video-url-$video_slot"];
+                    }
+
+                    if (!empty($video_url)) {
+                        $video_manager = TAICS_Video_Manager::get_instance();
+                        $embed_html = $video_manager->convert_video_to_embed($video_url);
+                        $output .= $embed_html . "\n\n";
                     }
                     break;
 
                 case 'video-embed':
-                    $video_url = $config['video-url'] ?? '';
+                    // Check for slot selection first (new behavior)
+                    $video_slot = isset($config['video-slot']) ? intval($config['video-slot']) : 0;
+                    $video_url = '';
+
+                    if ($video_slot > 0 && !empty($videos["video-url-$video_slot"])) {
+                        // Get URL from global video slot
+                        $video_url = $videos["video-url-$video_slot"];
+                    } elseif (!empty($config['video-url'])) {
+                        // Fallback to direct URL (legacy support)
+                        $video_url = $config['video-url'];
+                    }
+
                     if (!empty($video_url)) {
-                        $embed_html = self::convert_video_to_embed($video_url);
+                        $video_manager = TAICS_Video_Manager::get_instance();
+                        $embed_html = $video_manager->convert_video_to_embed($video_url);
                         $output .= $embed_html . "\n\n";
                     }
                     break;
@@ -835,49 +894,6 @@ class TAICS_Content_Generator {
         return $output;
     }
 
-    /**
-     * Convert video URL to embed code
-     * Supports: YouTube, Vimeo, TikTok, X (Twitter), Instagram
-     */
-    private static function convert_video_to_embed($url) {
-        $url = esc_url_raw($url);
-
-        // YouTube
-        if (preg_match('/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/ ]{11})/i', $url, $match)) {
-            $video_id = $match[1];
-            return '<div class="taics-video-embed"><iframe width="100%" height="450" src="https://www.youtube.com/embed/' . $video_id . '" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>';
-        }
-
-        // Vimeo
-        if (preg_match('/vimeo\.com\/(\d+)/i', $url, $match)) {
-            $video_id = $match[1];
-            return '<div class="taics-video-embed"><iframe src="https://player.vimeo.com/video/' . $video_id . '" width="100%" height="450" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>';
-        }
-
-        // TikTok
-        // phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Required for TikTok embed functionality
-        if (preg_match('/tiktok\.com\/@[\w.-]+\/video\/(\d+)/i', $url, $match)) {
-            return '<div class="taics-video-embed"><blockquote class="tiktok-embed" cite="' . esc_url($url) . '" data-video-id="' . $match[1] . '"><section></section></blockquote><script async src="https://www.tiktok.com/embed.js"></script></div>';
-        }
-        // phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
-
-        // X (Twitter)
-        // phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Required for Twitter embed functionality
-        if (preg_match('/(?:twitter|x)\.com\/\w+\/status\/(\d+)/i', $url)) {
-            return '<div class="taics-video-embed"><blockquote class="twitter-tweet"><a href="' . esc_url($url) . '"></a></blockquote><script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script></div>';
-        }
-        // phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
-
-        // Instagram
-        // phpcs:disable WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Required for Instagram embed functionality
-        if (preg_match('/instagram\.com\/(p|reel)\/([A-Za-z0-9_-]+)/i', $url, $match)) {
-            return '<div class="taics-video-embed"><blockquote class="instagram-media" data-instgrm-permalink="' . esc_url($url) . '"><a href="' . esc_url($url) . '"></a></blockquote><script async src="//www.instagram.com/embed.js"></script></div>';
-        }
-        // phpcs:enable WordPress.WP.EnqueuedResources.NonEnqueuedScript
-
-        // Fallback: simple link
-        return '<p><a href="' . esc_url($url) . '" target="_blank" rel="noopener">' . esc_html($url) . '</a></p>';
-    }
 
     /**
      * Create WordPress post
@@ -1066,6 +1082,197 @@ class TAICS_Content_Generator {
 
         if (empty($content)) {
             throw new Exception(esc_html__('Failed to generate content from AI provider', 'technodrome-ai-content-assistant'));
+        }
+
+        return $content;
+    }
+
+    /**
+     * Insert videos into generated content
+     */
+    private static function insert_videos_into_content($content, $args) {
+        // CRITICAL FIX: Use layout_template from AJAX request, not from profile
+        $layout_template = isset($args['layout_template']) ? $args['layout_template'] : [];
+        $template_id = isset($layout_template['template_id']) ? intval($layout_template['template_id']) : 1;
+        $videos = isset($args['videos']) && is_array($args['videos']) ? $args['videos'] : [];
+
+        // Template 1 or no videos
+        if ($template_id == 1 || empty($videos)) {
+            return $content;
+        }
+
+        // Prepare video HTML blocks
+        $video_blocks = [];
+        $video_manager = TAICS_Video_Manager::get_instance();
+
+        foreach ($videos as $slot => $video_url) {
+            if (!empty($video_url)) {
+                $video_title = $videos["video-title-$slot"] ?? '';
+                $video_html = $video_manager->get_video_html($video_url, $video_title);
+
+                if (!empty($video_html)) {
+                    // Wrap video in container with proper styling
+                    $video_blocks[$slot] = sprintf(
+                        '<div class="taics-video-container">%s</div>',
+                        $video_html
+                    );
+                }
+            }
+        }
+
+        // No videos to insert
+        if (empty($video_blocks)) {
+            return $content;
+        }
+
+        // Sort videos by slot number
+        ksort($video_blocks);
+        $video_blocks = array_values($video_blocks);
+
+        // Use DOM manipulation for precise insertion like images
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        libxml_use_internal_errors(true);
+        $dom->loadHTML('<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body>' . $content . '</body></html>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+
+        $xpath = new DOMXPath($dom);
+
+        // Find all block-level elements (p, h1-h6, ul, ol, blockquote, etc.)
+        $blocks = $xpath->query('//body/*');
+        $total_blocks = $blocks->length;
+
+        if ($total_blocks == 0) {
+            // Fallback: simple string insertion
+            return self::insert_videos_simple($content, $video_blocks, $template_id);
+        }
+
+        switch ($template_id) {
+            case 2: // Single Video - after first block
+                if (isset($video_blocks[0]) && $blocks->length > 0) {
+                    $first_block = $blocks->item(0);
+                    self::insert_after_node($dom, $first_block, $video_blocks[0]);
+                }
+                break;
+
+            case 3: // Two Videos - after first, then middle
+                if (isset($video_blocks[0]) && $blocks->length > 0) {
+                    $first_block = $blocks->item(0);
+                    self::insert_after_node($dom, $first_block, $video_blocks[0]);
+                }
+
+                // Re-query after first insertion
+                $blocks = $xpath->query('//body/*');
+                if (isset($video_blocks[1]) && $blocks->length > 3) {
+                    $middle_block = $blocks->item(floor($blocks->length / 2));
+                    self::insert_after_node($dom, $middle_block, $video_blocks[1]);
+                }
+                break;
+
+            case 4: // Three Videos - first, third, middle
+                if (isset($video_blocks[0]) && $blocks->length > 0) {
+                    $first_block = $blocks->item(0);
+                    self::insert_after_node($dom, $first_block, $video_blocks[0]);
+                }
+
+                // Re-query after first insertion
+                $blocks = $xpath->query('//body/*');
+                if (isset($video_blocks[1]) && $blocks->length > 2) {
+                    $third_block = $blocks->item(2);
+                    self::insert_after_node($dom, $third_block, $video_blocks[1]);
+                }
+
+                // Re-query after second insertion
+                $blocks = $xpath->query('//body/*');
+                if (isset($video_blocks[2]) && $blocks->length > 4) {
+                    $middle_block = $blocks->item(floor($blocks->length / 2));
+                    self::insert_after_node($dom, $middle_block, $video_blocks[2]);
+                }
+                break;
+
+            case 5: // Magazine style - distributed
+                if (isset($video_blocks[0]) && $blocks->length > 0) {
+                    $first_block = $blocks->item(0);
+                    self::insert_after_node($dom, $first_block, $video_blocks[0]);
+                }
+
+                $blocks = $xpath->query('//body/*');
+                $total = $blocks->length;
+
+                if (isset($video_blocks[1]) && $total > 4) {
+                    $pos = floor($total / 3);
+                    $target = $blocks->item($pos);
+                    self::insert_after_node($dom, $target, $video_blocks[1]);
+                }
+
+                $blocks = $xpath->query('//body/*');
+                $total = $blocks->length;
+
+                if (isset($video_blocks[2]) && $total > 6) {
+                    $pos = floor(($total * 2) / 3);
+                    $target = $blocks->item($pos);
+                    self::insert_after_node($dom, $target, $video_blocks[2]);
+                }
+                break;
+
+            case 6: // Custom template - use specific video slots
+                // Insert at specific positions based on template logic
+                if (isset($video_blocks[0]) && $blocks->length > 1) {
+                    // Video 1 after introduction paragraph
+                    $intro_block = $blocks->item(0);
+                    self::insert_after_node($dom, $intro_block, $video_blocks[0]);
+                }
+
+                $blocks = $xpath->query('//body/*');
+                if (isset($video_blocks[1]) && $blocks->length > 4) {
+                    // Video 2 after main content
+                    $main_content_block = $blocks->item(3);
+                    self::insert_after_node($dom, $main_content_block, $video_blocks[1]);
+                }
+                break;
+        }
+
+        // Save modified content
+        $body = $dom->getElementsByTagName('body')->item(0);
+        $html = $dom->saveHTML($body);
+        return $html;
+    }
+
+    /**
+     * Simple video insertion fallback
+     */
+    private static function insert_videos_simple($content, $video_blocks, $template_id) {
+        $video_html = implode("\n\n", $video_blocks);
+
+        switch ($template_id) {
+            case 2:
+                // Insert after first paragraph
+                $first_p_pos = strpos($content, '</p>');
+                if ($first_p_pos !== false) {
+                    return substr($content, 0, $first_p_pos + 4) . "\n\n" . $video_html . "\n\n" . substr($content, $first_p_pos + 4);
+                }
+                break;
+            case 3:
+            case 4:
+            case 5:
+            case 6:
+                // Distribute videos throughout content
+                $paragraphs = explode('</p>', $content);
+                $video_count = count($video_blocks);
+
+                if ($video_count > 0 && count($paragraphs) > 1) {
+                    $interval = floor(count($paragraphs) / ($video_count + 1));
+                    $insert_pos = $interval;
+
+                    foreach ($video_blocks as $video) {
+                        if ($insert_pos < count($paragraphs)) {
+                            $paragraphs[$insert_pos] .= "\n\n" . $video;
+                            $insert_pos += $interval + 1;
+                        }
+                    }
+
+                    return implode('</p>', $paragraphs);
+                }
+                break;
         }
 
         return $content;
