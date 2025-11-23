@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.8
 Requires PHP: 8.0
-Stable tag: 3.2.6
+Stable tag: 3.2.7
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,16 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 6. Settings and configuration panel 
 
 == Changelog ==
+
+= 3.2.7 - 2025-11-22 =
+* **PRODUCTION CLEANUP:** Complete cleanup of debug code and development artifacts for production deployment
+* **CLEANUP:** Removed all `error_log()`, `print_r()`, `var_dump()` debug functions from PHP files
+* **CLEANUP:** Removed suvišni `console.log()` debug pozivi sa emoji oznakama iz JavaScript fajlova
+* **CLEANUP:** Očišćeni svi `[DEBUG]` označeni pozivi iz advanced-template.js (50+ linija)
+* **OPTIMIZATION:** Code optimization for better performance and WordPress standards compliance
+* **PREPARATION:** Priprava za buduće radove na vizuelnom poboljšanju templatea 1-6
+* **PREPARATION:** Priprava za fix koda generisanja članaka sa slikama i videom
+* **TECHNICAL:** Kod je sada production-ready bez suvišnih debug izlaza
 
 = 3.2.6 - 2025-11-20 =
 * **CRITICAL FIX:** UTF-8 Encoding Issue - Resolved critical bug where Serbian Cyrillic characters were appearing garbled in generated articles (e.g., "oÅ¡aniÄka Banja" instead of "Jošanička Banja")

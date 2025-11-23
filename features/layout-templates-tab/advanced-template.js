@@ -327,18 +327,11 @@
                         if (self.canvasData && self.canvasData.length > 0) {
                             const currentElements = self.$canvas.find('.taics-canvas-element').length;
                             if (currentElements === 0) {
-                                console.log('📦 Loading saved canvas data when Template 6 becomes visible');
                                 setTimeout(function() {
                                     self.setValue(self.canvasData);
                                 }, 350); // Wait for animation to complete
-                            } else {
-                                console.log('📋 Canvas already has elements, not overwriting with saved data');
                             }
-                        } else {
-                            console.log('ℹ️ No canvas data to load for Template 6');
                         }
-
-                        console.log('✅ Element Palette enabled for Template 6');
                     } else {
                         // Disable functionality for other templates
                         self.$builderSection.find('.taics-palette-item, .taics-canvas, .taics-builder-actions button').addClass('taics-disabled');
@@ -348,45 +341,34 @@
                         if (self.$builderSection.find('.taics-builder-hint').length === 0) {
                             self.$builderSection.append('<p class="taics-builder-hint" style="text-align: center; color: #666; font-style: italic; padding: 10px; border: 1px dashed #ccc; border-radius: 4px;">Switch to Template 6 to use the Custom Layout Builder</p>');
                         }
-
-                        console.log('📋 Element Palette visible but disabled for template:', templateId);
                     }
                 }
             });
 
             // CRITICAL FIX (v3.2.0+): Listen for profile changes and reload canvas if Template 6 is active
             $(document).on('taics_profile_changed.advanced-builder', function(_, profileNumber) {
-                console.log('🔄 Profile changed to:', profileNumber, '- checking if canvas needs reload');
-
                 const currentTemplate = $('input[name="layout_template"]:checked').val();
                 if (parseInt(currentTemplate) === 6) {
                     // Give profile-buttons.js time to set canvasData in our object
                     setTimeout(function() {
                         if (self.canvasData && self.canvasData.length > 0) {
-                            console.log('✅ Reloading Template 6 canvas from profile data:', self.canvasData.length, 'elements');
                             self.setValue(self.canvasData);
                         } else {
-                            console.log('ℹ️ Profile has no canvas data - showing placeholder');
                             self.$canvas.empty();
                             self.$canvas.html('<p class="taics-canvas-placeholder">Drag elements here to build your custom layout</p>');
                         }
                     }, 200);
-                } else {
-                    console.log('⏭️ Template 6 not active, canvas will auto-load when switched');
                 }
             });
 
             // CRITICAL FIX: Also listen for profile LOADED (initial load)
             $(document).on('taics_profile_loaded.advanced-builder', function(_, profileNumber) {
-                console.log('🔄 Profile LOADED:', profileNumber, '- syncing canvas data');
-                
                 // Use a delay to ensure profile-buttons.js has processed the data
                 setTimeout(function() {
                     // Check if we have new data in window.TAICS_Advanced_Template.canvasData
                     // which might have been set by profile-buttons.js loadLayoutTemplateData
                     if (window.TAICS_Advanced_Template && window.TAICS_Advanced_Template.canvasData) {
                         self.canvasData = window.TAICS_Advanced_Template.canvasData;
-                        console.log('✅ Synced canvasData from global object:', self.canvasData.length);
                         
                         const currentTemplate = $('input[name="layout_template"]:checked').val();
                         if (parseInt(currentTemplate) === 6) {
@@ -399,7 +381,6 @@
             // Check initial state ALWAYS - show builder section regardless of template
             // This ensures builder buttons are always visible in Layout Tab
             const initialTemplate = $('input[name="layout_template"]:checked').val();
-            console.log('📋 Initial template on page load:', initialTemplate);
 
             // Always show builder section on initial load
             if (this.$builderSection.length > 0) {
@@ -409,11 +390,9 @@
                 if (parseInt(initialTemplate) === 6) {
                     this.$builderSection.find('.taics-palette-item, .taics-canvas, .taics-builder-actions button').removeClass('taics-disabled');
                     this.$builderSection.find('.taics-palette-item, .taics-canvas, .taics-builder-actions button').attr('disabled', false);
-                    console.log('🎨 Template 6 is initially selected, palette enabled');
 
                     // Load saved canvas data on initial load if Template 6 is selected
                     if (this.canvasData && this.canvasData.length > 0) {
-                        console.log('📦 Loading saved canvas data on initial Template 6 load');
                         setTimeout(function() {
                             self.setValue(self.canvasData);
                         }, 100);
@@ -426,14 +405,7 @@
                     if (this.$builderSection.find('.taics-builder-hint').length === 0) {
                         this.$builderSection.append('<p class="taics-builder-hint" style="text-align: center; color: #666; font-style: italic; padding: 10px; border: 1px dashed #ccc; border-radius: 4px;">Switch to Template 6 to use the Custom Layout Builder</p>');
                     }
-
-                    console.log('📋 Builder palette visible but disabled for template:', initialTemplate);
                 }
-            }
-
-            // Preserve canvas data for when Template 6 becomes active later
-            if (this.canvasData && this.canvasData.length > 0) {
-                console.log('📋 Canvas data preserved for when Template 6 is activated');
             }
         },
 
@@ -665,7 +637,6 @@
         saveCanvasData: function() {
             // Check if canvas is initialized
             if (!this.$canvas || this.$canvas.length === 0) {
-                console.log('⚠️ Canvas not initialized, returning existing canvasData');
                 return;
             }
 
@@ -673,7 +644,6 @@
             const $elements = this.$canvas.find('.taics-canvas-element');
 
             if ($elements.length === 0) {
-                console.log('ℹ️ No elements in canvas to save');
                 this.canvasData = [];
                 $(document).trigger('taics_advanced_template_changed', []);
                 return;
@@ -689,7 +659,6 @@
 
                 // Validate required fields
                 if (!elementData.id || !elementData.type) {
-                    console.log('⚠️ Skipping invalid element at index', index);
                     return;
                 }
 
@@ -709,8 +678,6 @@
 
             // Emit event for profile saving
             $(document).trigger('taics_advanced_template_changed', [canvasData]);
-
-            console.log('✅ Canvas data saved:', canvasData.length, 'elements');
         },
 
         getValue: function() {

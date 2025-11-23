@@ -100,7 +100,6 @@
             this.updateStats();
 
             // Start processing
-            console.log('🚀 Starting bulk generation with', topics.length, 'topics');
             this.stats.startTime = Date.now();
             this.processBatch();
         },
@@ -157,7 +156,6 @@
          */
         processBatch: function() {
             if (this.isPaused) {
-                console.log('⏸️ Processing paused');
                 return;
             }
 
@@ -177,7 +175,6 @@
 
             // Take batch items
             this.currentBatch = pendingItems.slice(0, this.batchSize);
-            console.log('📦 Processing batch of', this.currentBatch.length, 'items');
 
             // Process each item in parallel
             const promises = this.currentBatch.map(item => this.processItem(item));

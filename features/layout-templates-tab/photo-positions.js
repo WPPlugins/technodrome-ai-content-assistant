@@ -178,6 +178,12 @@
         },
 
         getValue: function() {
+            // CRITICAL FIX: If module is not initialized or has no data, load from user_meta
+            if (!this.$container || this.$container.length === 0 || Object.keys(this.selectedPhotos).length === 0) {
+                console.log('TAICS Photo Positions: Module not initialized, loading from user_meta...');
+                this.loadPhotosFromUserMeta();
+            }
+            
             const result = Object.keys(this.selectedPhotos).map(key => ({
                 slot: parseInt(key), // Keep 'slot' for backend consistency
                 id: this.selectedPhotos[key].id,

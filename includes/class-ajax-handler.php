@@ -95,8 +95,9 @@ class TAICS_Ajax_Handler {
                 */
             }
 
-            // Sanitize photos if they are sent
-            if (isset($_POST['photos']) && is_array($_POST['photos'])) {
+            // CRITICAL FIX: Handle photos - load from frontend or fallback to global storage
+            if (isset($_POST['photos']) && is_array($_POST['photos']) && !empty($_POST['photos'])) {
+                // Photos sent from frontend - process them
                 $photos_raw = map_deep(wp_unslash($_POST['photos']), 'sanitize_text_field');
                 
                 foreach ($photos_raw as $photo_data) {
@@ -112,6 +113,25 @@ class TAICS_Ajax_Handler {
                         // Only add photos with a valid URL
                         if (!empty($sanitized_photo['url'])) {
                             $args['photos'][] = $sanitized_photo;
+                        }
+                    }
+                }
+            } else {
+                // No photos sent from frontend - load from global storage (user_meta)
+                $user_id = get_current_user_id();
+                $global_photos = get_user_meta($user_id, 'taics_current_photos', true);
+                
+                if (is_array($global_photos) && !empty($global_photos)) {
+                    // Convert from associative array format to simple array format
+                    foreach ($global_photos as $slot => $photo_data) {
+                        if (is_array($photo_data) && !empty($photo_data['url'])) {
+                            $args['photos'][] = [
+                                'slot' => isset($photo_data['slot']) ? intval($photo_data['slot']) : intval($slot),
+                                'id'   => isset($photo_data['id']) ? intval($photo_data['id']) : 0,
+                                'url'  => esc_url_raw($photo_data['url']),
+                                'alt'  => isset($photo_data['alt']) ? sanitize_text_field($photo_data['alt']) : '',
+                                'link' => isset($photo_data['link']) ? esc_url_raw($photo_data['link']) : ''
+                            ];
                         }
                     }
                 }

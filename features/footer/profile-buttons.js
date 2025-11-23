@@ -141,16 +141,13 @@
         },
         
         switchProfile: function(profileNumber) {
-            console.log('🔄 SWITCHING to profile:', profileNumber);
             $('.taics-profile-btn-wide').removeClass('active');
             $(`.taics-profile-btn-wide[data-profile="${profileNumber}"]`).addClass('active');
             this.activeProfile = profileNumber;
 
             const profileData = this.profiles[profileNumber];
-            console.log('🔄 Profile data:', profileData);
 
             if (profileData && Object.keys(profileData).length > 0) {
-                console.log('🔄 Loading profile data from object...');
                 this.loadCompleteProfileDataFromObject(profileData);
                 
                 // Show detailed profile loaded notification
@@ -284,7 +281,6 @@
         },
 
                 loadLayoutTemplateData: function(layoutTemplate) {
-            console.log('🎨 loadLayoutTemplateData called with:', layoutTemplate);
             const templateId = layoutTemplate.template_id || '1';
 
             // Pozovi modul da setuje template
@@ -299,29 +295,21 @@
             // CRITICAL FIX (v3.1.1): Always set canvasData in TAICS_Advanced_Template object
             // This ensures canvas data is available when Layout Tab is opened later
             if (layoutTemplate.advanced_template_canvas && layoutTemplate.advanced_template_canvas.length > 0) {
-                console.log('📦 Setting canvas data in TAICS_Advanced_Template object:', layoutTemplate.advanced_template_canvas);
-
                 // Create placeholder object if it doesn't exist yet
                 if (!window.TAICS_Advanced_Template) {
-                    console.log('⚠️ TAICS_Advanced_Template not loaded yet - creating placeholder');
                     window.TAICS_Advanced_Template = { canvasData: null };
                 }
 
                 // Set canvasData directly in the object, even if init() hasn't been called yet
                 window.TAICS_Advanced_Template.canvasData = layoutTemplate.advanced_template_canvas;
-                console.log('✅ canvasData set successfully in object');
 
                 // If Template 6 is CURRENTLY selected, also trigger setValue() to render elements
                 if (parseInt(templateId) === 6) {
-                    console.log('🎨 Template 6 is active, rendering canvas immediately');
-
                     // Wait for Advanced Template to initialize before loading canvas data
                     const loadCanvasData = () => {
                         if (window.TAICS_Advanced_Template && typeof window.TAICS_Advanced_Template.setValue === 'function') {
                             window.TAICS_Advanced_Template.setValue(layoutTemplate.advanced_template_canvas);
-                            console.log('✅ Canvas rendered successfully');
                         } else {
-                            console.log('⏳ Advanced Template not ready yet, waiting...');
                             setTimeout(loadCanvasData, 100);
                         }
                     };
@@ -330,10 +318,6 @@
                     setTimeout(loadCanvasData, 150);
                 }
             }
-
-            // Photos se NE diraju - ostaju u user_meta
-            // Korisnik ih vidi uvek, nezavisno od profila
-            console.log('🎨 Photos NOT loaded from profile (they stay in user_meta)');
         },
 
         loadExtrasData: function(extras) {
@@ -426,7 +410,6 @@
             $('#taics-bulk-count').val('1');
             $('#taics-bulk-interval').val('60');
 
-            console.log('TAICS: Reset fields - Provider set to:', lastProvider);
         },
 
         handleSaveProfileClick: function() {
@@ -559,8 +542,6 @@
                 ? window.TAICS_Photo_Positions.getValue()
                 : [];
 
-            console.log('Layout template data collected (profile-buttons):', { template_id: parseInt(templateId), photos: photos });
-
             return {
                 template_id: parseInt(templateId),
                 photos: photos
@@ -577,14 +558,7 @@
             let advancedTemplateData = [];
             if (parseInt(templateId) === 6 && window.TAICS_Advanced_Template && typeof window.TAICS_Advanced_Template.getValue === 'function') {
                 advancedTemplateData = window.TAICS_Advanced_Template.getValue();
-                console.log('Advanced Template canvas data collected (profile-buttons):', advancedTemplateData);
             }
-
-            // IMPORTANT: Photos are NOT saved in profile - they are global and persist in user_meta
-            console.log('Layout template data with canvas collected (profile-buttons):', {
-                template_id: parseInt(templateId),
-                advanced_template_canvas: advancedTemplateData
-            });
 
             return {
                 template_id: parseInt(templateId),

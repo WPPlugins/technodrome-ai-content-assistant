@@ -295,20 +295,16 @@
         
         initModule: function(moduleName) {
             try {
-                console.log(`🔧 TAICS: Attempting to initialize ${moduleName}`);
-                console.log(`🔧 TAICS: Module found:`, !!window[moduleName]);
-                console.log(`🔧 TAICS: Init method found:`, window[moduleName] && typeof window[moduleName].init === 'function');
+                // Module initialization in progress
 
                 if (window[moduleName] && typeof window[moduleName].init === 'function') {
                     // ENHANCED: Always cleanup first to ensure clean initialization
                     if (typeof window[moduleName].cleanup === 'function') {
-                        console.log(`🧹 TAICS: Cleaning up ${moduleName} before initialization`);
                         window[moduleName].cleanup();
                     }
 
                     window[moduleName].init();
                     this.activeModules[moduleName] = true;
-                    console.log(`✅ TAICS: Initialized ${moduleName}`);
                 } else {
                     console.warn(`❌ TAICS: Module ${moduleName} not found or missing init method`);
                     console.warn(`📋 TAICS: Available modules:`, Object.keys(window).filter(key => key.startsWith('TAICS_')));

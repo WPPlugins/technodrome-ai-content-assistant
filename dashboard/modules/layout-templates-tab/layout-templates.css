@@ -904,24 +904,137 @@ html body.taics-dark-mode .taics-palette-item span {
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
 }
 
+/* Click/Active effect for template cards */
+.taics-template-card:active {
+    transform: translateY(-1px) scale(0.98);
+    transition: all 0.1s ease;
+    box-shadow:
+        0 0 0 2px rgba(139, 92, 246, 0.4),
+        0 0 30px rgba(139, 92, 246, 0.5),
+        0 0 60px rgba(139, 92, 246, 0.3),
+        0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+.taics-template-card.selected:active {
+    transform: translateY(0px) scale(0.99);
+    box-shadow:
+        0 0 0 3px rgba(139, 92, 246, 0.6),
+        0 0 40px rgba(139, 92, 246, 0.7),
+        0 0 80px rgba(139, 92, 246, 0.4),
+        0 2px 15px rgba(0, 0, 0, 0.25);
+}
+
 .taics-template-card.selected {
-    border-color: var(--taics-primary);
-    box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+    border-color: #8b5cf6;
+    box-shadow:
+        0 0 0 2px rgba(139, 92, 246, 0.3),
+        0 0 20px rgba(139, 92, 246, 0.4),
+        0 0 40px rgba(139, 92, 246, 0.2),
+        0 4px 15px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px) scale(1.02);
+    animation: neonPulse 2s ease-in-out infinite alternate;
 }
 
 .taics-template-free.selected {
     border-color: #28a745;
-    box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.2);
+    box-shadow:
+        0 0 0 2px rgba(40, 167, 69, 0.3),
+        0 0 20px rgba(40, 167, 69, 0.4),
+        0 0 40px rgba(40, 167, 69, 0.2),
+        0 4px 15px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px) scale(1.02);
+    animation: neonPulseGreen 2s ease-in-out infinite alternate;
 }
 
 .taics-template-pro.selected {
     border-color: #007bff;
-    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.2);
+    box-shadow:
+        0 0 0 2px rgba(0, 123, 255, 0.3),
+        0 0 20px rgba(0, 123, 255, 0.4),
+        0 0 40px rgba(0, 123, 255, 0.2),
+        0 4px 15px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px) scale(1.02);
+    animation: neonPulseBlue 2s ease-in-out infinite alternate;
 }
 
 .taics-template-premium.selected {
     border-color: #ffc107;
-    box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.2);
+    box-shadow:
+        0 0 0 2px rgba(255, 193, 7, 0.3),
+        0 0 20px rgba(255, 193, 7, 0.4),
+        0 0 40px rgba(255, 193, 7, 0.2),
+        0 4px 15px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px) scale(1.02);
+    animation: neonPulseYellow 2s ease-in-out infinite alternate;
+}
+
+/* Neon pulse animations */
+@keyframes neonPulse {
+    0% {
+        box-shadow:
+            0 0 0 2px rgba(139, 92, 246, 0.3),
+            0 0 20px rgba(139, 92, 246, 0.4),
+            0 0 40px rgba(139, 92, 246, 0.2),
+            0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+    100% {
+        box-shadow:
+            0 0 0 2px rgba(139, 92, 246, 0.5),
+            0 0 30px rgba(139, 92, 246, 0.6),
+            0 0 60px rgba(139, 92, 246, 0.3),
+            0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+}
+
+@keyframes neonPulseGreen {
+    0% {
+        box-shadow:
+            0 0 0 2px rgba(40, 167, 69, 0.3),
+            0 0 20px rgba(40, 167, 69, 0.4),
+            0 0 40px rgba(40, 167, 69, 0.2),
+            0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+    100% {
+        box-shadow:
+            0 0 0 2px rgba(40, 167, 69, 0.5),
+            0 0 30px rgba(40, 167, 69, 0.6),
+            0 0 60px rgba(40, 167, 69, 0.3),
+            0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+}
+
+@keyframes neonPulseBlue {
+    0% {
+        box-shadow:
+            0 0 0 2px rgba(0, 123, 255, 0.3),
+            0 0 20px rgba(0, 123, 255, 0.4),
+            0 0 40px rgba(0, 123, 255, 0.2),
+            0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+    100% {
+        box-shadow:
+            0 0 0 2px rgba(0, 123, 255, 0.5),
+            0 0 30px rgba(0, 123, 255, 0.6),
+            0 0 60px rgba(0, 123, 255, 0.3),
+            0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+}
+
+@keyframes neonPulseYellow {
+    0% {
+        box-shadow:
+            0 0 0 2px rgba(255, 193, 7, 0.3),
+            0 0 20px rgba(255, 193, 7, 0.4),
+            0 0 40px rgba(255, 193, 7, 0.2),
+            0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+    100% {
+        box-shadow:
+            0 0 0 2px rgba(255, 193, 7, 0.5),
+            0 0 30px rgba(255, 193, 7, 0.6),
+            0 0 60px rgba(255, 193, 7, 0.3),
+            0 4px 15px rgba(0, 0, 0, 0.15);
+    }
 }
 
 .taics-template-header {

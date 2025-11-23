@@ -202,7 +202,7 @@
             let validCount = 0;
             let checkedCount = 0;
 
-            console.log('📋 TAICS_Websources_Input: Found', $sources.length, 'sources to check');
+            // Proceed with URL validation
 
             // Disable check button during processing
             const $checkButton = $('#taics-check-sources');
@@ -254,12 +254,7 @@
                     this.showNotificationWithFallback(`No valid domains found. Try: wikipedia.org, google.com, bbc.com`, 'warning');
                 }
 
-                // Additional debug info
-                console.log('🔧 Debug Info:');
-                console.log(`   - Check button state: ${$checkButton.prop('disabled') ? 'DISABLED' : 'ENABLED'}`);
-                console.log(`   - Check button text: "${$checkButton.text()}"`);
             } catch (error) {
-                console.error('❌ Error during check completion:', error);
                 // Make sure button gets re-enabled even on error
                 $checkButton.prop('disabled', false).text('🔍 Check the entered websources');
             }

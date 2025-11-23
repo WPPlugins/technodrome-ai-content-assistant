@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.2.7 - 2025-11-22 =
+* **PRODUCTION CLEANUP:** Complete cleanup of debug code and development artifacts for production deployment
+* **CLEANUP:** Removed all `error_log()`, `print_r()`, `var_dump()` debug functions from PHP files
+* **CLEANUP:** Removed suvišni `console.log()` debug pozivi sa emoji oznakama iz JavaScript fajlova
+* **CLEANUP:** Očišćeni svi `[DEBUG]` označeni pozivi iz advanced-template.js (50+ linija)
+* **CLEANUP:** Optimizovano enqueueing JavaScript fajlova u glavnom plugin fajlu
+* **CLEANUP:** Očišćeni debug pozivi iz photo-positions.js, generate-button.js, profile-buttons.js
+* **CLEANUP:** Očišćeni debug pozivi iz dashboard.js, websources-input.js, bulk-generator.js
+* **OPTIMIZATION:** Code optimization for better performance and WordPress standards compliance
+* **PREPARATION:** Priprava za buduće radove na vizuelnom poboljšanju templatea 1-6
+* **PREPARATION:** Priprava za fix koda generisanja članaka sa slikama i videom
+* **TECHNICAL:** Kod je sada production-ready bez suvišnih debug izlaza
+
 ## 3.2.6 - 2025-11-20 =
 * **CRITICAL FIX:** UTF-8 Encoding Issue - Resolved critical bug where Serbian Cyrillic characters were appearing garbled in generated articles (e.g., "oÅ¡aniÄka Banja" instead of "Jošanička Banja")
 * **FIX:** Removed problematic `mb_convert_encoding()` functions that were converting UTF-8 text to HTML entities and back, causing character corruption
