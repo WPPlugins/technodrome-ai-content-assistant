@@ -58,23 +58,7 @@ if (isset($taics_categories)) {
                            placeholder="<?php esc_attr_e('Enter article title for scheduling...', 'technodrome-ai-content-assistant'); ?>"
                            <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>>
                 </div>
-                
-                <div class="taics-form-group">
-                    <label for="taics-schedule-category">
-                        📂 
-                        <?php esc_html_e('Category', 'technodrome-ai-content-assistant'); ?>
-                    </label>
-                    <select id="taics-schedule-category" 
-                            class="taics-field" 
-                            <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>>
-                        <?php foreach ($taics_categories as $taics_category): ?>
-                            <option value="<?php echo esc_attr($taics_category->term_id); ?>">
-                                <?php echo esc_html($taics_category->name); ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                
+
                 <div class="taics-form-row">
                     <div class="taics-form-group">
                         <label for="taics-publish-date">

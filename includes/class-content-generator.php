@@ -1084,6 +1084,49 @@ class TAICS_Content_Generator {
             throw new Exception(esc_html__('Failed to generate content from AI provider', 'technodrome-ai-content-assistant'));
         }
 
+        // ========== TEMPLATE PROCESSING FOR SCHEDULED POSTS ==========
+
+        // Get user_id from args (passed from scheduler)
+        $user_id = $args['user_id'] ?? get_current_user_id();
+
+        // Check if layout_template exists in profile
+        if (isset($args['layout_template']) && isset($args['layout_template']['template_id'])) {
+            $template_id = intval($args['layout_template']['template_id']);
+
+            // Template 1 = text only, no processing needed
+            if ($template_id === 1) {
+                return $content;
+            }
+
+            // Load global resources for dynamic content
+            $global_photos = get_user_meta($user_id, 'taics_current_photos', true);
+            $global_videos = get_user_meta($user_id, 'taics_current_videos', true);
+            $global_custom_text = get_user_meta($user_id, 'taics_current_custom_text', true);
+
+            // Ensure arrays are valid
+            if (!is_array($global_photos)) {
+                $global_photos = array();
+            }
+            if (!is_array($global_videos)) {
+                $global_videos = array();
+            }
+
+            // Template 2-6: Insert images and videos
+            if ($template_id >= 2 && $template_id <= 6) {
+                // Prepare args for insert_images_into_content function
+                $template_args = array(
+                    'layout_template' => $args['layout_template'],
+                    'photos' => $global_photos,
+                    'videos' => $global_videos
+                );
+
+                // Insert images based on template (handles templates 2-6 including custom builder)
+                $content = self::insert_images_into_content($content, $template_args);
+            }
+        }
+
+        // ========== END TEMPLATE PROCESSING ==========
+
         return $content;
     }
 

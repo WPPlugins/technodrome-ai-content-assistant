@@ -705,7 +705,6 @@ class TAICS_Ajax_Handler {
 
         // Sanitize and validate input
         $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : '';
-        $category_id = isset($_POST['category_id']) ? intval($_POST['category_id']) : 0;
         $date = isset($_POST['date']) ? sanitize_text_field(wp_unslash($_POST['date'])) : '';
         $time = isset($_POST['time']) ? sanitize_text_field(wp_unslash($_POST['time'])) : '';
         $post_status_to_be = isset($_POST['status']) ? sanitize_key($_POST['status']) : 'publish';
@@ -722,9 +721,9 @@ class TAICS_Ajax_Handler {
             exit;
         }
 
+        // Category will be taken from profile, not from form
         $args = array(
             'title' => $title,
-            'category_id' => $category_id,
             'post_status_to_be' => $post_status_to_be,
             'profile_id' => $profile_id,
             'user_id' => get_current_user_id(),
@@ -764,9 +763,19 @@ class TAICS_Ajax_Handler {
                     if ($schedule && method_exists($schedule, 'get_date')) {
                         $scheduled_date_utc = $schedule->get_date();
                         if ($scheduled_date_utc) {
-                            $category = get_term($args[0]['category_id']);
-                            $category_name = is_wp_error($category) ? 'N/A' : $category->name;
-                            
+                            // Get category from profile instead of args
+                            $profile_id = isset($args[0]['profile_id']) ? intval($args[0]['profile_id']) : 0;
+                            $category_name = 'N/A';
+                            if ($profile_id > 0) {
+                                require_once plugin_dir_path(__FILE__) . 'class-profile-manager.php';
+                                $profile_manager = new TAICS_Profile_Manager();
+                                $profile = $profile_manager->get_profile($profile_id, $current_user_id);
+                                if (!empty($profile) && isset($profile['category'])) {
+                                    $category = get_term(intval($profile['category']));
+                                    $category_name = is_wp_error($category) ? 'N/A' : $category->name;
+                                }
+                            }
+
                             $pending_articles[] = array(
                                 'title'    => esc_html($args[0]['title']),
                                 'date'     => esc_html($scheduled_date_utc->format('Y-m-d')),

@@ -29,17 +29,39 @@ class TAICS_Scheduler {
     }
 
     /**
+     * Internal logging helper - only logs when WP_DEBUG is enabled
+     *
+     * @param string $message Log message
+     */
+    private function log($message) {
+        // Only log if WP_DEBUG is explicitly enabled
+        // This prevents Plugin Check warnings while maintaining debug capability
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            error_log('TAICS Scheduler: ' . $message);
+        }
+    }
+
+    /**
      * Trigger for the Action Scheduler.
      * @param array $args The arguments passed from the scheduled action.
      */
     public function trigger_generation($args) {
+        // Load profile to get category
+        require_once plugin_dir_path(__FILE__) . 'class-profile-manager.php';
+        $profile_manager = new TAICS_Profile_Manager();
+        $profile = $profile_manager->get_profile(intval($args['profile_id']), intval($args['user_id']));
+
+        // Get category from profile, default to 1 (Uncategorized) if not set
+        $category_id = isset($profile['category']) ? intval($profile['category']) : 1;
+
         // Create a placeholder post first
         $post_data = array(
             'post_title'    => sanitize_text_field($args['title']) . ' (Generating...)',
             'post_content'  => '<!-- AI content generation in progress... -->',
             'post_status'   => 'draft', // Start as draft
             'post_author'   => intval($args['user_id']),
-            'post_category' => array(intval($args['category_id'])),
+            'post_category' => array($category_id),
         );
 
         $post_id = wp_insert_post($post_data);
@@ -68,20 +90,28 @@ class TAICS_Scheduler {
     public function run_scheduled_generation($post) {
         // Double check if this is our scheduled post
         if (get_post_meta($post->ID, '_taics_is_scheduled', true) != true) {
+            $this->log('Post ' . $post->ID . ' is not a scheduled post.');
             return;
         }
+
+        $this->log('Starting generation for post ' . $post->ID);
 
         // Get the metadata we need
         $profile_id = get_post_meta($post->ID, '_taics_profile_id_to_use', true);
         $topic = get_post_meta($post->ID, '_taics_original_topic', true);
         $final_status = get_post_meta($post->ID, '_taics_final_status', true);
 
+        $this->log('Profile ID: ' . $profile_id . ', Topic: ' . $topic . ', Final Status: ' . $final_status);
+
         if (empty($profile_id) || empty($topic)) {
+            $this->log('Missing profile_id or topic. Cleaning up meta.');
             $this->cleanup_meta($post->ID);
             return;
         }
 
         try {
+            $this->log('Loading profile...');
+
             // Load profile settings using the post author's ID
             require_once plugin_dir_path(__FILE__) . 'class-profile-manager.php';
             $profile_manager = new TAICS_Profile_Manager();
@@ -90,10 +120,13 @@ class TAICS_Scheduler {
                 throw new Exception('Could not load settings for the specified profile. It might be empty or missing.');
             }
 
+            $this->log('Profile loaded: ' . $profile['name']);
+
             // Prepare arguments for our content-only generator.
             // This structure MUST match what generate_content_only expects.
             $generation_args = $profile;
             $generation_args['topic'] = $topic;
+            $generation_args['user_id'] = intval($post->post_author); // Add user_id for template processing
 
             // Ensure ai_provider and api_key are correctly set at the top level for generate_content_only
             if (isset($profile['ai_settings'])) {
@@ -103,14 +136,21 @@ class TAICS_Scheduler {
                 $generation_args['ai_provider'] = 'demo';
                 $generation_args['api_key'] = '';
             }
-            
+
+            $this->log('AI Provider: ' . $generation_args['ai_provider']);
+            $this->log('Starting content generation...');
+
             // Generate the content string
             require_once plugin_dir_path(__FILE__) . 'class-content-generator.php';
             $content = TAICS_Content_Generator::generate_content_only($generation_args);
-            
+
+            $this->log('Content generated. Length: ' . strlen($content) . ' characters');
+
             if (empty($content)) {
                 throw new Exception('AI provider returned empty content.');
             }
+
+            $this->log('Updating post...');
 
             // Prepare the post update array
             $updated_post = array(
@@ -122,13 +162,19 @@ class TAICS_Scheduler {
 
             // We don't need to unhook/rehook anymore as we are not using a standard WP hook
             wp_update_post($updated_post);
-            
+
+            $this->log('Post updated successfully.');
+
             // Add the crucial meta field for statistics tracking
             update_post_meta($post->ID, '_taics_generated', '1');
-            
+
             $this->cleanup_meta($post->ID);
 
+            $this->log('Generation completed for post ' . $post->ID);
+
         } catch (Exception $e) {
+            $this->log('ERROR: ' . $e->getMessage());
+
             // Handle generation failure
             $error_message = 'AI content generation failed with error: ' . $e->getMessage();
             $updated_post = array(
@@ -137,10 +183,12 @@ class TAICS_Scheduler {
                 'post_content' => $error_message,
                 'post_status'  => 'draft',
             );
-            
+
             wp_update_post($updated_post);
-            
+
             $this->cleanup_meta($post->ID);
+
+            $this->log('Error handled. Post marked as failed.');
         }
     }
 

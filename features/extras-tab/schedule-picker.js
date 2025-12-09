@@ -22,16 +22,24 @@
             const self = this; // Save the correct context
 
             const title = $('#taics-schedule-title').val();
-            const categoryId = $('#taics-schedule-category').val();
-            const categoryName = $('#taics-schedule-category option:selected').text();
             const date = $('#taics-publish-date').val();
             const time = $('#taics-publish-time').val();
             const status = $('#taics-publish-status').val();
-            
+
             // Get active profile ID from the footer buttons
             const activeProfileId = $('.taics-profile-btn-wide.active').data('profile');
 
-            if (!title || !categoryId || !date || !time || !status || !activeProfileId) {
+            // Debug: Log values to console
+            console.log('Schedule Click Debug:', {
+                title: title,
+                date: date,
+                time: time,
+                status: status,
+                activeProfileId: activeProfileId,
+                profileButtonExists: $('.taics-profile-btn-wide.active').length
+            });
+
+            if (!title || !date || !time || !status || !activeProfileId) {
                 window.TAICS_Dashboard.showNotification('Please fill all fields and select a profile.', 'error');
                 return;
             }
@@ -46,7 +54,6 @@
                     action: 'taics_add_to_schedule',
                     nonce: window.taicsData.nonce,
                     title: title,
-                    category_id: categoryId,
                     date: date,
                     time: time,
                     status: status,

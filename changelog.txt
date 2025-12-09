@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.2.9 - 2025-12-09 =
+* **NEW FEATURE:** Schedule Publishing Template Support - Scheduled articles now use the selected template from profile (Templates 1-6)
+* **FIX:** Schedule Publishing now processes images based on template layout (Templates 2-5)
+* **FIX:** Schedule Publishing Category - Category is now taken from profile instead of duplicate form field
+* **FIX:** Fixed "Undefined array key 'category_id'" error in scheduled articles listing
+* **FIX:** Fixed "Array to string conversion" error in template processing for scheduled posts
+* **IMPROVEMENT:** Removed duplicate Category dropdown from Schedule Publishing form to avoid confusion
+* **IMPROVEMENT:** Schedule Publishing now uses all static settings from profile (language, tone, length, category, AI settings)
+* **TECHNICAL:** Added template processing to generate_content_only() function
+* **TECHNICAL:** Added user_id parameter to scheduler for accessing global resources (photos/videos)
+* **TECHNICAL:** Category retrieval from profile in AJAX handler for scheduled articles statistics
+* **NOTE:** Video embedding in scheduled articles requires further optimization (planned for future update)
+
 ## 3.2.7 - 2025-11-22 =
 * **PRODUCTION CLEANUP:** Complete cleanup of debug code and development artifacts for production deployment
 * **CLEANUP:** Removed all `error_log()`, `print_r()`, `var_dump()` debug functions from PHP files
