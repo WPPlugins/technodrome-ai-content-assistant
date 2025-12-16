@@ -75,6 +75,14 @@
 
             // Focus on new input
             newHeading.find('.taics-heading-input').focus();
+
+            // Show add notification
+            if (window.TAICS_Notifications) {
+                window.TAICS_Notifications.show('Heading added to profile', 'success', 2500);
+            }
+
+            // v3.4.0: Trigger AutoSave event when heading is added
+            $(document).trigger('taics_headings_changed.autosave');
         },
 
         /**
@@ -94,11 +102,19 @@
                 return;
             }
 
-            $item.fadeOut(200, function() {
-                $(this).remove();
+            $item.fadeOut(200, () => {
+                $item.remove();
                 this.updateNumbers();
                 this.updatePreview();
-            }.bind(this));
+
+                // Show removal notification
+                if (window.TAICS_Notifications) {
+                    window.TAICS_Notifications.show('Heading removed from profile', 'info', 2500);
+                }
+
+                // v3.4.0: Trigger AutoSave event when heading is removed
+                $(document).trigger('taics_headings_changed.autosave');
+            });
         },
 
         /**
@@ -106,6 +122,9 @@
          */
         handleInputChange: function() {
             this.updatePreview();
+
+            // v3.4.2: Trigger AutoSave when heading input changes
+            $(document).trigger('taics_headings_changed.autosave');
         },
 
         /**

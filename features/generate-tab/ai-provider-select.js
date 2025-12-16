@@ -16,6 +16,19 @@
         isInitializing: false,
         
         init: function() {
+            // v3.4.2: Prevent re-initialization when switching tabs - preserve user selection
+            if (this.isInitializing) {
+                console.log('TAICS AI Provider Select: Already initializing, skipping...');
+                return;
+            }
+
+            // Check if already initialized - don't reset provider on tab switch
+            if (this.currentProvider && this.currentProvider !== 'google' && $('#taics-ai-provider').length) {
+                console.log('TAICS AI Provider Select: Already initialized with provider:', this.currentProvider, '- skipping re-init');
+                this.bindEvents(); // Just rebind events on tab switch
+                return;
+            }
+
             console.log('Initializing TAICS AI Provider Select - ENHANCED VERSION');
             this.isInitializing = true;
             this.loadModels();
@@ -121,6 +134,15 @@
             this.updateModelOptions();
             this.updateProviderDisplay();
 
+            // If provider has an API key, fetch models dynamically
+            if (apiKeyForNewProvider && this.currentProvider !== 'demo') {
+                this.fetchModelsFromAPI(this.currentProvider, apiKeyForNewProvider);
+            }
+
+            // Update AI Image capability when provider changes (v3.3.0)
+            const selectedModel = $('#taics-ai-model').val();
+            this.updateAIImageCapability(selectedModel);
+
             if (!this.isInitializing) {
                 // saveCurrentSettings is now only for local state, not localStorage
                 // Profile saving handles persistence to DB
@@ -135,6 +157,9 @@
             const selectedModel = $(e.target).val();
             this.updateModelDescription(selectedModel);
 
+            // Update AI Image capability detection (v3.3.0)
+            this.updateAIImageCapability(selectedModel);
+
             if (!this.isInitializing) {
                 // saveCurrentSettings is now only for local state, not localStorage
                 // Profile saving handles persistence to DB
@@ -147,7 +172,7 @@
         
         handleApiKeyInput: function(e) {
             const apiKey = $(e.target).val().trim();
-            
+
             if (this.currentProvider === 'demo') {
                 return;
             }
@@ -155,6 +180,10 @@
             this.apiKeys[this.currentProvider] = apiKey;
             clearTimeout(this.saveTimeout);
             this.saveTimeout = setTimeout(() => {
+                // If API key is provided, fetch models dynamically from API
+                if (apiKey.length > 0) {
+                    this.fetchModelsFromAPI(this.currentProvider, apiKey);
+                }
                 // saveCurrentSettings is now only for local state, not localStorage
                 // Profile saving handles persistence to DB
                 // this.saveCurrentSettings();
@@ -244,49 +273,39 @@
             const providerInfo = {
                 demo: {
                     name: 'Enhanced Demo Mode',
-                    description: 'Smart content generation with contextual templates - No API key required',
-                    link: '#',
-                    linkText: 'Ready to use'
+                    link: '#'
                 },
                 openai: {
                     name: 'OpenAI',
-                    description: 'GPT models - Latest: GPT-4.1 (2025)',
-                    link: 'https://platform.openai.com/api-keys',
-                    linkText: 'Get API key'
+                    link: 'https://platform.openai.com/api-keys'
                 },
                 anthropic: {
                     name: 'Anthropic',
-                    description: 'Claude models - Latest: Claude 4 Opus',
-                    link: 'https://console.anthropic.com/keys',
-                    linkText: 'Get API key'
+                    link: 'https://console.anthropic.com/keys'
                 },
                 google: {
-                    name: 'Google',
-                    description: 'Gemini models - Latest: Gemini 2.5 Pro',
-                    link: 'https://ai.google.dev',
-                    linkText: 'Get API key'
+                    name: 'Google Gemini',
+                    link: 'https://ai.google.dev'
                 },
                 deepseek: {
                     name: 'DeepSeek',
-                    description: 'Advanced reasoning at low cost - Latest: DeepSeek R1',
-                    link: 'https://platform.deepseek.com',
-                    linkText: 'Get API key'
+                    link: 'https://platform.deepseek.com'
                 },
                 cohere: {
                     name: 'Cohere',
-                    description: 'Command models - Latest: Command R+',
-                    link: 'https://dashboard.cohere.ai',
-                    linkText: 'Get API key'
+                    link: 'https://dashboard.cohere.ai'
                 }
             };
-            
+
             const info = providerInfo[this.currentProvider];
             if (info) {
-                $('.taics-provider-info-title').text(info.name);
-                $('#taics-provider-info-content').text(info.description);
+                // Update compact provider name display
+                $('#taics-provider-display-name').text(info.name);
+
+                // Update API key link
                 const apiKeyLink = $('#taics-get-api-key');
                 if (info.link !== '#') {
-                    apiKeyLink.attr('href', info.link).find('span').text(info.linkText);
+                    apiKeyLink.attr('href', info.link);
                     apiKeyLink.show();
                 } else {
                     apiKeyLink.hide();
@@ -321,10 +340,69 @@
                 console.log('TAICS: No API key provided for validation.');
                 return false;
             }
-            
+
             const isValid = this.isValidApiKeyFormat(apiKey);
             console.log('TAICS: API key validation result:', isValid ? 'Valid' : 'Invalid format');
             return isValid;
+        },
+
+        /**
+         * Fetch available models dynamically from API
+         * Replaces hardcoded model lists with real API responses
+         */
+        fetchModelsFromAPI: function(provider, apiKey) {
+            if (!provider || !apiKey || provider === 'demo') {
+                console.log('TAICS: fetchModelsFromAPI skipped - provider:', provider, 'has_key:', !!apiKey);
+                return;
+            }
+
+            const self = this;
+            // Get nonce from global taics_license object (set by header.php)
+            const nonce = (window.taics_license && window.taics_license.nonce) ? window.taics_license.nonce : '';
+
+            console.log('TAICS: Starting fetchModelsFromAPI for provider:', provider);
+            console.log('TAICS: Nonce available:', !!nonce);
+
+            if (!nonce) {
+                console.warn('TAICS: Nonce not available, cannot fetch models');
+                console.warn('TAICS: window.taics_license:', window.taics_license);
+                self.showNotification('Security token missing, using default models', 'warning');
+                return;
+            }
+
+            $.ajax({
+                url: ajaxurl || '/wp-admin/admin-ajax.php',
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    action: 'taics_get_available_models',
+                    nonce: nonce,
+                    provider: provider,
+                    api_key: apiKey
+                },
+                success: function(response) {
+                    console.log('TAICS: AJAX success response:', response);
+                    if (response.success && response.data && response.data.models) {
+                        console.log('TAICS: Models loaded from API for provider:', provider, 'Count:', response.data.models.length);
+                        // Update models object with API response
+                        self.models[provider] = response.data.models;
+                        // Refresh model dropdown with new models
+                        self.updateModelOptions();
+                        // Show success notification
+                        self.showNotification('Models loaded successfully from ' + provider, 'success');
+                    } else {
+                        console.warn('TAICS: Failed to load models from API:', response.data?.message || 'Unknown error');
+                        self.showNotification('Failed to load models: ' + (response.data?.message || 'Unknown error'), 'error');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('TAICS: AJAX error while fetching models - status:', status, 'error:', error);
+                    console.error('TAICS: Response text:', xhr.responseText);
+                    // Fallback to hardcoded models - will keep existing models in memory
+                    console.log('TAICS: Using fallback hardcoded models for provider:', provider);
+                    self.showNotification('Could not verify API key, using default models', 'warning');
+                }
+            });
         },
         
         isValidApiKeyFormat: function(apiKey) {
@@ -470,12 +548,89 @@
                 return;
             }
 
+            // Reset AI Image toggle when profile loads (prevent race condition)
+            if (window.TAICS_AI_Image_Toggle && typeof window.TAICS_AI_Image_Toggle.resetOnProfileLoad === 'function') {
+                window.TAICS_AI_Image_Toggle.resetOnProfileLoad();
+            }
+
             const aiSettings = profileData.ai_settings || {};
             const provider = aiSettings.ai_provider || 'google'; // Default to google if not set
             const model = aiSettings.ai_model || '';
             const apiKey = aiSettings.api_key || '';
 
             this.updateProviderAndModel(provider, model, apiKey);
+
+            // Fetch models from API if API key is available (dynamic model loading)
+            if (apiKey && provider !== 'demo') {
+                setTimeout(() => {
+                    this.fetchModelsFromAPI(provider, apiKey);
+                }, 100); // Small delay to ensure UI is updated first
+            }
+        },
+
+        /**
+         * Update AI Image capability based on selected provider and model (v3.3.0)
+         * Only OpenAI models support AI image generation via DALL-E 3
+         */
+        updateAIImageCapability: function(selectedModel) {
+            // Check if AI Image toggle exists
+            if (!$('#taics-ai-image-toggle').length) {
+                return;
+            }
+
+            // OpenAI models that support AI image generation
+            // All OpenAI models can use the same API key for DALL-E 3
+            const imageCapableModels = [
+                'gpt-4.1',        // GPT-4.1 (Latest 2025)
+                'gpt-4.1-mini',   // GPT-4.1 Mini
+                'gpt-4o',         // GPT-4o multimodal
+                'gpt-4-turbo',    // GPT-4 Turbo
+                'gpt-3.5-turbo'   // GPT-3.5 Turbo
+            ];
+
+            // Check if current provider is OpenAI
+            const isOpenAI = this.currentProvider === 'openai';
+            const supportsImages = isOpenAI && imageCapableModels.includes(selectedModel);
+
+            // Get UI elements
+            const $toggle = $('#taics-ai-image-toggle');
+            const $capability = $('#taics-ai-image-capability');
+            const $icon = $capability.find('.taics-capability-icon');
+            const $text = $capability.find('.taics-capability-text');
+
+            if (supportsImages) {
+                // Enable toggle
+                $toggle.prop('disabled', false);
+
+                // Update capability message - supported
+                $capability
+                    .removeClass('not-supported')
+                    .addClass('supported');
+
+                $icon.text('✅');
+                $text.text('This model supports AI image generation');
+
+                // Enable toggle in AI Image module if exists
+                if (window.TAICS_AI_Image_Toggle) {
+                    window.TAICS_AI_Image_Toggle.enableToggle();
+                }
+            } else {
+                // Disable toggle
+                $toggle.prop('disabled', true);
+
+                // Update capability message - not supported
+                $capability
+                    .removeClass('supported')
+                    .addClass('not-supported');
+
+                $icon.text('❌');
+                $text.text('This model does NOT support AI image generation');
+
+                // Disable toggle in AI Image module if exists
+                if (window.TAICS_AI_Image_Toggle) {
+                    window.TAICS_AI_Image_Toggle.disableToggle();
+                }
+            }
         },
 
         cleanup: function() {

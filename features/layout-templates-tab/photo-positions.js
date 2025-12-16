@@ -82,7 +82,8 @@
             if (linkValue === '') {
                 // Remove link if empty
                 delete this.photoLinks[position];
-                this.savePhotosToUserMeta(); // AUTO-SAVE when link removed
+                // AUTOSAVE REVOLUCIJA: Triggeruj autosave umesto direktnog čuvanja
+                $(document).trigger('taics_photo_link_changed.autosave', [position, this.getValue()]);
             } else {
                 // Auto-fix URL if missing protocol
                 let finalUrl = linkValue;
@@ -96,7 +97,8 @@
                 if (isValid) {
                     // Store valid URL
                     this.photoLinks[position] = finalUrl;
-                    this.savePhotosToUserMeta(); // AUTO-SAVE when link added
+                    // AUTOSAVE REVOLUCIJA: Triggeruj autosave umesto direktnog čuvanja
+                    $(document).trigger('taics_photo_link_changed.autosave', [position, this.getValue()]);
                 } else {
                     console.warn('Invalid URL format:', finalUrl);
                 }
@@ -116,7 +118,8 @@
             this.selectedPhotos[position] = { id: attachmentId, url: imageUrl, alt: imageAlt };
             this.updateImagePreview(position, imageUrl, imageAlt);
             this.updateStatus();
-            this.savePhotosToUserMeta(); // AUTO-SAVE
+            // AUTOSAVE REVOLUCIJA: Triggeruj autosave event umesto direktnog čuvanja u user_meta
+            $(document).trigger('taics_photo_added.autosave', [position, this.getValue()]);
             $(document).trigger('taics_photos_changed', [this.selectedPhotos]);
         },
 
@@ -124,11 +127,17 @@
             delete this.selectedPhotos[position];
             this.clearImagePreview(position);
             this.updateStatus();
-            this.savePhotosToUserMeta(); // AUTO-SAVE
+            // AUTOSAVE REVOLUCIJA: Triggeruj autosave event umesto direktnog čuvanja u user_meta
+            $(document).trigger('taics_photo_removed.autosave', [position, this.getValue()]);
             $(document).trigger('taics_photos_changed', [this.selectedPhotos]);
         },
 
         updateImagePreview: function(position, imageUrl, imageAlt) {
+            // Guard against null container (when module not initialized)
+            if (!this.$container || this.$container.length === 0) {
+                return;
+            }
+
             const $card = this.$container.find(`.taics-position-card[data-position="${position}"]`);
             const $previewDiv = $card.find('.taics-image-preview');
             const $removeBtn = $card.find('.taics-btn-remove');
@@ -140,6 +149,11 @@
         },
 
         clearImagePreview: function(position) {
+            // Guard against null container (when module not initialized)
+            if (!this.$container || this.$container.length === 0) {
+                return;
+            }
+
             const $card = this.$container.find(`.taics-position-card[data-position="${position}"]`);
             const $previewDiv = $card.find('.taics-image-preview');
             const $removeBtn = $card.find('.taics-btn-remove');
@@ -154,6 +168,11 @@
         },
         
         updateStatus: function() {
+            // Guard: Only update UI if container is initialized
+            if (!this.$container || this.$container.length === 0) {
+                return;
+            }
+
             const selectedCount = Object.keys(this.selectedPhotos).length;
             const $templateCard = $('#taics-template-selector-grid .taics-template-card.selected');
             const requiredCount = $templateCard.length > 0 ? parseInt($templateCard.data('photos'), 10) : 0;
@@ -178,12 +197,25 @@
         },
 
         getValue: function() {
-            // CRITICAL FIX: If module is not initialized or has no data, load from user_meta
-            if (!this.$container || this.$container.length === 0 || Object.keys(this.selectedPhotos).length === 0) {
-                console.log('TAICS Photo Positions: Module not initialized, loading from user_meta...');
+            // Guard: If module is not initialized, return empty array
+            if (!this.$container || this.$container.length === 0) {
+                // Module not initialized - return existing selected photos or empty array
+                const result = Object.keys(this.selectedPhotos).map(key => ({
+                    slot: parseInt(key),
+                    id: this.selectedPhotos[key].id,
+                    url: this.selectedPhotos[key].url,
+                    alt: this.selectedPhotos[key].alt,
+                    link: this.photoLinks[key] || ''
+                })).sort((a, b) => a.slot - b.slot);
+                return result;
+            }
+
+            // If no selected photos, try to load from user_meta
+            if (Object.keys(this.selectedPhotos).length === 0) {
+                console.log('TAICS Photo Positions: No photos selected, loading from user_meta...');
                 this.loadPhotosFromUserMeta();
             }
-            
+
             const result = Object.keys(this.selectedPhotos).map(key => ({
                 slot: parseInt(key), // Keep 'slot' for backend consistency
                 id: this.selectedPhotos[key].id,
@@ -198,6 +230,42 @@
         setValue: function(photosData) {
             this.selectedPhotos = {};
             this.photoLinks = {};
+
+            // Guard: Only update UI if container is initialized
+            if (!this.$container || this.$container.length === 0) {
+                // If not initialized, just store the data without updating UI
+                if (Array.isArray(photosData)) {
+                    photosData.forEach(photo => {
+                        if (photo && photo.id && photo.url && photo.slot) {
+                            const position = parseInt(photo.slot, 10);
+                            this.selectedPhotos[position] = {
+                                id: photo.id,
+                                url: photo.url,
+                                alt: photo.alt || ''
+                            };
+                            if (photo.link) {
+                                this.photoLinks[position] = photo.link;
+                            }
+                        }
+                    });
+                } else if (typeof photosData === 'object' && photosData !== null) {
+                    for (const key in photosData) {
+                        const photo = photosData[key];
+                        const position = parseInt(key, 10);
+                        if (position > 0 && position <= 3 && photo && photo.id && photo.url) {
+                            this.selectedPhotos[position] = {
+                                id: photo.id,
+                                url: photo.url,
+                                alt: photo.alt || ''
+                            };
+                            if (photo.link) {
+                                this.photoLinks[position] = photo.link;
+                            }
+                        }
+                    }
+                }
+                return;
+            }
 
             // Očisti sve preview-e
             for (let i = 1; i <= 3; i++) {

@@ -8,6 +8,12 @@
         currentProvider: 'google',
         apiKeys: {},
         isInitializing: false,
+        isFirstProfileLoad: true, // Track if this is the first profile load (on page init)
+
+        // AutoSave Revolution v3.4.0 - Properties
+        autoSaveTimeout: null,
+        autoSaveInProgress: false,
+        lastChangedField: null,  // Za specifičnu notifikaciju
         
         init: function() {
             if (this.isInitialized) {
@@ -24,9 +30,44 @@
         bindEvents: function() {
             $('.taics-profile-btn-wide').off('click.taics-profile');
             $('.taics-profile-btn-wide').on('click.taics-profile', this.handleProfileClick.bind(this));
-            
+
+            // AUTOSAVE REVOLUCIJA: Save dugme je uklonjeno - AutoSave sistem je aktivan
+            // Komentarišem event listener jer više nije potreban
+            // Sve izmene se automatski čuvaju u profil kroz AutoSave sistem
+            /*
             $('#taics-save-profile-btn').off('click.taics-save-profile');
             $('#taics-save-profile-btn').on('click.taics-save-profile', this.handleSaveProfileClick.bind(this));
+            */
+
+            // AutoSave Revolution v3.4.0 - Event listeners na svim poljima
+            $('#taics-ai-provider').on('change.autosave', () => this.autoSaveField('ai_settings.ai_provider'));
+            $('#taics-ai-model').on('change.autosave', () => this.autoSaveField('ai_settings.ai_model'));
+            $('#taics-api-key').on('input.autosave blur.autosave', () => this.autoSaveField('ai_settings.api_key'));
+            $('#taics-content-type').on('change.autosave', () => this.autoSaveField('content_type'));
+            $('#taics-content-length').on('change.autosave', () => this.autoSaveField('content_length'));
+            $('#taics-language').on('change.autosave', () => this.autoSaveField('language'));
+            $('#taics-category').on('change.autosave', () => this.autoSaveField('category'));
+            $('#taics-generation-mode').on('change.autosave', () => this.autoSaveField('generation_mode'));
+            $('input[name="layout_template"]').on('change.autosave', () => this.autoSaveField('layout_template.template_id'));
+            $('#taics-ai-image-toggle').on('change.autosave', () => this.autoSaveField('ai_image.enabled'));
+
+            // Event listeners za photos, videos i druge elemente (od drugih komponenti)
+            $(document).on('taics_photo_added.autosave taics_photo_removed.autosave taics_photo_link_changed.autosave', () => this.autoSaveField('layout_template.photos'));
+            $(document).on('taics_video_added.autosave taics_video_removed.autosave taics_video_changed.autosave', () => this.autoSaveField('layout_template.videos'));
+            $(document).on('taics_ai_image_toggled.autosave', () => this.autoSaveField('ai_image.enabled'));
+            $(document).on('taics_headings_changed.autosave', () => this.autoSaveField('content_rules.headings'));
+
+            // v3.4.0: Content Rules fields - Structure Name with 3s debounce
+            let structureNameTimeout;
+            $('#taics-structure-name').on('input.autosave', () => {
+                clearTimeout(structureNameTimeout);
+                structureNameTimeout = setTimeout(() => {
+                    this.autoSaveField('content_rules.structure_name');
+                }, 3000);
+            });
+            $(document).on('taics_guidelines_changed.autosave', () => this.autoSaveField('content_rules.guidelines'));
+            $(document).on('taics_websources_changed.autosave', () => this.autoSaveField('content_rules.web_sources'));
+            $(document).on('taics_canvas_changed.autosave', () => this.autoSaveField('layout_template.advanced_template_canvas'));
         },
         
         setDefaultActiveProfile: function() {
@@ -88,8 +129,15 @@
                     if (response.success) {
                         this.profiles = response.data || {};
                         this.updateProfileButtonsStatus();
-                        this.loadCompleteProfileData(this.activeProfile);
-                        
+
+                        // CRITICAL FIX: Only load profile data on FIRST page load (during init)
+                        // Don't reload on subsequent calls (e.g., when returning to Generate tab)
+                        // This prevents resetting user's in-session provider/model changes
+                        if (this.isFirstProfileLoad) {
+                            this.loadCompleteProfileData(this.activeProfile);
+                            this.isFirstProfileLoad = false; // Mark that initial load is done
+                        }
+
                         // Show notification about profiles loaded
                         this.showNotification(
                             `Profiles loaded - ${Object.keys(this.profiles).length} saved profiles found`,
@@ -100,8 +148,8 @@
                         this.showNotification('Failed to load profiles', 'error');
                     }
                 },
-                error: (xhr, status, error) => {
-                    console.error('Failed to load profiles:', error);
+                error: (_xhr, _status, _error) => {
+                    console.error('Failed to load profiles:', _error);
                     this.showNotification('Error loading profiles from database', 'error');
                 }
             });
@@ -115,12 +163,12 @@
             }
         },
         
-        handleLoadError: function(xhr, status, error) {
-            console.error('Failed to load profiles:', error);
+        handleLoadError: function(_xhr, _status, _error) {
+            console.error('Failed to load profiles:', _error);
         },
         
         updateProfileButtonsStatus: function() {
-            $('.taics-profile-btn-wide').each((index, button) => {
+            $('.taics-profile-btn-wide').each((_index, button) => {
                 const $button = $(button);
                 const profileNumber = $button.data('profile');
                 const hasProfileData = this.profiles[profileNumber] && 
@@ -137,6 +185,8 @@
                 return;
             }
             this.switchProfile(profileNumber);
+            // IMPORTANT: Only trigger taics_profile_loaded when actually SWITCHING to a different profile
+            // This prevents resetting the UI when user navigates away and back to Generate tab
             $(document).trigger('taics_profile_loaded', [profileNumber]);
         },
         
@@ -246,6 +296,11 @@
                 window.TAICS_Default_Tone.setValue(profileData.default_tone || 'article-specific');
             }
 
+            // AUTOSAVE REVOLUCIJA: Load AI Image settings from profile
+            if (profileData.ai_image && window.TAICS_AI_Image_Toggle && typeof window.TAICS_AI_Image_Toggle.loadFromProfile === 'function') {
+                window.TAICS_AI_Image_Toggle.loadFromProfile(profileData);
+            }
+
             if (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.updateProviderAndModel === 'function') {
                 window.TAICS_AI_Provider_Select.updateProviderAndModel(savedProvider, savedModel, savedApiKey);
             } else {
@@ -292,6 +347,20 @@
                 $(document).trigger('taics_template_changed', [templateId]);
             }
 
+            // AUTOSAVE REVOLUCIJA: Load photos from profile
+            if (layoutTemplate.photos && Array.isArray(layoutTemplate.photos)) {
+                if (window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.setValue === 'function') {
+                    window.TAICS_Photo_Positions.setValue(layoutTemplate.photos);
+                }
+            }
+
+            // AUTOSAVE REVOLUCIJA: Load videos from profile
+            if (layoutTemplate.videos && Array.isArray(layoutTemplate.videos)) {
+                if (window.TaicsVideoManager && typeof window.TaicsVideoManager.setValue === 'function') {
+                    window.TaicsVideoManager.setValue(layoutTemplate.videos);
+                }
+            }
+
             // CRITICAL FIX (v3.1.1): Always set canvasData in TAICS_Advanced_Template object
             // This ensures canvas data is available when Layout Tab is opened later
             if (layoutTemplate.advanced_template_canvas && layoutTemplate.advanced_template_canvas.length > 0) {
@@ -335,10 +404,6 @@
         },
         
         resetAllFields: function() {
-            const lastProvider = localStorage.getItem('taics_provider') || 'google';
-            const lastModel = localStorage.getItem('taics_model') || '';
-            const lastApiKey = localStorage.getItem('taics_api_key') || '';
-
             $('#taics-topic').val('');
             $('#taics-structure-name').val('');
 
@@ -368,12 +433,22 @@
 
             $('#taics-generation-mode').val('ai_with_rules');
 
+            // Reset AI settings from profile - don't use localStorage
             if (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.updateProviderAndModel === 'function') {
-                window.TAICS_AI_Provider_Select.updateProviderAndModel(lastProvider, lastModel, lastApiKey);
+                // Note: Profile data should be loaded already, this just resets UI to defaults
+                const profileData = this.profiles[this.activeProfile];
+                if (profileData && profileData.ai_settings) {
+                    window.TAICS_AI_Provider_Select.updateProviderAndModel(
+                        profileData.ai_settings.ai_provider || 'google',
+                        profileData.ai_settings.ai_model || '',
+                        profileData.ai_settings.api_key || ''
+                    );
+                }
             } else {
-                $('#taics-ai-provider').val(lastProvider);
-                $('#taics-ai-model').val(lastModel);
-                $('#taics-api-key').val(lastApiKey);
+                // Fallback: just clear the fields if modules not available
+                $('#taics-ai-provider').val('google');
+                $('#taics-ai-model').val('');
+                $('#taics-api-key').val('');
             }
 
             if (window.TAICS_Headings_Editor && typeof window.TAICS_Headings_Editor.setValue === 'function') {
@@ -431,6 +506,7 @@
             }
 
                         const profileData = {
+                name: '', // Profile name is set automatically by backend as "Profile X"
                 topic: '', // Topic is dynamic and should not be saved in the profile
                 language: languageCode,
                 content_type: (window.TAICS_Content_Type && typeof window.TAICS_Content_Type.getValue === 'function') ?
@@ -445,15 +521,18 @@
                     ai_model: currentAiModel,
                     api_key: currentApiKey
                 },
-                default_tone: (window.TAICS_Default_Tone && typeof window.TAICS_Default_Tone.getValue === 'function') ? 
+                ai_image: (window.TAICS_AI_Image_Toggle && typeof window.TAICS_AI_Image_Toggle.getValue === 'function') ?
+                          window.TAICS_AI_Image_Toggle.getValue() : { enabled: false, count: 1, style: 'realistic' },
+                default_tone: (window.TAICS_Default_Tone && typeof window.TAICS_Default_Tone.getValue === 'function') ?
                               window.TAICS_Default_Tone.getValue() : 'article-specific',
                 content_rules: {
                     headings: (window.TAICS_Headings_Editor && typeof window.TAICS_Headings_Editor.getValue === 'function') ?
                               window.TAICS_Headings_Editor.getValue() : $('#taics-headings-editor').val() || '',
                     guidelines: (window.TAICS_Guidelines_Editor && typeof window.TAICS_Guidelines_Editor.getValue === 'function') ?
                                 window.TAICS_Guidelines_Editor.getValue() : $('#taics-guidelines-editor').val() || '',
+                    // v3.4.2: Always ensure web_sources is array, even if empty
                     web_sources: (window.TAICS_Websources_Input && typeof window.TAICS_Websources_Input.getValue === 'function') ?
-                                 window.TAICS_Websources_Input.getValue() : this.collectWebSources()
+                                 window.TAICS_Websources_Input.getValue() : (this.collectWebSources() || [])
                 },
                 layout_template: this.collectLayoutTemplateDataWithCanvas(),
                 extras: this.collectExtrasData()
@@ -499,7 +578,7 @@
                         this.showNotification('Failed to save profile: ' + (response.data || 'Unknown error'), 'error');
                     }
                 },
-                error: (xhr, status, error) => {
+                error: (_xhr, _status, _error) => {
                     this.showNotification('Error saving profile to database', 'error');
                 }
             });
@@ -554,6 +633,18 @@
                 ? window.TAICS_Template_Selector.getValue()
                 : ($('input[name="layout_template"]:checked').val() || '1');
 
+            // AUTOSAVE REVOLUCIJA: Photos ARE now saved in profile (not dynamic anymore)
+            // Get photos from TAICS_Photo_Positions module
+            const photos = window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function'
+                ? window.TAICS_Photo_Positions.getValue()
+                : [];
+
+            // AUTOSAVE REVOLUCIJA: Videos ARE now saved in profile
+            // Get videos from TaicsVideoManager module
+            const videos = window.TaicsVideoManager && typeof window.TaicsVideoManager.getValue === 'function'
+                ? window.TaicsVideoManager.getValue()
+                : [];
+
             // Get Advanced Template canvas data if Template 6 is selected
             let advancedTemplateData = [];
             if (parseInt(templateId) === 6 && window.TAICS_Advanced_Template && typeof window.TAICS_Advanced_Template.getValue === 'function') {
@@ -562,7 +653,8 @@
 
             return {
                 template_id: parseInt(templateId),
-                photos: [], // Photos are dynamic content, not saved in profile
+                photos: photos,
+                videos: videos,
                 advanced_template_canvas: advancedTemplateData
             };
         },
@@ -604,6 +696,60 @@
             };
         },
 
+        /**
+         * Collect all profile data from UI for AutoSave
+         * This is the definitive method that mirrors handleSaveProfileClick logic
+         */
+        collectCompleteProfileData: function() {
+            const languageCode = (window.TAICS_Language_Select && typeof window.TAICS_Language_Select.getValue === 'function') ?
+                                  window.TAICS_Language_Select.getValue() : $('#taics-language').val() || 'en-US';
+
+            let currentAiProvider = (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.getCurrentProvider === 'function') ?
+                                     window.TAICS_AI_Provider_Select.getCurrentProvider() : $('#taics-ai-provider').val();
+            let currentAiModel = (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.getCurrentModel === 'function') ?
+                                  window.TAICS_AI_Provider_Select.getCurrentModel() : $('#taics-ai-model').val();
+            let currentApiKey = (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.getApiKey === 'function') ?
+                                 window.TAICS_AI_Provider_Select.getApiKey() : $('#taics-api-key').val();
+
+            // Prevent resetting AI provider/model to demo if not explicitly set
+            if (currentAiProvider === 'demo' && currentAiModel !== 'enhanced-demo-v2') {
+                currentAiModel = $('#taics-ai-model').val();
+            }
+
+            return {
+                name: '', // Profile name is set automatically by backend as "Profile X"
+                topic: '', // Topic is dynamic and should not be saved in the profile
+                language: languageCode,
+                content_type: (window.TAICS_Content_Type && typeof window.TAICS_Content_Type.getValue === 'function') ?
+                              window.TAICS_Content_Type.getValue() : $('#taics-content-type').val() || 'news',
+                content_length: (window.TAICS_Content_Length && typeof window.TAICS_Content_Length.getValue === 'function') ?
+                                window.TAICS_Content_Length.getValue() : $('#taics-content-length').val() || 'medium',
+                category: (window.TAICS_Category_Article && typeof window.TAICS_Category_Article.getValue === 'function') ?
+                          window.TAICS_Category_Article.getValue() : $('#taics-category').val() || '1',
+                generation_mode: $('#taics-generation-mode').val(),
+                ai_settings: {
+                    ai_provider: currentAiProvider,
+                    ai_model: currentAiModel,
+                    api_key: currentApiKey
+                },
+                ai_image: (window.TAICS_AI_Image_Toggle && typeof window.TAICS_AI_Image_Toggle.getValue === 'function') ?
+                          window.TAICS_AI_Image_Toggle.getValue() : { enabled: false, count: 1, style: 'realistic' },
+                default_tone: (window.TAICS_Default_Tone && typeof window.TAICS_Default_Tone.getValue === 'function') ?
+                              window.TAICS_Default_Tone.getValue() : 'article-specific',
+                content_rules: {
+                    headings: (window.TAICS_Headings_Editor && typeof window.TAICS_Headings_Editor.getValue === 'function') ?
+                              window.TAICS_Headings_Editor.getValue() : $('#taics-headings-editor').val() || '',
+                    guidelines: (window.TAICS_Guidelines_Editor && typeof window.TAICS_Guidelines_Editor.getValue === 'function') ?
+                                window.TAICS_Guidelines_Editor.getValue() : $('#taics-guidelines-editor').val() || '',
+                    // v3.4.2: Always ensure web_sources is array, even if empty
+                    web_sources: (window.TAICS_Websources_Input && typeof window.TAICS_Websources_Input.getValue === 'function') ?
+                                 window.TAICS_Websources_Input.getValue() : (this.collectWebSources() || [])
+                },
+                layout_template: this.collectLayoutTemplateDataWithCanvas(),
+                extras: this.collectExtrasData()
+            };
+        },
+
         updateProviderAndModel: function(provider, model, apiKey = '') {
             if (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.updateProviderAndModel === 'function') {
                 window.TAICS_AI_Provider_Select.updateProviderAndModel(provider, model, apiKey);
@@ -625,7 +771,130 @@
                 console.log(`${type.toUpperCase()}: ${message}`);
             }
         },
-        
+
+        // ========================
+        // AutoSave Revolution v3.4.0
+        // ========================
+
+        autoSaveField: function(fieldPath) {
+            // Sačuvaj koje polje je izmenjeno (za specifičnu notifikaciju)
+            this.lastChangedField = fieldPath;
+
+            // Debouncing - čeka 500ms posle poslednje izmene
+            clearTimeout(this.autoSaveTimeout);
+
+            this.autoSaveTimeout = setTimeout(() => {
+                this.performAutoSave();
+            }, 500); // 500ms delay (brzo, ali bezbedno)
+        },
+
+        performAutoSave: function() {
+            if (this.autoSaveInProgress) {
+                console.log('TAICS: AutoSave already in progress, skipping...');
+                return;
+            }
+
+            this.autoSaveInProgress = true;
+
+            // Prikupi sve podatke iz UI
+            const profileData = this.collectCompleteProfileData();
+
+            // Zapamti koje polje je izmenjeno
+            const changedField = this.lastChangedField;
+
+            // Koristi FormData za sigurnu transmisiju - izbegava .htaccess probleme
+            const formData = new FormData();
+            formData.append('action', 'taics_autosave_profile');
+            formData.append('nonce', this.getNonce());
+            formData.append('profile_number', this.activeProfile);
+            formData.append('profile_data', JSON.stringify(profileData));
+            formData.append('changed_field', changedField);
+
+            console.log('TAICS AutoSave - Nonce value:', this.getNonce());
+            console.log('TAICS AutoSave - Profile number:', this.activeProfile);
+            console.log('TAICS AutoSave - Field changed:', changedField);
+
+            $.ajax({
+                url: this.getAjaxUrl(),
+                method: 'POST',
+                dataType: 'json',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: (response) => {
+                    this.autoSaveInProgress = false;
+                    if (response.success) {
+                        // Prikaži specifičnu toast notifikaciju
+                        // v3.4.0: Show template number in notification
+                        let message;
+                        if (changedField === 'layout_template.template_id') {
+                            message = `Layout Template ${profileData.layout_template.template_id} saved to Profile ${this.activeProfile}`;
+                        } else {
+                            const fieldName = this.getFieldDisplayName(changedField);
+                            message = `${fieldName} saved to Profile ${this.activeProfile}`;
+                        }
+
+                        // Show success toast notification
+                        this.showNotification(message, 'success');
+
+                        // Ažuriraj lokalni cache
+                        this.profiles[this.activeProfile] = profileData;
+                        this.updateProfileButtonsStatus();
+                    } else {
+                        console.warn('TAICS: AutoSave failed:', response.data);
+                        const message = response.data?.message || 'AutoSave failed';
+                        this.showNotification(message, 'error');
+
+                        // Log full error for debugging
+                        if (response.data?.debug) {
+                            console.error('Debug info:', response.data.debug);
+                        }
+                    }
+                },
+                error: (xhr, status, error) => {
+                    this.autoSaveInProgress = false;
+                    console.error('TAICS: AutoSave AJAX error:', error);
+                    console.error('Response status:', xhr.status, 'Response text:', xhr.responseText);
+                    this.showNotification('AutoSave failed - Server error. Check console for details.', 'error');
+                }
+            });
+        },
+
+        getFieldDisplayName: function(fieldPath) {
+            const displayNames = {
+                'ai_settings.ai_provider': 'AI Provider',
+                'ai_settings.ai_model': 'AI Model',
+                'ai_settings.api_key': 'API Key',
+                'content_type': 'Content Type',
+                'content_length': 'Content Length',
+                'language': 'Language',
+                'category': 'Category',
+                'generation_mode': 'Generation Mode',
+                'default_tone': 'Default Tone',
+                'layout_template.template_id': 'Layout Template',
+                'layout_template.photos': 'Photos',
+                'layout_template.videos': 'Videos',
+                'layout_template.advanced_template_canvas': 'Advanced Template',
+                'ai_image.enabled': 'AI Image Generation',
+                'ai_image.count': 'AI Image Count',
+                'ai_image.style': 'AI Image Style',
+                'content_rules.structure_name': 'Structure Name',
+                'content_rules.headings': 'Headings',
+                'content_rules.guidelines': 'Guidelines',
+                'content_rules.web_sources': 'Web Sources',
+                'extras.schedule_publishing': 'Schedule Publishing',
+                'extras.advanced_options': 'Advanced Options',
+                'extras.bulk_settings': 'Bulk Settings'
+            };
+
+            return displayNames[fieldPath] || 'Settings';
+        },
+
+
+        // ========================
+        // End AutoSave Revolution
+        // ========================
+
         cleanup: function() {
             $('.taics-profile-btn-wide').off('click.taics-profile');
             $('#taics-save-profile-btn').off('click.taics-save-profile');

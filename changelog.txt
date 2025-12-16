@@ -1,5 +1,51 @@
 # Changelog
 
+## 3.3.3 - 2025-12-13 =
+* **FIX:** OpenAI Model Capability Detection - Fixed bug where non-existent 'gpt-4' was in image capable models list
+* **BUG:** Toggle was enableing/disabling incorrectly because model list didn't match actual available models
+* **TECHNICAL:** Removed invalid 'gpt-4' from imageCapableModels array in ai-provider-select.js (line 490-496)
+* **VERIFIED MODELS:** gpt-4.1, gpt-4.1-mini, gpt-4o, gpt-4-turbo, gpt-3.5-turbo all support AI image generation
+* **RESULT:** AI Image toggle now correctly reflects model capabilities
+
+## 3.3.2 - 2025-12-13 =
+* **FIX:** Photo Positions Null Container Error - Fixed "can't access property find" error when generating articles without photo slots
+* **FIX:** Added null-safety guards to photo-positions.js to prevent crashes when module not initialized
+* **TECHNICAL:** Added null checks in clearImagePreview(), updateImagePreview(), updateStatus() functions
+* **TECHNICAL:** Enhanced getValue() to safely handle uninitialized module state
+* **TECHNICAL:** Enhanced setValue() to store data without UI updates when container not initialized
+* **RESULT:** Articles now generate successfully with or without template photo slots (Opcija A - AI images separate from photo slots)
+* **NOTE:** AI Image Generation remains independent of photo slot system - featured images and photo positions don't mix
+
+## 3.3.1 - 2025-12-13 =
+* **CRITICAL FIX:** API Key Sanitization Bug - Fixed critical issue where API keys were being corrupted by sanitize_text_field() function
+* **CRITICAL FIX:** OpenAI API validation - Fixed regex pattern to allow hyphens and underscores in OpenAI API keys (sk-[a-zA-Z0-9_-])
+* **TECHNICAL:** Updated class-profile-manager.php to NOT sanitize API keys during profile load
+* **TECHNICAL:** Updated class-ajax-handler.php ajax_save_profile() to preserve API keys without sanitization
+* **TECHNICAL:** Updated class-ajax-handler.php ajax_save_profile_simple() to preserve API keys without sanitization
+* **TECHNICAL:** Fixed api-status.js validation regex for all providers (OpenAI, DeepSeek, Anthropic, Google, Cohere)
+* **TECHNICAL:** Removed unused variables in api-status.js (provider and model parameters)
+* **RESULT:** All API keys now work correctly without corruption - Fixes "INVALID API KEY" error even with valid keys
+* **NOTE:** This fix ensures API keys with special characters are preserved and not modified during storage/retrieval
+
+## 3.3.0 - 2025-12-13 =
+* **NEW FEATURE:** AI Image Generation with DALL-E 3 - Automatically generate featured images for articles using OpenAI's DALL-E 3
+* **NEW:** AI Image Toggle in Generate tab - Enable/disable AI image generation with a simple toggle button
+* **NEW:** Model Capability Detection - Real-time detection showing which AI models support image generation
+* **NEW:** Visual Capability Indicators - Green checkmark for supported models, red X for unsupported models
+* **NEW:** Non-blocking Implementation - Article generation continues even if image generation fails
+* **NEW:** WordPress Media Library Integration - Generated images are automatically saved to Media Library
+* **NEW:** Featured Image Auto-attach - Generated images are set as featured images for articles
+* **TECHNICAL:** Added TAICS_AI_Image_Generator service class for centralized image generation logic
+* **TECHNICAL:** Added generate_image() method to OpenAI provider for DALL-E 3 API integration
+* **TECHNICAL:** Extended AJAX handler to accept generate_ai_image parameter
+* **TECHNICAL:** Added ai-image-toggle.js module following existing toggle pattern
+* **TECHNICAL:** Added model capability detection in ai-provider-select.js
+* **TECHNICAL:** Updated generate-button.js to collect AI image flag and send to backend
+* **TECHNICAL:** Added comprehensive CSS styles for AI Image capability messages
+* **SUPPORTED MODELS:** All OpenAI models (gpt-4.1, gpt-4.1-mini, gpt-4o, gpt-4-turbo, gpt-4, gpt-3.5-turbo) support AI image generation
+* **LICENSE:** AI Image Generation feature is FREE for all users (not PREMIUM)
+* **NOTE:** Single OpenAI API key works for both text generation (GPT models) and image generation (DALL-E 3)
+
 ## 3.2.9 - 2025-12-09 =
 * **NEW FEATURE:** Schedule Publishing Template Support - Scheduled articles now use the selected template from profile (Templates 1-6)
 * **FIX:** Schedule Publishing now processes images based on template layout (Templates 2-5)

@@ -340,32 +340,53 @@ foreach ($taics_languages as $taics_lang) {
                         </div>
                         <small class="taics-field-help">
                             🛡️
-                            <?php esc_html_e('API keys are stored locally in your browser for security.', 'technodrome-ai-content-assistant'); ?>
+                            <?php esc_html_e('API key is stored securely in your database user profile.', 'technodrome-ai-content-assistant'); ?>
                         </small>
                     </div>
                 </div>
                 
-                <!-- Provider Information -->
-                <div class="taics-provider-info">
-                    <div class="taics-provider-info-title">
-                        ⭐
-                        <?php esc_html_e('Google Gemini', 'technodrome-ai-content-assistant'); ?>
-                    </div>
-                    <div id="taics-provider-info-content">
-                        <?php esc_html_e("Google's most capable AI model", 'technodrome-ai-content-assistant'); ?>
-                    </div>
-                </div>
-                
-                <!-- Get API Key Link -->
+                <!-- Provider Information - Compact Single Line -->
                 <div class="taics-settings-row taics-full-width taics-api-field show">
-                    <div class="taics-form-group">
+                    <div class="taics-provider-info-compact">
+                        <span class="taics-provider-name" id="taics-provider-name">
+                            ⭐ <span id="taics-provider-display-name"><?php esc_html_e('Google Gemini', 'technodrome-ai-content-assistant'); ?></span>
+                        </span>
                         <a href="https://makersuite.google.com/app/apikey"
                            id="taics-get-api-key"
-                           class="taics-btn taics-btn-primary"
-                           target="_blank">
-                            🔗
-                            <?php esc_html_e('Get API Key', 'technodrome-ai-content-assistant'); ?>
+                           class="taics-provider-link"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            🔗 <?php esc_html_e('API Key manage', 'technodrome-ai-content-assistant'); ?>
                         </a>
+                    </div>
+                </div>
+
+                <!-- AI Image Generation Toggle (v3.3.0) -->
+                <div class="taics-settings-row taics-full-width taics-ai-image-section">
+                    <div class="taics-ai-image-control">
+                        <div class="taics-ai-image-header">
+                            <label for="taics-ai-image-toggle" class="taics-toggle-label">
+                                🎨
+                                <?php esc_html_e('AI Image Generation', 'technodrome-ai-content-assistant'); ?>
+                            </label>
+                            <div class="taics-toggle-container">
+                                <button type="button"
+                                        class="taics-toggle-switch taics-toggle-off"
+                                        id="taics-ai-image-toggle"
+                                        data-state="off"
+                                        disabled
+                                        aria-label="<?php esc_attr_e('Toggle AI Image Generation', 'technodrome-ai-content-assistant'); ?>">
+                                    <div class="taics-toggle-slider"></div>
+                                </button>
+                                <span class="taics-toggle-status">NO</span>
+                            </div>
+                        </div>
+                        <div class="taics-ai-image-capability not-supported" id="taics-ai-image-capability">
+                            <span class="taics-capability-icon">❌</span>
+                            <span class="taics-capability-text">
+                                <?php esc_html_e('This model does NOT support AI image generation', 'technodrome-ai-content-assistant'); ?>
+                            </span>
+                        </div>
                     </div>
                 </div>
             </div>

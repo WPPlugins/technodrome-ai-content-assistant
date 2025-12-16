@@ -6,6 +6,9 @@
         statusElement: null,
         statusDot: null,
         checkInterval: null,
+        lastCheckedApiKey: '',
+        lastValidStatus: '',
+        isValidating: false,
 
         init: function() {
             if (this.isInitialized) {
@@ -53,11 +56,11 @@
             });
             
             // Listen for provider module events if available
-            $(document).on('taics_provider_changed.api-status', (e, provider) => {
+            $(document).on('taics_provider_changed.api-status', () => {
                 setTimeout(() => self.checkCurrentProvider(), 100);
             });
-            
-            $(document).on('taics_model_changed.api-status', (e, model) => {
+
+            $(document).on('taics_model_changed.api-status', () => {
                 setTimeout(() => self.checkCurrentProvider(), 100);
             });
         },
@@ -79,45 +82,139 @@
         checkCurrentProvider: function() {
             // Get current values directly from DOM
             const provider = $('#taics-ai-provider').val() || 'demo';
-            const model = $('#taics-ai-model').val() || '';
             const apiKey = $('#taics-api-key').val() || '';
-            
+
             let status = 'disconnected';
             let displayText = 'Disconnected';
-            
+
             if (provider === 'demo') {
                 status = 'demo';
                 displayText = 'Demo Mode';
+                this.lastCheckedApiKey = ''; // Reset for demo mode
+                this.setStatus(status, displayText);
             } else if (apiKey && apiKey.trim().length > 10) {
-                // Basic validation that API key exists and has reasonable length
+                // Only validate if API key has changed OR we haven't validated yet
+                const keyChanged = apiKey !== this.lastCheckedApiKey;
+
+                // First check basic format validation
                 if (this.validateApiKeyFormat(provider, apiKey)) {
-                    status = 'connected';
-                    displayText = this.getProviderDisplayName(provider) + ' Ready';
+                    // Format is valid
+                    if (keyChanged && !this.isValidating) {
+                        // Only call API validation if key changed and we're not already validating
+                        console.log('TAICS API Status: Key changed, performing API validation');
+                        this.lastCheckedApiKey = apiKey;
+                        this.validateApiKeyWithAPI(provider, apiKey);
+                        return; // Will update status via AJAX callback
+                    } else if (!keyChanged && this.lastValidStatus === 'connected') {
+                        // Key hasn't changed and was previously valid, skip re-validation
+                        status = 'connected';
+                        displayText = this.getProviderDisplayName(provider) + ' Ready';
+                        this.setStatus(status, displayText);
+                    } else if (this.isValidating) {
+                        // Still validating, don't update
+                        return;
+                    } else {
+                        // First check, need to validate
+                        this.validateApiKeyWithAPI(provider, apiKey);
+                        return;
+                    }
                 } else {
                     status = 'error';
-                    displayText = 'Invalid API Key';
+                    displayText = 'Invalid API Key Format';
+                    this.setStatus(status, displayText);
                 }
             } else {
                 status = 'disconnected';
                 displayText = 'No API Key';
+                this.lastCheckedApiKey = ''; // Reset when no key
+                this.setStatus(status, displayText);
             }
-            
-            this.setStatus(status, displayText);
+        },
+
+        /**
+         * Validate API key by attempting to fetch models from the API
+         * Real validation is better than just format checking
+         */
+        validateApiKeyWithAPI: function(provider, apiKey) {
+            const self = this;
+            // Get nonce from global taics_license object (set by header.php)
+            const nonce = (window.taics_license && window.taics_license.nonce) ? window.taics_license.nonce : '';
+
+            console.log('TAICS API Status: validateApiKeyWithAPI called for provider:', provider);
+            console.log('TAICS API Status: Nonce available:', !!nonce);
+
+            if (!nonce) {
+                console.warn('TAICS API Status: Nonce not available, using format validation only');
+                // Fall back to format validation
+                if (this.validateApiKeyFormat(provider, apiKey)) {
+                    this.lastValidStatus = 'connected';
+                    this.setStatus('connected', this.getProviderDisplayName(provider) + ' Ready');
+                } else {
+                    this.lastValidStatus = 'error';
+                    this.setStatus('error', 'Invalid API Key Format');
+                }
+                return;
+            }
+
+            // Mark that we're validating
+            this.isValidating = true;
+
+            // Show checking status while validating
+            this.setStatus('checking', 'Validating...');
+
+            $.ajax({
+                url: ajaxurl || '/wp-admin/admin-ajax.php',
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    action: 'taics_get_available_models',
+                    nonce: nonce,
+                    provider: provider,
+                    api_key: apiKey
+                },
+                success: function(response) {
+                    console.log('TAICS API Status: AJAX success response:', response);
+                    self.isValidating = false; // Mark validation complete
+
+                    if (response.success && response.data && response.data.models) {
+                        // API call successful, key is valid
+                        self.lastValidStatus = 'connected';
+                        self.setStatus('connected', self.getProviderDisplayName(provider) + ' Ready');
+                    } else {
+                        // API returned error
+                        console.warn('TAICS API Status: API returned error or empty models:', response);
+                        self.lastValidStatus = 'error';
+                        self.setStatus('error', 'Invalid API Key');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('TAICS API Status: AJAX error - status:', status, 'error:', error);
+                    self.isValidating = false; // Mark validation complete
+                    // AJAX error - fall back to format validation result
+                    self.lastValidStatus = 'error';
+                    self.setStatus('error', 'Could not verify API key');
+                }
+            });
         },
 
         validateApiKeyFormat: function(provider, apiKey) {
             const formats = {
-                openai: /^sk-[a-zA-Z0-9]{48,}$/,
+                // OpenAI: sk- prefix, allows alphanumeric, hyphen, underscore (48+ chars after prefix)
+                openai: /^sk-[a-zA-Z0-9_-]{48,}$/,
+                // Anthropic: sk-ant- prefix, allows alphanumeric, hyphen, underscore (95+ chars total)
                 anthropic: /^sk-ant-[a-zA-Z0-9_-]{95,}$/,
+                // Google: Alphanumeric, hyphen, underscore (20+ chars)
                 google: /^[A-Za-z0-9_-]{20,}$/,
-                deepseek: /^sk-[a-zA-Z0-9]{48,}$/,
+                // DeepSeek: sk- prefix, allows alphanumeric, hyphen, underscore (48+ chars after prefix)
+                deepseek: /^sk-[a-zA-Z0-9_-]{48,}$/,
+                // Cohere: Alphanumeric only (30+ chars)
                 cohere: /^[A-Za-z0-9]{30,}$/
             };
-            
+
             if (!formats[provider]) {
                 return apiKey.length > 10; // Basic length check for unknown providers
             }
-            
+
             return formats[provider].test(apiKey);
         },
 

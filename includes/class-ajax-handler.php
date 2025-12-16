@@ -11,6 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Include required classes
+require_once plugin_dir_path(__FILE__) . 'class-profile-manager.php';
 require_once plugin_dir_path(__FILE__) . 'class-video-manager.php';
 
 class TAICS_Ajax_Handler {
@@ -20,6 +21,7 @@ class TAICS_Ajax_Handler {
     public static function init() {
         add_action('wp_ajax_taics_generate_content', [__CLASS__, 'handle_generate_content']);
         add_action('wp_ajax_taics_save_profile', [__CLASS__, 'ajax_save_profile']);
+        add_action('wp_ajax_taics_autosave_profile', [__CLASS__, 'handle_autosave_profile']);  // AutoSave Revolution v3.4.0
         add_action('wp_ajax_taics_load_profiles', [__CLASS__, 'handle_load_profiles']);
         add_action('wp_ajax_taics_delete_profile', [__CLASS__, 'handle_delete_profile']);
         add_action('wp_ajax_taics_load_profile', [__CLASS__, 'handle_load_profile']);
@@ -31,20 +33,15 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_load_content_rules', [__CLASS__, 'handle_load_content_rules']);
         add_action('wp_ajax_taics_upload_photo', [__CLASS__, 'handle_upload_photo']);
         add_action('wp_ajax_taics_delete_photo', [__CLASS__, 'handle_delete_photo']);
-        add_action('wp_ajax_taics_save_video_data', [__CLASS__, 'handle_save_video_data']);
-        add_action('wp_ajax_taics_load_video_data', [__CLASS__, 'handle_load_video_data']);
         add_action('wp_ajax_taics_load_more_history', [self::get_instance(), 'handle_load_more_history']);
         add_action('wp_ajax_taics_save_settings', [__CLASS__, 'handle_save_settings']);
         add_action('wp_ajax_taics_load_settings', [__CLASS__, 'handle_load_settings']);
-
-        // Photo storage actions
-        add_action('wp_ajax_taics_save_photos', [__CLASS__, 'handle_save_photos']);
-        add_action('wp_ajax_taics_load_photos', [__CLASS__, 'handle_load_photos']);
 
         add_action('wp_ajax_taics_bulk_generate', [__CLASS__, 'handle_bulk_generate']);
         add_action('wp_ajax_taics_add_to_schedule', [__CLASS__, 'handle_add_to_schedule']);
         add_action('wp_ajax_taics_get_scheduler_stats', [__CLASS__, 'handle_get_scheduler_stats']);
         add_action('wp_ajax_taics_delete_post', [__CLASS__, 'handle_delete_post']);
+        add_action('wp_ajax_taics_get_available_models', [__CLASS__, 'handle_get_available_models']);
     }
 
     public static function get_instance() {
@@ -71,6 +68,7 @@ class TAICS_Ajax_Handler {
                 'topic'             => sanitize_text_field(wp_unslash($_POST['topic'])),
                 'active_profile_id' => intval(wp_unslash($_POST['active_profile_id'])),
                 'publish'           => isset($_POST['publish']) && $_POST['publish'] === 'true',
+                'generate_ai_image' => isset($_POST['generate_ai_image']) ? sanitize_text_field(wp_unslash($_POST['generate_ai_image'])) : '0', // AI Image Generation flag (v3.3.0)
                 'photos'            => [], // Default to empty array
                 'web_sources'       => [], // Default to empty array
                 'layout_template'   => [] // Default to empty array
@@ -95,11 +93,16 @@ class TAICS_Ajax_Handler {
                 */
             }
 
-            // CRITICAL FIX: Handle photos - load from frontend or fallback to global storage
+            // CRITICAL FIX v3.4.2: Load profile FIRST - needed for both photos and videos
+            require_once plugin_dir_path(__FILE__) . 'class-profile-manager.php';
+            $profile_manager = new TAICS_Profile_Manager();
+            $profile = $profile_manager->get_profile(intval($_POST['active_profile_id']));
+
+            // Handle photos - load from frontend or profile
             if (isset($_POST['photos']) && is_array($_POST['photos']) && !empty($_POST['photos'])) {
                 // Photos sent from frontend - process them
                 $photos_raw = map_deep(wp_unslash($_POST['photos']), 'sanitize_text_field');
-                
+
                 foreach ($photos_raw as $photo_data) {
                     if (is_array($photo_data)) {
                         $sanitized_photo = [
@@ -109,7 +112,7 @@ class TAICS_Ajax_Handler {
                             'alt'  => isset($photo_data['alt']) ? sanitize_text_field($photo_data['alt']) : '',
                             'link' => isset($photo_data['link']) ? esc_url_raw($photo_data['link']) : '' // IMPORTANT: Include photo link for clickable images
                         ];
-                        
+
                         // Only add photos with a valid URL
                         if (!empty($sanitized_photo['url'])) {
                             $args['photos'][] = $sanitized_photo;
@@ -117,35 +120,66 @@ class TAICS_Ajax_Handler {
                     }
                 }
             } else {
-                // No photos sent from frontend - load from global storage (user_meta)
-                $user_id = get_current_user_id();
-                $global_photos = get_user_meta($user_id, 'taics_current_photos', true);
-                
-                if (is_array($global_photos) && !empty($global_photos)) {
-                    // Convert from associative array format to simple array format
-                    foreach ($global_photos as $slot => $photo_data) {
+                // No photos sent from frontend - load from profile
+                // Load photos from profile
+                $profile_photos = isset($profile['layout_template']['photos']) ? $profile['layout_template']['photos'] : [];
+
+                if (!empty($profile_photos) && is_array($profile_photos)) {
+                    foreach ($profile_photos as $photo_data) {
                         if (is_array($photo_data) && !empty($photo_data['url'])) {
-                            $args['photos'][] = [
-                                'slot' => isset($photo_data['slot']) ? intval($photo_data['slot']) : intval($slot),
+                            $sanitized_photo = [
+                                'slot' => isset($photo_data['slot']) ? intval($photo_data['slot']) : 0,
                                 'id'   => isset($photo_data['id']) ? intval($photo_data['id']) : 0,
                                 'url'  => esc_url_raw($photo_data['url']),
                                 'alt'  => isset($photo_data['alt']) ? sanitize_text_field($photo_data['alt']) : '',
                                 'link' => isset($photo_data['link']) ? esc_url_raw($photo_data['link']) : ''
                             ];
+
+                            if (!empty($sanitized_photo['url'])) {
+                                $args['photos'][] = $sanitized_photo;
+                            }
                         }
                     }
                 }
             }
 
-            // Load and include video data (global storage, not profile-specific)
-            $video_manager = TAICS_Video_Manager::get_instance();
-            $global_videos = $video_manager->get_global_video_data(get_current_user_id());
-            $args['videos'] = $global_videos;
-            
+            // AUTOSAVE REVOLUCIJA: Load videos and AI settings from profile
+
+            // Get videos from profile layout_template
+            $profile_videos = isset($profile['layout_template']['videos']) ? $profile['layout_template']['videos'] : [];
+
+            // Get AI Image settings from profile
+            $ai_image_settings = isset($profile['ai_image']) ? $profile['ai_image'] : [
+                'enabled' => false,
+                'count' => 1,
+                'style' => 'realistic'
+            ];
+
+            $args['videos'] = $profile_videos;
+            $args['ai_image'] = $ai_image_settings;
+
+            // CRITICAL FIX: Merge layout_template data from profile into args
+            // This ensures photos and videos are available to content generator
+            if (isset($profile['layout_template']) && is_array($profile['layout_template'])) {
+                // Merge profile's layout_template with POST layout_template
+                $args['layout_template'] = array_merge(
+                    $profile['layout_template'],
+                    $args['layout_template']
+                );
+
+                // Ensure photos and videos are in layout_template for insert functions
+                if (empty($args['layout_template']['photos']) && !empty($args['photos'])) {
+                    $args['layout_template']['photos'] = $args['photos'];
+                }
+                if (empty($args['layout_template']['videos']) && !empty($profile_videos)) {
+                    $args['layout_template']['videos'] = $profile_videos;
+                }
+            }
+
             // CRITICAL FIX: Also include videos in layout_template for Template 6
-            if (isset($args['layout_template']['advanced_template_canvas']) && !empty($global_videos)) {
+            if (isset($args['layout_template']['advanced_template_canvas']) && !empty($profile_videos)) {
                 // Add video data to layout template for Custom Builder
-                $args['layout_template']['videos'] = $global_videos;
+                $args['layout_template']['videos'] = $profile_videos;
             }
 
             // Sanitize web sources if they are sent
@@ -192,14 +226,35 @@ class TAICS_Ajax_Handler {
             exit;
         }
 
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized via map_deep below
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below with special handling for API keys
         $profile_data_raw = wp_unslash($_POST['profile_data']);
-        $profile_data = map_deep($profile_data_raw, function($value) {
-            if (is_string($value)) {
-                return sanitize_text_field($value);
+
+        // CRITICAL FIX v3.3.1: Do NOT sanitize API keys with sanitize_text_field
+        // API keys contain special characters that are essential and get corrupted by sanitize_text_field
+        $profile_data = array();
+        foreach ($profile_data_raw as $key => $value) {
+            if ($key === 'ai_settings' && is_array($value)) {
+                // Handle ai_settings array with special care for api_key
+                $ai_settings = array();
+                foreach ($value as $ai_key => $ai_value) {
+                    if ($ai_key === 'api_key') {
+                        // CRITICAL: Do NOT sanitize API key - preserve it exactly as provided
+                        $ai_settings[$ai_key] = is_string($ai_value) ? $ai_value : '';
+                    } elseif (is_string($ai_value)) {
+                        $ai_settings[$ai_key] = sanitize_text_field($ai_value);
+                    } else {
+                        $ai_settings[$ai_key] = $ai_value;
+                    }
+                }
+                $profile_data[$key] = $ai_settings;
+            } elseif (is_string($value)) {
+                $profile_data[$key] = sanitize_text_field($value);
+            } elseif (is_array($value)) {
+                $profile_data[$key] = map_deep($value, 'sanitize_text_field');
+            } else {
+                $profile_data[$key] = $value;
             }
-            return $value;
-        });
+        }
 
         $profile_name = isset($_POST['profile_name']) ? sanitize_text_field(wp_unslash($_POST['profile_name'])) : '';
 
@@ -211,6 +266,161 @@ class TAICS_Ajax_Handler {
             wp_send_json_success(['message' => esc_html__('Profile saved successfully', 'technodrome-ai-content-assistant')]);
         } else {
             wp_send_json_error(esc_html__('Failed to save profile', 'technodrome-ai-content-assistant'));
+        }
+    }
+
+    /**
+     * AutoSave Profile Handler (v3.4.0 - AutoSave Revolution)
+     *
+     * Brza verzija za čuvanje profila pri svakodnevnim izmenama.
+     * Koristi se sa frontend AutoSave sistemom (debouncing, 500ms).
+     */
+    public static function handle_autosave_profile() {
+        try {
+            // FORMDATA approach - izbegava .htaccess probleme sa JSON
+            $input_data = array();
+
+            // Očekujemo FormData sa profile_data kao JSON string
+            if (!empty($_POST['profile_data'])) {
+                // KRITIČNO: NE koristiti sanitize_text_field jer uništava JSON!
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+                $profile_data_json = wp_unslash($_POST['profile_data']);
+                $decoded = json_decode($profile_data_json, true);
+
+                if (is_array($decoded)) {
+                    $input_data = $decoded;
+                } else {
+                    if (defined('WP_DEBUG') && WP_DEBUG) {
+                        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                        error_log('TAICS AutoSave - JSON decode failed: ' . json_last_error_msg());
+                    }
+                    wp_send_json_error(array(
+                        'message' => 'Invalid profile data format'
+                    ));
+                    return;
+                }
+            } else {
+                if (defined('WP_DEBUG') && WP_DEBUG) {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('TAICS AutoSave - profile_data missing from POST');
+                }
+                wp_send_json_error(array('message' => 'Profile data missing'));
+                return;
+            }
+
+            // Nonce verification - iz $_POST jer je FormData
+            if (empty($_POST['nonce'])) {
+                if (defined('WP_DEBUG') && WP_DEBUG) {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('TAICS AutoSave - Nonce missing from POST');
+                }
+                wp_send_json_error(array('message' => 'Nonce missing'));
+                return;
+            }
+
+            $nonce_result = wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'taics_ajax_nonce');
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAICS AutoSave - Nonce verification result: ' . $nonce_result);
+            }
+
+            if (!$nonce_result) {
+                if (defined('WP_DEBUG') && WP_DEBUG) {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('TAICS AutoSave - Nonce verification FAILED');
+                }
+                wp_send_json_error(array('message' => 'Security verification failed'));
+                return;
+            }
+
+            // Permission check
+            if (!current_user_can('edit_posts')) {
+                wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+                return;
+            }
+
+            // Validate profile number - iz $_POST jer je FormData
+            if (empty($_POST['profile_number'])) {
+                wp_send_json_error(esc_html__('Profile number missing', 'technodrome-ai-content-assistant'));
+                return;
+            }
+
+            $profile_number = intval(wp_unslash($_POST['profile_number']));
+            if ($profile_number < 1 || $profile_number > 6) {
+                wp_send_json_error(esc_html__('Invalid profile number', 'technodrome-ai-content-assistant'));
+                return;
+            }
+
+            // Profile data je već parsiran iz JSON-a u $input_data
+            $profile_data_raw = $input_data;
+
+            // CRITICAL FIX v3.3.1: Do NOT sanitize API keys
+            $profile_data = array();
+            foreach ($profile_data_raw as $key => $value) {
+                if ($key === 'ai_settings' && is_array($value)) {
+                    // Handle ai_settings with care for api_key
+                    $ai_settings = array();
+                    foreach ($value as $ai_key => $ai_value) {
+                        if ($ai_key === 'api_key') {
+                            // CRITICAL: Preserve API key exactly
+                            $ai_settings[$ai_key] = is_string($ai_value) ? $ai_value : '';
+                        } elseif (is_string($ai_value)) {
+                            $ai_settings[$ai_key] = sanitize_text_field($ai_value);
+                        } else {
+                            $ai_settings[$ai_key] = $ai_value;
+                        }
+                    }
+                    $profile_data[$key] = $ai_settings;
+                } elseif (is_string($value)) {
+                    $profile_data[$key] = sanitize_text_field($value);
+                } elseif (is_array($value)) {
+                    // Handle layout_template photos/videos specially to preserve URLs
+                    if ($key === 'layout_template' && is_array($value)) {
+                        $profile_data[$key] = array();
+                        foreach ($value as $layout_key => $layout_value) {
+                            if (($layout_key === 'photos' || $layout_key === 'videos') && is_array($layout_value)) {
+                                // Preserve URLs and special characters in photos/videos
+                                $profile_data[$key][$layout_key] = $layout_value;
+                            } else {
+                                $profile_data[$key][$layout_key] = is_string($layout_value) ? sanitize_text_field($layout_value) : $layout_value;
+                            }
+                        }
+                    } else {
+                        $profile_data[$key] = map_deep($value, 'sanitize_text_field');
+                    }
+                } else {
+                    $profile_data[$key] = $value;
+                }
+            }
+
+            // LICENSE CHECK: Temporarily disabled - methods not implemented yet
+            // TODO: Implement license validation methods in TAICS_License_Manager
+            // - get_max_photo_positions()
+            // - get_allowed_video_platforms()
+            // - get_allowed_templates()
+
+            // Save profile
+            $profile_manager = new TAICS_Profile_Manager();
+            $result = $profile_manager->save_profile($profile_number, $profile_data);
+
+            if ($result) {
+                wp_send_json_success(array(
+                    'profile_number' => $profile_number,
+                    'timestamp' => current_time('mysql')
+                ));
+            } else {
+                wp_send_json_error(esc_html__('Failed to save profile', 'technodrome-ai-content-assistant'));
+            }
+        } catch (Exception $e) {
+            // Log the error for debugging
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAICS AutoSave Error: ' . $e->getMessage());
+            }
+            wp_send_json_error(array(
+                'message' => 'AutoSave error: ' . esc_html($e->getMessage()),
+                'debug' => defined('WP_DEBUG') && WP_DEBUG ? $e->getFile() . ':' . $e->getLine() : null
+            ));
         }
     }
 
@@ -237,18 +447,36 @@ class TAICS_Ajax_Handler {
             exit;
         }
 
-        $raw_profile_data = map_deep(wp_unslash($_POST['profile_data']), 'sanitize_text_field');
+        // CRITICAL FIX v3.3.1: Handle API keys specially - do NOT use map_deep with sanitize_text_field
+        // API keys contain special characters that get corrupted
+        $raw_profile_data = isset($_POST['profile_data']) ? map_deep(wp_unslash($_POST['profile_data']), 'sanitize_text_field') : array();
         if (!is_array($raw_profile_data)) {
             wp_send_json_error(esc_html__('Invalid profile data format', 'technodrome-ai-content-assistant'));
             exit;
         }
-            
+
         $sanitized_profile_data = [];
         foreach ($raw_profile_data as $key => $value) {
-            if (is_array($value)) {
+            if ($key === 'ai_settings' && is_array($value)) {
+                // Handle ai_settings array with special care for api_key
+                $ai_settings = array();
+                foreach ($value as $ai_key => $ai_value) {
+                    if ($ai_key === 'api_key') {
+                        // CRITICAL: Do NOT sanitize API key - preserve it exactly as provided
+                        $ai_settings[$ai_key] = is_string($ai_value) ? $ai_value : '';
+                    } elseif (is_string($ai_value)) {
+                        $ai_settings[$ai_key] = sanitize_text_field($ai_value);
+                    } else {
+                        $ai_settings[$ai_key] = $ai_value;
+                    }
+                }
+                $sanitized_profile_data[$key] = $ai_settings;
+            } elseif (is_array($value)) {
                 $sanitized_profile_data[$key] = map_deep($value, 'sanitize_text_field');
-            } else {
+            } elseif (is_string($value)) {
                 $sanitized_profile_data[$key] = sanitize_text_field($value);
+            } else {
+                $sanitized_profile_data[$key] = $value;
             }
         }
 
@@ -886,124 +1114,66 @@ class TAICS_Ajax_Handler {
     }
 
     /**
-     * Handles saving photos to user meta.
-     * WordPress Security Compliant.
+     * Get available models for a given provider and API key
+     * Dynamically loads models from API instead of using hardcoded list
      */
-    public static function handle_save_photos() {
-        check_ajax_referer('taics_ajax_nonce', 'nonce');
+    public static function handle_get_available_models() {
+        // Verify nonce without dying - allow graceful error handling
+        if (empty($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'taics_ajax_nonce')) {
+            wp_send_json_error(esc_html__('Security verification failed. Please refresh the page.', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-            exit;
+            return;
         }
-    
-        $photos_raw = [];
-        if (isset($_POST['photos']) && is_array($_POST['photos'])) {
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized in foreach loop below
-            $photos_raw = wp_unslash($_POST['photos']);
+
+        $provider = isset($_POST['provider']) ? sanitize_text_field(wp_unslash($_POST['provider'])) : '';
+        $api_key = isset($_POST['api_key']) ? sanitize_text_field(wp_unslash($_POST['api_key'])) : '';
+
+        if (empty($provider) || empty($api_key)) {
+            wp_send_json_error(esc_html__('Provider and API key are required', 'technodrome-ai-content-assistant'));
+            return;
         }
-        $sanitized_photos = [];
-    
-        foreach ($photos_raw as $key => $photo) {
-            if (is_array($photo)) {
-                // Sanitize each field of the photo array
-                $sanitized_photo = [
-                    'slot' => isset($photo['slot']) ? intval($photo['slot']) : 0,
-                    'id'   => isset($photo['id']) ? intval($photo['id']) : 0,
-                    'url'  => isset($photo['url']) ? esc_url_raw($photo['url']) : '',
-                    'alt'  => isset($photo['alt']) ? sanitize_text_field($photo['alt']) : '',
-                    'link' => isset($photo['link']) ? esc_url_raw($photo['link']) : '' // IMPORTANT: Save photo link
-                ];
-                // Use the slot number as the key for easier lookup on the frontend
-                if ($sanitized_photo['slot'] > 0) {
-                    $sanitized_photos[$sanitized_photo['slot']] = $sanitized_photo;
-                }
+
+        try {
+            require_once plugin_dir_path(__FILE__) . 'class-ai-providers.php';
+
+            $models = [];
+            $is_valid = false;
+
+            // Route to provider-specific implementation
+            if ($provider === 'openai') {
+                $models = TAICS_Provider_Openai::get_available_models($api_key);
+                $is_valid = !empty($models);
+            } elseif ($provider === 'google') {
+                $models = TAICS_Provider_Google::get_available_models($api_key);
+                $is_valid = !empty($models);
+            } elseif ($provider === 'anthropic') {
+                $models = TAICS_Provider_Anthropic::get_available_models($api_key);
+                $is_valid = !empty($models);
+            } elseif ($provider === 'deepseek') {
+                $models = TAICS_Provider_Deepseek::get_available_models($api_key);
+                $is_valid = !empty($models);
+            } elseif ($provider === 'cohere') {
+                $models = TAICS_Provider_Cohere::get_available_models($api_key);
+                $is_valid = !empty($models);
             }
-        }
-    
-        $user_id = get_current_user_id();
-        update_user_meta($user_id, 'taics_current_photos', $sanitized_photos);
-    
-        wp_send_json_success(['message' => esc_html__('Photos saved', 'technodrome-ai-content-assistant')]);
-    }
 
-    /**
-     * Handles loading photos from user meta.
-     * WordPress Security Compliant.
-     */
-    public static function handle_load_photos() {
-        check_ajax_referer('taics_ajax_nonce', 'nonce');
-        if (!current_user_can('edit_posts')) {
-            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-            exit;
-        }
-    
-        $user_id = get_current_user_id();
-        $photos = get_user_meta($user_id, 'taics_current_photos', true);
-
-        if (!is_array($photos)) {
-            $photos = [];
-        }
-
-        // Ensure the data is returned as a numerically indexed array if empty, or an object with keys otherwise
-        wp_send_json_success(['photos' => $photos]);
-    }
-
-    /**
-     * Save video data (global storage - not profile-specific)
-     */
-    public static function handle_save_video_data() {
-        check_ajax_referer('taics_ajax_nonce', 'nonce');
-        if (!current_user_can('edit_posts')) {
-            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-            exit;
-        }
-
-        $user_id = get_current_user_id();
-        $video_data = map_deep(wp_unslash($_POST['video_data'] ?? []), 'sanitize_text_field');
-
-        // Ensure video data is properly structured
-        $sanitized_video_data = [];
-        foreach ($video_data as $key => $value) {
-            if (strpos($key, 'video-') === 0) {
-                $sanitized_video_data[$key] = sanitize_text_field($value);
+            if (!$is_valid) {
+                wp_send_json_error(esc_html__('Invalid API key or unable to retrieve models', 'technodrome-ai-content-assistant'));
+                return;
             }
-        }
 
-        // Use Video Manager for global storage
-        $video_manager = TAICS_Video_Manager::get_instance();
-        $result = $video_manager->save_global_video_data($user_id, $sanitized_video_data);
-
-        if ($result) {
             wp_send_json_success([
-                'message' => esc_html__('Video data saved successfully', 'technodrome-ai-content-assistant')
+                'models' => $models,
+                'provider' => $provider,
+                'api_valid' => true
             ]);
-        } else {
-            wp_send_json_error(esc_html__('Failed to save video data', 'technodrome-ai-content-assistant'));
+
+        } catch (Exception $e) {
+            wp_send_json_error($e->getMessage());
         }
-    }
-
-    /**
-     * Load video data (global storage - not profile-specific)
-     */
-    public static function handle_load_video_data() {
-        check_ajax_referer('taics_ajax_nonce', 'nonce');
-        if (!current_user_can('edit_posts')) {
-            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-            exit;
-        }
-
-        $user_id = get_current_user_id();
-
-        // Use Video Manager for global storage
-        $video_manager = TAICS_Video_Manager::get_instance();
-        $video_data = $video_manager->get_global_video_data($user_id);
-
-        if (!is_array($video_data)) {
-            $video_data = [];
-        }
-
-        wp_send_json_success([
-            'video_data' => $video_data
-        ]);
     }
 }

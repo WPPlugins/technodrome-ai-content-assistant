@@ -595,9 +595,166 @@ select#taics-generation-mode option[disabled] {
         padding: 10px;
         margin-bottom: 15px;
     }
-    
+
     .taics-content-title-section label {
         font-size: 13px;
         margin-bottom: 8px;
+    }
+}
+
+/* ============================================
+   COMPACT PROVIDER INFO (v3.3.0)
+   ============================================ */
+
+.taics-provider-info-compact {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    gap: 15px;
+}
+
+.taics-provider-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #2c3e50;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.taics-provider-name #taics-provider-display-name {
+    color: var(--taics-primary-color, #5b73e8);
+}
+
+.taics-provider-link {
+    font-size: 13px;
+    font-weight: 500;
+    color: #5b73e8;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+}
+
+.taics-provider-link:hover {
+    background: rgba(91, 115, 232, 0.1);
+    color: #4558c9;
+    text-decoration: none;
+}
+
+/* ============================================
+   AI IMAGE GENERATION STYLES (v3.3.0)
+   ============================================ */
+
+/* AI Image Section Container */
+.taics-ai-image-section {
+    margin-top: 20px;
+}
+
+.taics-ai-image-control {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.taics-ai-image-control:hover {
+    border-color: var(--taics-primary-color, #5b73e8);
+    box-shadow: 0 2px 8px rgba(91, 115, 232, 0.1);
+}
+
+/* Header with Toggle */
+.taics-ai-image-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.taics-ai-image-header .taics-toggle-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #2c3e50;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Toggle Container - Reuses existing toggle styles from footer.css */
+.taics-ai-image-header .taics-toggle-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Capability Message */
+.taics-ai-image-capability {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.taics-ai-image-capability.supported {
+    background: linear-gradient(135deg, #d1e7dd 0%, #d4edda 100%);
+    border: 1px solid #badbcc;
+    color: #0f5132;
+}
+
+.taics-ai-image-capability.not-supported {
+    background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+    border: 1px solid #f1b0b7;
+    color: #842029;
+}
+
+.taics-capability-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.taics-capability-text {
+    flex: 1;
+    line-height: 1.4;
+}
+
+/* Help Text */
+.taics-ai-image-help {
+    margin: 0;
+    padding: 8px 0 0 0;
+    color: #6c757d;
+    font-size: 12px;
+    line-height: 1.5;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .taics-ai-image-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .taics-ai-image-capability {
+        font-size: 12px;
+        padding: 8px 12px;
     }
 }

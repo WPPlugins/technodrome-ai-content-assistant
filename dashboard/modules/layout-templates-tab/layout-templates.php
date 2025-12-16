@@ -21,14 +21,6 @@ $taics_layout_settings = $taics_profile_data['layout_template'] ?? array();
 $taics_selected_template = $taics_layout_settings['template_id'] ?? 1;
 // Load saved photo positions from profile data
 $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
-
-// Fallback: If no photos in profile, check global user meta (taics_current_photos)
-if (empty($taics_photo_positions)) {
-    $taics_current_photos = get_user_meta($taics_current_user->ID, 'taics_current_photos', true);
-    if (!empty($taics_current_photos) && is_array($taics_current_photos)) {
-        $taics_photo_positions = $taics_current_photos;
-    }
-}
 ?>
 <div class="taics-layout-templates-content">
 

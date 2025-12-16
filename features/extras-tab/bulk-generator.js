@@ -227,7 +227,11 @@
                         nonce: window.taicsData.nonce,
                         topic: item.topic,
                         active_profile_id: item.profileId,
-                        publish: true // Always publish bulk articles
+                        publish: true,
+                        // v3.4.0: Include layout_template data
+                        layout_template: (window.TAICS_Profile_Buttons && typeof window.TAICS_Profile_Buttons.collectLayoutTemplateDataWithCanvas === 'function') 
+                            ? window.TAICS_Profile_Buttons.collectLayoutTemplateDataWithCanvas() 
+                            : { template_id: 1, photos: [], videos: [], advanced_template_canvas: [] }
                     },
                     success: (response) => {
                         item.endTime = Date.now();

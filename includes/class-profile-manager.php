@@ -25,11 +25,14 @@ class TAICS_Profile_Manager {
     const MAX_PROFILES = 6;
     
     /**
-     * Default profile structure
+     * Default profile structure (v3.4.0 - AutoSave Revolution)
+     *
+     * NOVI SISTEM: Photos, Videos i AI Image settings sada u profilu
+     * (prebačeno iz global storage za jednostavniju arhitekturu)
      */
     private static $default_profile = array(
         'name' => '',
-        'topic' => '',
+        'topic' => '',  // Dinamično - ne čuva se u profil
         'language' => 'en-US',
         'content_type' => 'news',
         'default_tone' => 'article-specific',
@@ -49,8 +52,14 @@ class TAICS_Profile_Manager {
         ),
         'layout_template' => array(
             'template_id' => 1,
-            'photos' => array(),
+            'photos' => array(),  // NOVO: Prebačeno iz taics_current_photos
+            'videos' => array(),  // NOVO: Prebačeno iz taics_current_videos
             'advanced_template_canvas' => array(),
+        ),
+        'ai_image' => array(  // NOVO: AI Image generation settings
+            'enabled' => false,  // Toggle state (prebačeno iz localStorage)
+            'count' => 1,        // Broj AI slika (1-3)
+            'style' => 'realistic'  // Stil AI slike
         ),
         'extras' => array(
             'schedule_publishing' => '',
@@ -198,9 +207,23 @@ class TAICS_Profile_Manager {
 
                         // Merge current settings with default, then sanitize
                         $merged_ai_settings = array_merge($default_ai_settings, $current_ai_settings);
+                        $sanitized[$key] = array();
                         $sanitized[$key]['ai_provider'] = sanitize_text_field($merged_ai_settings['ai_provider'] ?? 'demo');
                         $sanitized[$key]['ai_model'] = sanitize_text_field($merged_ai_settings['ai_model'] ?? '');
-                        $sanitized[$key]['api_key'] = sanitize_text_field($merged_ai_settings['api_key'] ?? '');
+                        // CRITICAL: Do NOT sanitize API keys with sanitize_text_field - it corrupts them
+                        // API keys contain special characters (-, _, .) that are essential
+                        // Only validate that it's a string, don't modify it
+                        $api_key = isset($merged_ai_settings['api_key']) ? $merged_ai_settings['api_key'] : '';
+                        $sanitized[$key]['api_key'] = is_string($api_key) ? $api_key : '';
+                        break;
+                    case 'ai_image':
+                        // Ensure ai_image is an array with enabled, count, and style
+                        $current_ai_image = is_array($value) ? $value : [];
+                        $sanitized[$key] = array(
+                            'enabled' => isset($current_ai_image['enabled']) ? (bool)$current_ai_image['enabled'] : false,
+                            'count' => isset($current_ai_image['count']) ? intval($current_ai_image['count']) : 1,
+                            'style' => isset($current_ai_image['style']) ? sanitize_text_field($current_ai_image['style']) : 'realistic'
+                        );
                         break;
                     default:
                         $sanitized[$key] = $default_value;
@@ -243,16 +266,8 @@ class TAICS_Profile_Manager {
             if (json_last_error() !== JSON_ERROR_NONE) {
                 return self::$default_profile; // FIXED: Return default profile on JSON decode error
             }
-            // IMPORTANT: Remove photos from profile data - they are stored separately in user_meta
-            if (isset($decoded['layout_template']['photos'])) {
-                $decoded['layout_template']['photos'] = [];
-            }
             return $decoded;
         } elseif (is_array($profile_data)) {
-            // IMPORTANT: Remove photos from profile data - they are stored separately in user_meta
-            if (isset($profile_data['layout_template']['photos'])) {
-                $profile_data['layout_template']['photos'] = [];
-            }
             return $profile_data;
         } else {
             return self::$default_profile; // FIXED: Return default profile for unexpected data type
@@ -583,6 +598,7 @@ class TAICS_Profile_Manager {
         return [
             'template_id' => isset($template['template_id']) ? intval($template['template_id']) : 1,
             'photos' => isset($template['photos']) ? $this->sanitize_template_photos($template['photos']) : [],
+            'videos' => isset($template['videos']) ? $this->sanitize_template_videos($template['videos']) : [],
             'advanced_template_canvas' => isset($template['advanced_template_canvas']) ? $this->sanitize_advanced_canvas($template['advanced_template_canvas']) : [],
         ];
     }
@@ -640,6 +656,35 @@ class TAICS_Profile_Manager {
     }
 
     /**
+     * Sanitize template videos
+     *
+     * @param mixed $videos Template videos data
+     * @return array Sanitized template videos
+     */
+    private function sanitize_template_videos($videos) {
+        if (!is_array($videos)) {
+            return array();
+        }
+
+        $sanitized = array();
+
+        foreach ($videos as $video) {
+            // Handle video object/array format with slot, platform, video_id, url, thumbnail
+            if (is_array($video)) {
+                $sanitized[] = array(
+                    'slot' => isset($video['slot']) ? intval($video['slot']) : 0,
+                    'platform' => isset($video['platform']) ? sanitize_text_field($video['platform']) : '',
+                    'video_id' => isset($video['video_id']) ? sanitize_text_field($video['video_id']) : '',
+                    'url' => isset($video['url']) ? esc_url_raw($video['url']) : '',
+                    'thumbnail' => isset($video['thumbnail']) ? esc_url_raw($video['thumbnail']) : ''
+                );
+            }
+        }
+
+        return $sanitized;
+    }
+
+    /**
      * Sanitize template photos
      *
      * @param mixed $photos Template photos data
@@ -649,18 +694,19 @@ class TAICS_Profile_Manager {
         if (!is_array($photos)) {
             return array();
         }
-        
+
         $sanitized = array();
-    
+
         foreach ($photos as $photo) {
-            // Handle both old format (slot => url) and new format (array with slot, id, url, alt)
+            // Handle both old format (slot => url) and new format (array with slot, id, url, alt, link)
             if (is_array($photo) && isset($photo['slot']) && isset($photo['url'])) {
                 // New format from TAICS_Photo_Positions.getValue()
                 $sanitized[] = array(
                     'slot' => intval($photo['slot']),
                     'id' => isset($photo['id']) ? intval($photo['id']) : 0,
                     'url' => esc_url_raw($photo['url']),
-                    'alt' => isset($photo['alt']) ? sanitize_text_field($photo['alt']) : ''
+                    'alt' => isset($photo['alt']) ? sanitize_text_field($photo['alt']) : '',
+                    'link' => isset($photo['link']) ? esc_url_raw($photo['link']) : ''
                 );
             } elseif (is_string($photo)) {
                 // Old format fallback (just URL string)
@@ -670,12 +716,13 @@ class TAICS_Profile_Manager {
                         'slot' => count($sanitized) + 1,
                         'id' => 0,
                         'url' => $clean_url,
-                        'alt' => ''
+                        'alt' => '',
+                        'link' => ''
                     );
                 }
             }
         }
-        
+
         return $sanitized;
     }
     
@@ -758,6 +805,103 @@ class TAICS_Profile_Manager {
         
         $existing_log[] = $log_data;
         update_option($log_key, $existing_log);
+    }
+
+    /**
+     * Migrate old global storage data to profile system (v3.4.0 - AutoSave Revolution)
+     *
+     * Prebacuje photos i videos iz globalnog storage-a (user_meta) u aktivni profil.
+     * Ova migracija se izvršava samo jednom po korisniku.
+     *
+     * @return bool True ako je migracija izvršena, false ako je već bila izvršena ili ako nije bilo podataka
+     */
+    public function migrate_to_profile_system() {
+        $user_id = get_current_user_id();
+        if (!$user_id) {
+            return false;
+        }
+
+        // Proveri da li je migracija već izvršena
+        $migrated = get_user_meta($user_id, 'taics_migrated_to_autosave', true);
+        if ($migrated === 'yes') {
+            return false; // Već migrirano
+        }
+
+        // Učitaj stare podatke iz global storage
+        $old_photos = get_user_meta($user_id, 'taics_current_photos', true);
+        $old_videos = get_user_meta($user_id, 'taics_current_videos', true);
+
+        // Ako nema starih podataka, samo označi migraciju kao završenu
+        if (empty($old_photos) && empty($old_videos)) {
+            update_user_meta($user_id, 'taics_migrated_to_autosave', 'yes');
+            return false; // Nema šta da se migrira
+        }
+
+        // Utvrdi koji je profil trenutno aktivan (default je Profile 1)
+        $active_profile = get_user_meta($user_id, 'taics_active_profile', true);
+        if (!$active_profile || !$this->is_valid_profile_number($active_profile)) {
+            $active_profile = 1;
+        }
+
+        // Učitaj trenutni profil
+        $profile = $this->get_profile($active_profile);
+
+        // Dodaj stare photos ako postoje
+        if (!empty($old_photos) && is_array($old_photos)) {
+            $profile['layout_template']['photos'] = $old_photos;
+        }
+
+        // Dodaj stare videos ako postoje
+        if (!empty($old_videos) && is_array($old_videos)) {
+            $profile['layout_template']['videos'] = $old_videos;
+        }
+
+        // Sačuvaj profil sa migriranim podacima
+        $save_result = $this->save_profile($active_profile, $profile);
+
+        if ($save_result) {
+            // Označi migraciju kao uspešno završenu
+            update_user_meta($user_id, 'taics_migrated_to_autosave', 'yes');
+
+            // NAPOMENA: NE BRIŠEMO stare meta keys (taics_current_photos, taics_current_videos)
+            // Razlog: Backup + mogućnost rollback-a na staru verziju
+            // Brisanje će se izvršiti u verziji 4.0.0 (6+ meseci kasnije)
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Cleanup old meta keys (za verziju 4.0.0 - 6+ meseci u budućnosti)
+     *
+     * Briše stare globalne storage keys nakon što se potvrdi da AutoSave sistem radi ispravno.
+     * Ova metoda se poziva samo nakon što je migracija bila uspešna.
+     *
+     * @return bool True ako je cleanup izvršen, false ako ne
+     */
+    public function cleanup_old_meta_keys() {
+        $user_id = get_current_user_id();
+        if (!$user_id) {
+            return false;
+        }
+
+        // Proveri da li je migracija bila uspešna
+        $migrated = get_user_meta($user_id, 'taics_migrated_to_autosave', true);
+
+        if ($migrated === 'yes') {
+            // Obriši stare globalne storage keys
+            delete_user_meta($user_id, 'taics_current_photos');
+            delete_user_meta($user_id, 'taics_current_videos');
+
+            // Označi cleanup kao završen
+            update_user_meta($user_id, 'taics_cleanup_completed', 'yes');
+
+            return true;
+        }
+
+        return false; // Migracija nije bila izvršena, ne briši
     }
 }
 ?>

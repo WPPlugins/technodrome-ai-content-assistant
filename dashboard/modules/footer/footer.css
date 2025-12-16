@@ -325,31 +325,36 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     flex-direction: column;
     gap: 8px;
     align-items: flex-end;
-    min-width: 200px;
+    min-width: auto;
+    max-width: none;
+    padding-right: 0;
 }
 
 /* Toggles in One Row */
 .taics-toggles-row {
     display: flex;
-    gap: 16px;
+    gap: 12px;
     align-items: center;
+    justify-content: flex-end;
+    width: auto;
 }
 
 .taics-publish-control,
 .taics-dark-mode-control {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 11px;
+    gap: 6px;
+    font-size: 10px;
     font-weight: 600;
     color: var(--taics-text-primary);
 }
 
 .taics-toggle-label {
-    min-width: 60px;
+    min-width: 45px;
     text-align: right;
     font-weight: 600;
     color: var(--taics-text-primary);
+    font-size: 10px;
 }
 
 .taics-toggle-container {
@@ -360,43 +365,43 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
 
 /* ===== FIXED WORKING TOGGLE SWITCHES ===== */
 .taics-toggle-switch {
-    width: 50px;
-    height: 26px;
+    width: 42px;
+    height: 22px;
     background: #6c757d;
     border: none;
-    border-radius: 13px;
+    border-radius: 11px;
     position: relative;
     cursor: pointer;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     display: flex;
     align-items: center;
     outline: none;
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
     overflow: hidden;
 }
 
 .taics-toggle-slider {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     background: white;
     border-radius: 50%;
     position: absolute;
     top: 2px;
     left: 2px;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
     will-change: transform;
     z-index: 2;
 }
 
 .taics-toggle-status {
-    font-size: 10px; 
+    font-size: 8px;
     font-weight: 700;
     color: var(--taics-text-primary);
-    min-width: 25px;
+    min-width: 20px;
     text-align: center;
     text-transform: uppercase;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.2px;
 }
 
 /* ===== TOGGLE ON STATES - PROPERLY FIXED ===== */
@@ -406,8 +411,8 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
 }
 
 .taics-toggle-switch.taics-toggle-on .taics-toggle-slider {
-    transform: translateX(24px) !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    transform: translateX(20px) !important;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
 }
 
 /* ===== TOGGLE OFF STATES - PROPERLY FIXED ===== */
@@ -438,7 +443,7 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
 }
 
 #taics-dark-mode-toggle.taics-toggle-on .taics-toggle-slider {
-    transform: translateX(24px) !important;
+    transform: translateX(20px) !important;
 }
 
 #taics-dark-mode-toggle.taics-toggle-off {
@@ -455,7 +460,7 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
 }
 
 #taics-publish-toggle.taics-toggle-on .taics-toggle-slider {
-    transform: translateX(24px) !important;
+    transform: translateX(20px) !important;
 }
 
 #taics-publish-toggle.taics-toggle-off {
@@ -466,28 +471,32 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     transform: translateX(0px) !important;
 }
 
-/* ===== API STATUS BUTTON - FULL WIDTH ===== */
+/* ===== API STATUS BUTTON ===== */
 .taics-api-status-container {
-    width: 100%;
-    margin-top: 4px;
+    width: auto;
+    margin-top: 2px;
+    display: flex;
+    justify-content: flex-end;
 }
 
 .taics-api-status-btn {
-    width: 100%;
-    height: 32px;
+    width: auto;
+    min-width: 160px;
+    height: 28px;
     border: 1px solid var(--taics-border);
-    border-radius: 6px;
+    border-radius: 5px;
     cursor: pointer;
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     transition: all 0.3s ease;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     position: relative;
     text-transform: uppercase;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.2px;
+    padding: 0 12px;
 }
 
 /* API Status Colors */
@@ -539,8 +548,9 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
 }
 
 .taics-status-text {
-    flex: 1;
+    flex: 0;
     text-align: center;
+    white-space: nowrap;
 }
 
 .taics-api-status-btn:hover .taics-status-refresh {
@@ -651,7 +661,7 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     }
     
     .taics-footer-right {
-        align-items: center;
+        align-items: flex-end;
     }
     
     .taics-profile-buttons-wide {
@@ -663,11 +673,12 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     }
     
     .taics-toggles-row {
-        justify-content: center;
+        justify-content: flex-end;
     }
-    
+
     .taics-api-status-container {
-        max-width: 200px;
+        width: auto;
+        justify-content: flex-end;
     }
 }
 
@@ -836,7 +847,7 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     display: none !important;
 }
 
-/* New compact footer bottom layout */
+/* New compact footer bottom layout - STANDALONE SECTION BELOW MAIN FOOTER */
 .taics-footer-bottom-compact {
     display: flex;
     justify-content: space-between;
@@ -846,8 +857,11 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     background: var(--taics-bg-tertiary);
     font-size: 11px;
     color: var(--taics-text-secondary);
-    margin: 0;
-    border-radius: 0;
+    margin: 0 20px 20px;
+    border-radius: 0 0 var(--taics-border-radius) var(--taics-border-radius);
+    box-shadow: var(--taics-shadow-light);
+    border: 1px solid var(--taics-border);
+    border-top: 1px solid var(--taics-border-light);
 }
 
 /* Active Profile Info - Left Side */
@@ -885,6 +899,7 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     font-weight: 600;
 }
 
+.taics-guide-step {
     display: flex;
     align-items: center;
     gap: 4px;
@@ -931,13 +946,13 @@ body.taics-dark-mode .taics-step-number {
         text-align: center;
         padding: 10px 16px;
     }
-    
+
     .taics-quick-start-guide {
         flex-wrap: wrap;
         justify-content: center;
         gap: 10px;
     }
-    
+
     .taics-guide-step {
         font-size: 10px;
     }
@@ -948,21 +963,21 @@ body.taics-dark-mode .taics-step-number {
         padding: 8px 12px;
         font-size: 10px;
     }
-    
+
     .taics-guide-step {
         font-size: 9px;
     }
-    
+
     .taics-quick-start-guide {
         gap: 8px;
     }
-    
+
     .taics-step-number {
         width: 14px;
         height: 14px;
         font-size: 8px;
     }
-    
+
     .taics-active-profile-info {
         gap: 4px;
     }
@@ -974,28 +989,28 @@ body.taics-dark-mode .taics-step-number {
         font-size: 9px;
         gap: 4px;
     }
-    
+
     .taics-guide-step {
         font-size: 8px;
         gap: 3px;
     }
-    
+
     .taics-step-number {
         width: 12px;
         height: 12px;
         font-size: 7px;
     }
-    
+
     .taics-quick-start-guide {
         gap: 6px;
     }
-    
+
     /* Stack guide steps vertically on very small screens */
     .taics-quick-start-guide {
         flex-direction: column;
         align-items: center;
     }
-    
+
     .taics-footer-bottom-compact {
         flex-direction: column;
         gap: 8px;

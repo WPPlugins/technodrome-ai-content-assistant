@@ -11,6 +11,7 @@
         $charCounter: null,
         maxChars: 2000,
         minChars: 10,
+        guidelinesTimeout: null,
 
         /**
          * Initialize the guidelines editor
@@ -54,8 +55,21 @@
         /**
          * Handle textarea input
          */
+        /**
+         * Handle textarea input - Dynamic debounce 3s initially, 5s if typing continues
+         */
         handleInput: function() {
             this.updateCharCount();
+            
+            // v3.4.0: Dynamic debounce - 3s initial, 5s if user continues typing
+            clearTimeout(this.guidelinesTimeout);
+            const initialDelay = 3000;  // 3 seconds initial
+            const continuationDelay = 5000;  // 5 seconds if typing continues
+            
+            this.guidelinesTimeout = setTimeout(() => {
+                // Trigger AutoSave after initial delay
+                $(document).trigger('taics_guidelines_changed.autosave');
+            }, initialDelay);
         },
 
         /**

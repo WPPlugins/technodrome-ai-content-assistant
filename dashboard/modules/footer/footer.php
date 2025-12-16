@@ -90,7 +90,10 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
                 </button>
                 <?php endfor; ?>
             </div>
-            <!-- Save/Edit Profile Button -->
+            <!-- AUTOSAVE REVOLUCIJA: Save/Edit Profile Button REMOVED -->
+            <!-- AutoSave sistem aktivan - manual čuvanje više nije potrebno -->
+            <!-- Sve izmene se automatski čuvaju u profil -->
+            <!--
             <div class="taics-save-edit-profile">
                 <button
                     class="taics-btn taics-save-edit-btn-large"
@@ -108,6 +111,7 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
                         </button>
                     </div>
             </div>
+            -->
         <!-- Generate Content Section - Center - HIGHLIGHTED BLUE BUTTON -->
         <div class="taics-footer-center">
             <button
@@ -179,37 +183,37 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
             </div>
         </div>
     </div>
+</div>
 
-    <!-- Quick Start Guide & Active Profile Info Footer -->
-    <div class="taics-footer-bottom-compact">
-        <!-- Active Profile Info - Left Side -->
-        <div class="taics-active-profile-info">
-            <strong><?php esc_html_e('Active Profile:', 'technodrome-ai-content-assistant'); ?></strong>
-            <span id="taics-active-profile-name">Profile <?php echo esc_html($taics_active_profile); ?></span>
-            | AI: <span id="taics-profile-ai">-</span>
-            | <?php esc_html_e('Length:', 'technodrome-ai-content-assistant'); ?> <span id="taics-profile-length">-</span>
-        </div>
-        
-        <!-- Quick Start Guide - Right Side -->
-        <div class="taics-quick-start-guide">
-            <strong><?php esc_html_e('Quick Start Guide:', 'technodrome-ai-content-assistant'); ?></strong>
-            <span class="taics-guide-step">
-                <span class="taics-step-number">1</span>
-                <?php esc_html_e('Save settings to Profile 1-6', 'technodrome-ai-content-assistant'); ?>
-            </span>
-            <span class="taics-guide-step">
-                <span class="taics-step-number">2</span>
-                <?php esc_html_e('Select desired profile', 'technodrome-ai-content-assistant'); ?>
-            </span>
-            <span class="taics-guide-step">
-                <span class="taics-step-number">3</span>
-                <?php esc_html_e('Enter article topic', 'technodrome-ai-content-assistant'); ?>
-            </span>
-            <span class="taics-guide-step">
-                <span class="taics-step-number">4</span>
-                <?php esc_html_e('Click Generate Content', 'technodrome-ai-content-assistant'); ?>
-            </span>
-        </div>
+<!-- Quick Start Guide & Active Profile Info Footer - SEPARATE SECTION BELOW -->
+<div class="taics-footer-bottom-compact">
+    <!-- Active Profile Info - Left Side -->
+    <div class="taics-active-profile-info">
+        <strong><?php esc_html_e('Active Profile:', 'technodrome-ai-content-assistant'); ?></strong>
+        <span id="taics-active-profile-name">Profile <?php echo esc_html($taics_active_profile); ?></span>
+        | AI: <span id="taics-profile-ai">-</span>
+        | <?php esc_html_e('Length:', 'technodrome-ai-content-assistant'); ?> <span id="taics-profile-length">-</span>
+    </div>
+
+    <!-- Quick Start Guide - Right Side -->
+    <div class="taics-quick-start-guide">
+        <strong><?php esc_html_e('Quick Start Guide:', 'technodrome-ai-content-assistant'); ?></strong>
+        <span class="taics-guide-step">
+            <span class="taics-step-number">1</span>
+            <?php esc_html_e('Auto Save to Profile 1-6', 'technodrome-ai-content-assistant'); ?>
+        </span>
+        <span class="taics-guide-step">
+            <span class="taics-step-number">2</span>
+            <?php esc_html_e('Select desired profile', 'technodrome-ai-content-assistant'); ?>
+        </span>
+        <span class="taics-guide-step">
+            <span class="taics-step-number">3</span>
+            <?php esc_html_e('Enter article topic', 'technodrome-ai-content-assistant'); ?>
+        </span>
+        <span class="taics-guide-step">
+            <span class="taics-step-number">4</span>
+            <?php esc_html_e('Click Generate Content', 'technodrome-ai-content-assistant'); ?>
+        </span>
     </div>
 </div>
 

@@ -52,9 +52,27 @@ class TAICS_Content_Generator {
         $generation_args = $profile;
         $generation_args['topic'] = sanitize_text_field($args['topic']);
         $generation_args['publish'] = !empty($args['publish']); // Sent from frontend
-        $generation_args['photos'] = $args['photos'] ?? []; // Pass photos from AJAX
-        $generation_args['videos'] = $args['videos'] ?? []; // Pass videos from AJAX
-        $generation_args['layout_template'] = $args['layout_template'] ?? []; // CRITICAL: Pass layout template from AJAX
+
+        // CRITICAL FIX v3.4.2: Merge photos, videos, layout_template, and web_sources from AJAX args
+        // These may have been updated from the frontend and shouldn't be lost
+        if (!empty($args['photos'])) {
+            $generation_args['photos'] = $args['photos'];
+        }
+        if (!empty($args['videos'])) {
+            $generation_args['videos'] = $args['videos'];
+        }
+        if (!empty($args['layout_template'])) {
+            if (!isset($generation_args['layout_template'])) {
+                $generation_args['layout_template'] = [];
+            }
+            $generation_args['layout_template'] = array_merge(
+                $generation_args['layout_template'],
+                $args['layout_template']
+            );
+        }
+        if (!empty($args['web_sources'])) {
+            $generation_args['web_sources'] = $args['web_sources'];
+        }
 
         $ai_provider = sanitize_text_field($generation_args['ai_settings']['ai_provider'] ?? 'demo');
 
@@ -453,27 +471,96 @@ class TAICS_Content_Generator {
             throw new Exception(esc_html__('Failed to generate content from AI provider', 'technodrome-ai-content-assistant'));
         }
 
+        // ========== AI IMAGE GENERATION (NEW FEATURE v3.3.0) ==========
+        // Check if AI image generation is requested
+        // AUTOSAVE REVOLUCIJA: Support both old format (generate_ai_image string) and new profile format (ai_image array)
+        $ai_generated_image_id = null;
+        $ai_image_message = null;
+
+        $generate_ai_image = false;
+        // Check new profile format (ai_image object with enabled flag)
+        if (isset($args['ai_image']) && is_array($args['ai_image'])) {
+            $generate_ai_image = !empty($args['ai_image']['enabled']);
+        }
+        // Fallback to old format (generate_ai_image string)
+        else if (!empty($args['generate_ai_image']) && $args['generate_ai_image'] === '1') {
+            $generate_ai_image = true;
+        }
+
+        if ($generate_ai_image) {
+            try {
+                // Load AI Image Generator class
+                require_once plugin_dir_path(__FILE__) . 'class-ai-image-generator.php';
+
+                // Only generate if provider supports it
+                if (TAICS_AI_Image_Generator::supports_image_generation($ai_provider)) {
+                    $ai_image_message = 'Generating AI image with DALL-E 3...';
+
+                    // Build image prompt from topic and article content
+                    $image_prompt = 'A high-quality, professional, photorealistic image representing: ' . sanitize_text_field($args['topic']) . '. The image should be clear, well-lit, and suitable for use as a featured image in a blog article.';
+
+                    // Generate image via DALL-E 3
+                    $image_args = array(
+                        'prompt' => $image_prompt,
+                        'api_key' => $api_key,
+                        'provider' => $ai_provider
+                    );
+                    $image_result = TAICS_AI_Image_Generator::generate_image($image_args);
+                    $ai_image_message = 'Saving AI image to media library...';
+
+                    // Save to WordPress Media Library
+                    $current_user = wp_get_current_user();
+                    $ai_generated_image_id = TAICS_AI_Image_Generator::save_to_media_library(
+                        $image_result['url'],
+                        $args['topic'],
+                        $current_user->ID
+                    );
+                    $ai_image_message = 'AI image successfully generated and saved!';
+                } else {
+                    $ai_image_message = 'Provider ' . $ai_provider . ' does not support image generation - skipping.';
+                }
+            } catch (Exception $e) {
+                // Log error but continue - non-blocking
+                $ai_image_message = 'AI image generation failed: ' . $e->getMessage();
+                if (defined('WP_DEBUG') && WP_DEBUG) {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('TAICS AI Image Generation failed: ' . $e->getMessage());
+                }
+                // Article generation continues even if image fails
+            }
+        }
+        // ========== END AI IMAGE GENERATION ==========
+
         // Insert images and videos into the generated content
         $content = self::insert_images_into_content($content, $args);
         $content = self::insert_videos_into_content($content, $args);
 
         $provider_name = esc_html(ucfirst($ai_provider));
         $current_date = esc_html(current_time('F j, Y'));
-        $content .= "\n\n<hr><p><em><small>🤖 Generated with Technodrome AI Content Assistant using " . $provider_name . " on " . $current_date . "</small></em></p>";
-        
+        // v3.4.2: Add link to Technodrome website
+        $content .= "\n\n<hr><p><em><small>🤖 Generated with <a href=\"https://technodrome.nasrpskom.com\" target=\"_blank\" rel=\"noopener noreferrer\">Technodrome</a> AI Content Assistant using " . $provider_name . " on " . $current_date . "</small></em></p>";
+
         $title = ucfirst(trim($args['topic']));
         $post_id = self::create_post($title, $content, $args);
 
+        // Attach AI generated image if exists
+        if (!empty($ai_generated_image_id)) {
+            require_once plugin_dir_path(__FILE__) . 'class-ai-image-generator.php';
+            TAICS_AI_Image_Generator::attach_to_post($ai_generated_image_id, $post_id);
+        }
+
         return array(
-            'post_id'    => $post_id,
-            'title'      => $title,
-            'word_count' => str_word_count(wp_strip_all_tags($content)),
-            'type'       => $args['type'] ?? 'post',
-            'tone'       => $args['default_tone'] ?? 'professional',
-            'language'   => $args['language'] ?? 'en-US',
-            'published'  => $args['publish'] ?? false,
-            'provider'   => $provider_name,
-            'api_used'   => $provider_name
+            'post_id'             => $post_id,
+            'title'               => $title,
+            'word_count'          => str_word_count(wp_strip_all_tags($content)),
+            'type'                => $args['type'] ?? 'post',
+            'tone'                => $args['default_tone'] ?? 'professional',
+            'language'            => $args['language'] ?? 'en-US',
+            'published'           => $args['publish'] ?? false,
+            'provider'            => $provider_name,
+            'api_used'            => $provider_name,
+            'ai_image_message'    => $ai_image_message,
+            'ai_image_generated'  => !empty($ai_generated_image_id)
         );
     }
 
@@ -616,9 +703,12 @@ class TAICS_Content_Generator {
 
         switch ($template_id) {
             case 2: // Single Image - after first block
-                if (isset($image_blocks[1]) && $blocks->length > 0) {
+                // v3.4.0: Fallback - use ANY available photo if slot 1 doesn't exist
+                $photo_to_use = isset($image_blocks[1]) ? $image_blocks[1] : (count($image_blocks) > 0 ? reset($image_blocks) : null);
+                
+                if ($photo_to_use && $blocks->length > 0) {
                     $first_block = $blocks->item(0);
-                    self::insert_after_node($dom, $first_block, $image_blocks[1]);
+                    self::insert_after_node($dom, $first_block, $photo_to_use);
                 }
                 break;
     
@@ -687,8 +777,20 @@ class TAICS_Content_Generator {
                 if (!empty($advanced_canvas) && is_array($advanced_canvas)) {
                     // Process custom builder elements - REPLACES content entirely
                     // Pass global videos data for slot lookup
+                    // v3.4.2: Convert new video format to legacy format for process_advanced_template_elements
                     $global_videos = isset($args['videos']) ? $args['videos'] : array();
-                    $custom_content = self::process_advanced_template_elements($advanced_canvas, $image_blocks, $content, $global_videos);
+                    $legacy_videos = array();
+
+                    if (is_array($global_videos)) {
+                        foreach ($global_videos as $video_data) {
+                            if (is_array($video_data) && isset($video_data['slot']) && isset($video_data['url'])) {
+                                $slot = intval($video_data['slot']);
+                                $legacy_videos["video-url-$slot"] = $video_data['url'];
+                            }
+                        }
+                    }
+
+                    $custom_content = self::process_advanced_template_elements($advanced_canvas, $image_blocks, $content, $legacy_videos);
 
                     // Return custom content directly - don't use DOM manipulation
                     return $custom_content;
@@ -832,16 +934,24 @@ class TAICS_Content_Generator {
                     // Handle video elements with slot reference
                     $video_slot = isset($config['slot']) ? intval($config['slot']) : 0;
                     $video_url = '';
+                    $video_title = '';
 
                     if ($video_slot > 0 && !empty($videos["video-url-$video_slot"])) {
                         // Get URL from global video slot
                         $video_url = $videos["video-url-$video_slot"];
+                        // v3.4.2: Try to get title from video-title slot if available
+                        if (!empty($videos["video-title-$video_slot"])) {
+                            $video_title = $videos["video-title-$video_slot"];
+                        }
                     }
 
                     if (!empty($video_url)) {
                         $video_manager = TAICS_Video_Manager::get_instance();
-                        $embed_html = $video_manager->convert_video_to_embed($video_url);
-                        $output .= $embed_html . "\n\n";
+                        // v3.4.2: Use get_video_html instead of convert_video_to_embed for consistency
+                        $embed_html = $video_manager->get_video_html($video_url, $video_title);
+                        if (!empty($embed_html)) {
+                            $output .= '<div class="taics-video-container">' . $embed_html . '</div>' . "\n\n";
+                        }
                     }
                     break;
 
@@ -849,19 +959,28 @@ class TAICS_Content_Generator {
                     // Check for slot selection first (new behavior)
                     $video_slot = isset($config['video-slot']) ? intval($config['video-slot']) : 0;
                     $video_url = '';
+                    $video_title = '';
 
                     if ($video_slot > 0 && !empty($videos["video-url-$video_slot"])) {
                         // Get URL from global video slot
                         $video_url = $videos["video-url-$video_slot"];
+                        // v3.4.2: Try to get title from video-title slot if available
+                        if (!empty($videos["video-title-$video_slot"])) {
+                            $video_title = $videos["video-title-$video_slot"];
+                        }
                     } elseif (!empty($config['video-url'])) {
                         // Fallback to direct URL (legacy support)
                         $video_url = $config['video-url'];
+                        $video_title = $config['video-title'] ?? '';
                     }
 
                     if (!empty($video_url)) {
                         $video_manager = TAICS_Video_Manager::get_instance();
-                        $embed_html = $video_manager->convert_video_to_embed($video_url);
-                        $output .= $embed_html . "\n\n";
+                        // v3.4.2: Use get_video_html instead of convert_video_to_embed for consistency
+                        $embed_html = $video_manager->get_video_html($video_url, $video_title);
+                        if (!empty($embed_html)) {
+                            $output .= '<div class="taics-video-container">' . $embed_html . '</div>' . "\n\n";
+                        }
                     }
                     break;
 
@@ -1098,17 +1217,17 @@ class TAICS_Content_Generator {
                 return $content;
             }
 
-            // Load global resources for dynamic content
-            $global_photos = get_user_meta($user_id, 'taics_current_photos', true);
-            $global_videos = get_user_meta($user_id, 'taics_current_videos', true);
-            $global_custom_text = get_user_meta($user_id, 'taics_current_custom_text', true);
+            // v3.4.0 AutoSave: Photos and videos are now in layout_template, not global storage
+            // Extract photos and videos from layout_template
+            $photos = isset($args['layout_template']['photos']) ? $args['layout_template']['photos'] : array();
+            $videos = isset($args['layout_template']['videos']) ? $args['layout_template']['videos'] : array();
 
             // Ensure arrays are valid
-            if (!is_array($global_photos)) {
-                $global_photos = array();
+            if (!is_array($photos)) {
+                $photos = array();
             }
-            if (!is_array($global_videos)) {
-                $global_videos = array();
+            if (!is_array($videos)) {
+                $videos = array();
             }
 
             // Template 2-6: Insert images and videos
@@ -1116,8 +1235,8 @@ class TAICS_Content_Generator {
                 // Prepare args for insert_images_into_content function
                 $template_args = array(
                     'layout_template' => $args['layout_template'],
-                    'photos' => $global_photos,
-                    'videos' => $global_videos
+                    'photos' => $photos,
+                    'videos' => $videos
                 );
 
                 // Insert images based on template (handles templates 2-6 including custom builder)
@@ -1148,14 +1267,34 @@ class TAICS_Content_Generator {
         $video_blocks = [];
         $video_manager = TAICS_Video_Manager::get_instance();
 
-        foreach ($videos as $slot => $video_url) {
-            if (!empty($video_url)) {
+        // AUTOSAVE REVOLUCIJA: Support both old format (associative array) and new profile format (array of objects)
+        foreach ($videos as $slot => $video_data) {
+            $video_url = '';
+            $video_title = '';
+            $actual_slot = $slot; // Default to array index
+
+            // New profile format: array of objects with {slot, platform, video_id, url, thumbnail}
+            if (is_object($video_data) || (is_array($video_data) && isset($video_data['url']))) {
+                $video_array = is_object($video_data) ? (array)$video_data : $video_data;
+                $video_url = $video_array['url'] ?? '';
+                $video_title = $video_array['title'] ?? '';
+                // v3.4.2: Use slot from video object if available
+                if (isset($video_array['slot'])) {
+                    $actual_slot = intval($video_array['slot']);
+                }
+            }
+            // Old format: string value or array with video-title key
+            else if (is_string($video_data)) {
+                $video_url = $video_data;
                 $video_title = $videos["video-title-$slot"] ?? '';
+            }
+
+            if (!empty($video_url)) {
                 $video_html = $video_manager->get_video_html($video_url, $video_title);
 
                 if (!empty($video_html)) {
                     // Wrap video in container with proper styling
-                    $video_blocks[$slot] = sprintf(
+                    $video_blocks[$actual_slot] = sprintf(
                         '<div class="taics-video-container">%s</div>',
                         $video_html
                     );

@@ -5,25 +5,34 @@
 
         init: function() {
             this.bindEvents();
-            this.loadSavedMode();
+            // Profile data will be loaded by profile system, no localStorage
+            console.log('TAICS Generation Mode initialized (v3.4.0 - AutoSave)');
         },
 
         bindEvents: function() {
-            $('#taics-generation-mode').on('change', this.handleChange.bind(this));
-        },
+            const self = this;
 
-        loadSavedMode: function() {
-            const savedMode = localStorage.getItem('taics_generation_mode');
-            if (savedMode) {
-                $('#taics-generation-mode').val(savedMode);
-                this.triggerChange(savedMode);
-            }
+            // Handle generation mode change
+            $('#taics-generation-mode').on('change', function() {
+                self.handleChange();
+            });
+
+            // Listen for profile loaded events
+            $(document).on('taics_profile_loaded.generation-mode', function(e, data) {
+                if (data && data.generation_mode) {
+                    $('#taics-generation-mode').val(data.generation_mode);
+                }
+            });
         },
 
         handleChange: function() {
             const mode = $('#taics-generation-mode').val();
-            localStorage.setItem('taics_generation_mode', mode);
-            this.triggerChange(mode);
+
+            // Trigger AutoSave event
+            $(document).trigger('taics_field_changed.autosave', ['generation_mode', mode]);
+
+            // Check plan restrictions
+            this.handlePlanRestrictions(mode);
         },
 
         triggerChange: function(mode) {
@@ -32,17 +41,25 @@
         },
 
         handlePlanRestrictions: function(mode) {
-            // Example: disable "rules_only" mode if user plan is not premium.
-            // Changed to use window.taicsData consistent global object
+            // Check user plan for restrictions
             const userPlan = window.taicsData ? window.taicsData.user.plan : 'free';
 
             if (mode === 'rules_only' && userPlan !== 'premium') {
                 alert('Only Premium users can use "Rules Only" generation mode.');
-                // revert to default mode
+                // Revert to default mode
                 $('#taics-generation-mode').val('ai_with_rules');
-                localStorage.setItem('taics_generation_mode', 'ai_with_rules');
+                // Trigger AutoSave to save the reverted mode
+                $(document).trigger('taics_field_changed.autosave', ['generation_mode', 'ai_with_rules']);
                 $(document).trigger('taics_generation_mode_changed', 'ai_with_rules');
             }
+        },
+
+        getValue: function() {
+            return $('#taics-generation-mode').val() || 'ai_with_rules';
+        },
+
+        setValue: function(value) {
+            $('#taics-generation-mode').val(value);
         }
     };
 
@@ -53,4 +70,3 @@
     window.TAICS_Generation_Mode = TAICS_Generation_Mode;
 
 })(jQuery);
-

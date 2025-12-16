@@ -3,7 +3,7 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 3.2.9
+ * Version: 3.4.2
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -29,7 +29,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('TAICS_VERSION', '3.2.9'); // Schedule Publishing Template Support - Fixed
+define('TAICS_VERSION', '3.4.2'); // AutoSave Toast Notifications & Footer Layout Fix
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -104,7 +104,10 @@ class TechnodromeAIContentAssistant {
         add_action('init', array($this, 'init_plugin'));
         add_action('admin_menu', array($this, 'admin_menu'));
         add_action('admin_enqueue_scripts', array($this, 'admin_scripts'));
-        
+
+        // AutoSave Revolution - Migration hook (v3.4.0)
+        add_action('admin_init', array($this, 'run_profile_migration'));
+
         // Activation/Deactivation hooks
         register_activation_hook(__FILE__, array($this, 'activate'));
         register_deactivation_hook(__FILE__, 'taics_deactivate');
@@ -143,6 +146,7 @@ class TechnodromeAIContentAssistant {
         // Core classes
         require_once TAICS_PLUGIN_DIR . 'includes/class-content-generator.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-ai-providers.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-ai-image-generator.php'; // AI Image Generation (v3.3.0)
         require_once TAICS_PLUGIN_DIR . 'includes/class-profile-manager.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-template-manager.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-history-manager.php';
@@ -162,6 +166,30 @@ class TechnodromeAIContentAssistant {
     }
 
 
+
+    /**
+     * Run profile migration (AutoSave Revolution v3.4.0)
+     *
+     * Poziva se pri admin_init da automatski migrira stare podatke
+     * iz global storage u profile sistem.
+     */
+    public function run_profile_migration() {
+        // Proveri da li je korisnik ulogovan
+        if (!is_user_logged_in()) {
+            return;
+        }
+
+        // Proveri da li je admin area
+        if (!is_admin()) {
+            return;
+        }
+
+        // Učitaj Profile Manager i pokreni migraciju
+        if (class_exists('TAICS_Profile_Manager')) {
+            $profile_manager = new TAICS_Profile_Manager();
+            $profile_manager->migrate_to_profile_system();
+        }
+    }
 
     /**
      * Add admin menu
@@ -298,6 +326,7 @@ class TechnodromeAIContentAssistant {
             'category-article' => 'generate-tab/category-article.js',
             'generation-mode' => 'generate-tab/generation-mode.js',
             'ai-provider-select' => 'generate-tab/ai-provider-select.js',
+            'ai-image-toggle' => 'generate-tab/ai-image-toggle.js', // AI Image Generation toggle (v3.3.0)
             
             // Content rules features
             'headings-editor' => 'content-rules-tab/headings-editor.js',

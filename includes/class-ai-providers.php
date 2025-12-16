@@ -19,7 +19,7 @@ class TAICS_Provider_Openai {
             'max_tokens' => intval($args['word_count']) * 3, // Increased from *2 to *3 for complete content
             'temperature' => 0.7
         );
-        
+
         $response = wp_remote_post('https://api.openai.com/v1/chat/completions', array(
             'headers' => array(
                 'Authorization' => 'Bearer ' . $args['api_key'],
@@ -28,16 +28,130 @@ class TAICS_Provider_Openai {
             'body' => json_encode($request_data),
             'timeout' => 60
         ));
-        
+
         $body = wp_remote_retrieve_body($response);
         $data = json_decode($body, true);
-        
+
         if (!$data || isset($data['error']) || !isset($data['choices'][0]['message']['content'])) {
             throw new Exception(esc_html__('OpenAI API error', 'technodrome-ai-content-assistant'));
         }
-        
+
         $content = trim($data['choices'][0]['message']['content']);
         return $content;
+    }
+
+    /**
+     * Generate an AI image using DALL-E 3
+     *
+     * @param array $args {
+     *     @type string $prompt  The image generation prompt
+     *     @type string $api_key The OpenAI API key
+     * }
+     * @return array {
+     *     @type string $url            Temporary URL of generated image
+     *     @type string $revised_prompt The prompt DALL-E actually used
+     * }
+     * @throws Exception If image generation fails
+     */
+    public static function generate_image($args) {
+        // Validate inputs
+        if (empty($args['prompt']) || empty($args['api_key'])) {
+            throw new Exception(esc_html__('Missing prompt or API key for image generation', 'technodrome-ai-content-assistant'));
+        }
+
+        // Prepare DALL-E 3 request
+        $request_data = array(
+            'model' => 'dall-e-3',
+            'prompt' => sanitize_text_field($args['prompt']),
+            'n' => 1,
+            'size' => '1024x1024',
+            'quality' => 'standard',
+            'response_format' => 'url'
+        );
+
+        // Make API request with extended timeout (images take longer)
+        $response = wp_remote_post('https://api.openai.com/v1/images/generations', array(
+            'headers' => array(
+                'Authorization' => 'Bearer ' . $args['api_key'],
+                'Content-Type' => 'application/json'
+            ),
+            'body' => json_encode($request_data),
+            'timeout' => 120 // 2 minutes for image generation
+        ));
+
+        // Handle errors
+        if (is_wp_error($response)) {
+            throw new Exception('WP remote post failed: ' . esc_html($response->get_error_message()));
+        }
+
+        $body = wp_remote_retrieve_body($response);
+        $data = json_decode($body, true);
+
+        // Check for API errors
+        if (isset($data['error'])) {
+            $error_message = isset($data['error']['message']) ? $data['error']['message'] : 'Unknown OpenAI image generation error';
+            throw new Exception('OpenAI Image API error: ' . esc_html($error_message));
+        }
+
+        // Validate response format
+        if (!$data || !isset($data['data'][0]['url'])) {
+            throw new Exception(esc_html__('OpenAI Image API error: Unexpected response format', 'technodrome-ai-content-assistant'));
+        }
+
+        // Return image URL and revised prompt
+        return array(
+            'url' => esc_url_raw($data['data'][0]['url']),
+            'revised_prompt' => isset($data['data'][0]['revised_prompt']) ? sanitize_text_field($data['data'][0]['revised_prompt']) : $args['prompt']
+        );
+    }
+
+    /**
+     * Get available models from OpenAI API
+     * @param string $api_key OpenAI API key
+     * @return array List of available models [{id: '...', name: '...'}, ...]
+     * @throws Exception If API call fails
+     */
+    public static function get_available_models($api_key) {
+        if (empty($api_key)) {
+            throw new Exception('API key is required');
+        }
+
+        $response = wp_remote_get('https://api.openai.com/v1/models', array(
+            'headers' => array(
+                'Authorization' => 'Bearer ' . $api_key
+            ),
+            'timeout' => 15
+        ));
+
+        if (is_wp_error($response)) {
+            throw new Exception('Failed to fetch models: ' . esc_html($response->get_error_message()));
+        }
+
+        $body = wp_remote_retrieve_body($response);
+        $data = json_decode($body, true);
+
+        if (!$data || isset($data['error'])) {
+            $error_msg = isset($data['error']['message']) ? $data['error']['message'] : 'Unknown error';
+            throw new Exception('OpenAI API error: ' . esc_html($error_msg));
+        }
+
+        if (!isset($data['data']) || !is_array($data['data'])) {
+            throw new Exception('Unexpected API response format');
+        }
+
+        // Filter and format models - only include GPT models
+        $models = [];
+        foreach ($data['data'] as $model) {
+            if (isset($model['id']) && (strpos($model['id'], 'gpt') !== false)) {
+                $models[] = array(
+                    'id' => sanitize_text_field($model['id']),
+                    'name' => sanitize_text_field($model['id']),
+                    'description' => ''
+                );
+            }
+        }
+
+        return $models;
     }
 }
 
@@ -69,6 +183,17 @@ class TAICS_Provider_Anthropic {
         
         $content = trim($data['content'][0]['text']);
         return $content;
+    }
+
+    public static function get_available_models($api_key) {
+        // Anthropic doesn't provide a public models list endpoint
+        // Return hardcoded list of known Claude models
+        return array(
+            array('id' => 'claude-4-opus-20250514', 'name' => 'Claude 4 Opus (Latest)', 'description' => 'Most powerful reasoning'),
+            array('id' => 'claude-4-sonnet-20250514', 'name' => 'Claude 4 Sonnet', 'description' => 'Best balance speed/quality'),
+            array('id' => 'claude-3-5-sonnet-20241022', 'name' => 'Claude 3.5 Sonnet', 'description' => 'Previous generation'),
+            array('id' => 'claude-3-5-haiku-20241022', 'name' => 'Claude 3.5 Haiku', 'description' => 'Lightning fast responses')
+        );
     }
 }
 
@@ -110,6 +235,18 @@ class TAICS_Provider_Google {
         
         return trim($data['candidates'][0]['content']['parts'][0]['text']);
     }
+
+    public static function get_available_models($api_key) {
+        // Google doesn't provide a public models list endpoint
+        // Return hardcoded list of known Google models
+        return array(
+            array('id' => 'gemini-2.5-pro', 'name' => 'Gemini 2.5 Pro (Latest)', 'description' => 'Advanced reasoning & multimodal'),
+            array('id' => 'gemini-2.0-flash', 'name' => 'Gemini 2.0 Flash', 'description' => 'Fast multimodal processing'),
+            array('id' => 'gemini-1.5-pro', 'name' => 'Gemini 1.5 Pro', 'description' => 'Large context window'),
+            array('id' => 'gemini-1.5-flash', 'name' => 'Gemini 1.5 Flash', 'description' => 'Fast & efficient'),
+            array('id' => 'gemini-1.0-pro', 'name' => 'Gemini 1.0 Pro', 'description' => 'Stable & reliable')
+        );
+    }
 }
 
 class TAICS_Provider_Deepseek {
@@ -141,6 +278,17 @@ class TAICS_Provider_Deepseek {
         $content = trim($data['choices'][0]['message']['content']);
         return $content;
     }
+
+    public static function get_available_models($api_key) {
+        // DeepSeek doesn't provide a public models list endpoint
+        // Return hardcoded list of known DeepSeek models
+        return array(
+            array('id' => 'deepseek-r1', 'name' => 'DeepSeek R1 (Latest)', 'description' => 'Advanced reasoning at low cost'),
+            array('id' => 'deepseek-v3', 'name' => 'DeepSeek V3', 'description' => 'General purpose model'),
+            array('id' => 'deepseek-coder', 'name' => 'DeepSeek Coder', 'description' => 'Coding specialist'),
+            array('id' => 'deepseek-chat', 'name' => 'DeepSeek Chat', 'description' => 'Conversational AI')
+        );
+    }
 }
 
 class TAICS_Provider_Cohere {
@@ -171,6 +319,17 @@ class TAICS_Provider_Cohere {
         
         $content = trim($data['text']);
         return $content;
+    }
+
+    public static function get_available_models($api_key) {
+        // Cohere doesn't provide a public models list endpoint
+        // Return hardcoded list of known Cohere models
+        return array(
+            array('id' => 'command-r-plus', 'name' => 'Command R+ (Latest)', 'description' => 'Enhanced reasoning and longer context'),
+            array('id' => 'command-r', 'name' => 'Command R', 'description' => 'General conversation and generation'),
+            array('id' => 'command-light', 'name' => 'Command Light', 'description' => 'Fast and lightweight'),
+            array('id' => 'command-nightly', 'name' => 'Command Nightly', 'description' => 'Experimental features and improvements')
+        );
     }
 }
 

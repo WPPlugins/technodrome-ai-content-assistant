@@ -56,8 +56,9 @@
             $(document).on('blur', '.taics-video-url-input, .taics-video-title-input', function(e) {
                 const $input = $(e.target);
                 const slot = $input.data('slot');
-                console.log(`[VIDEO MANAGER] Blur detected on slot ${slot}. Triggering save.`);
-                self.saveVideoData();
+                console.log(`[VIDEO MANAGER] Blur detected on slot ${slot}. Triggering autosave.`);
+                // AUTOSAVE REVOLUCIJA: Triggeruj autosave event umesto direktnog čuvanja
+                $(document).trigger('taics_video_changed.autosave', [slot, self.getValue()]);
             });
 
             // Handle remove button clicks
@@ -72,82 +73,28 @@
         },
 
         /**
-         * Load video data from server via AJAX
+         * Load video data from profile (v3.4.0 - AutoSave REVOLUCIJA)
+         * Videos are now loaded through profile system, not separate AJAX
          */
         loadVideoData: function() {
-            const self = this;
-            if (!window.taicsData || !window.taicsData.ajax_url || !window.taicsData.nonce) {
-                console.error('[VIDEO MANAGER] taicsData object not found. Aborting load.');
-                return;
-            }
-
-            $.ajax({
-                url: window.taicsData.ajax_url,
-                type: 'POST',
-                data: {
-                    action: 'taics_load_video_data',
-                    user_id: window.taicsData.user.id,
-                    nonce: window.taicsData.nonce
-                },
-                success: function(response) {
-                    if (response.success && response.data && response.data.video_data) {
-                        console.log('[VIDEO MANAGER] Data loaded successfully:', response.data.video_data);
-                        self.videoData = response.data.video_data;
-                        self.updateUI();
-                    } else {
-                        console.log('[VIDEO MANAGER] No existing video data found. Initializing with empty data.');
-                        self.videoData = {
-                            'video-url-1': '',
-                            'video-title-1': '',
-                            'video-url-2': '',
-                            'video-title-2': ''
-                        };
-                        self.updateUI();
-                    }
-                },
-                error: function(xhr, status, error) {
-                    console.error('[VIDEO MANAGER] AJAX Error while loading data:', status, error);
-                    console.error(xhr.responseText);
-                }
-            });
+            console.log('[VIDEO MANAGER] v3.4.0: Videos are loaded from profile via AutoSave system');
+            // Initialize with empty data - profile will be loaded separately
+            this.videoData = {
+                'video-url-1': '',
+                'video-title-1': '',
+                'video-url-2': '',
+                'video-title-2': ''
+            };
+            this.updateUI();
         },
 
         /**
-         * Save video data to server via AJAX
+         * Save video data (v3.4.0 - AutoSave REVOLUCIJA)
+         * Videos are now saved through AutoSave system, not separate AJAX
          */
         saveVideoData: function() {
-            const self = this;
-            if (!window.taicsData || !window.taicsData.ajax_url || !window.taicsData.nonce) {
-                console.error('[VIDEO MANAGER] taicsData object not found. Aborting save.');
-                return;
-            }
-
-            console.log('[VIDEO MANAGER] Attempting to save video data...', this.videoData);
-            
-            $.ajax({
-                url: window.taicsData.ajax_url,
-                type: 'POST',
-                data: {
-                    action: 'taics_save_video_data',
-                    user_id: window.taicsData.user.id,
-                    video_data: this.videoData,
-                    nonce: window.taicsData.nonce
-                },
-                success: function(response) {
-                    if (response.success) {
-                        console.log('[VIDEO MANAGER] Data saved successfully.');
-                        self.showSaveIndicator();
-                    } else {
-                        console.error('[VIDEO MANAGER] Server responded with an error:', response.data);
-                        alert('Error saving video data. Please check the console.');
-                    }
-                },
-                error: function(xhr, status, error) {
-                    console.error('[VIDEO MANAGER] AJAX Error while saving data:', status, error);
-                    console.error(xhr.responseText);
-                    alert('Could not save video data. Please check your connection.');
-                }
-            });
+            console.log('[VIDEO MANAGER] v3.4.0: Videos saved through AutoSave system');
+            // Saving is now handled by AutoSave, this method is kept for compatibility
         },
         
         /**
@@ -239,7 +186,59 @@
             this.videoData[`video-url-${slot}`] = '';
             this.videoData[`video-title-${slot}`] = '';
             this.updateUI();
-            this.saveVideoData(); // Persist the removal
+            // AUTOSAVE REVOLUCIJA: Triggeruj autosave event umesto direktnog čuvanja
+            $(document).trigger('taics_video_removed.autosave', [slot, this.getValue()]);
+        },
+
+        /**
+         * Get video data in the format expected by profile system
+         */
+        getValue: function() {
+            const videos = [];
+            for (let i = 1; i <= 2; i++) {
+                const url = this.videoData[`video-url-${i}`] || '';
+                const title = this.videoData[`video-title-${i}`] || '';
+
+                if (url && this.isValidVideoUrl(url)) {
+                    videos.push({
+                        slot: i,
+                        platform: this.getVideoPlatform(url),
+                        url: url,
+                        title: title || ''
+                    });
+                }
+            }
+            return videos;
+        },
+
+        /**
+         * Load video data from profile system
+         */
+        setValue: function(videosData) {
+            if (!Array.isArray(videosData)) {
+                return;
+            }
+
+            // Reset all video data first
+            this.videoData = {
+                'video-url-1': '',
+                'video-title-1': '',
+                'video-url-2': '',
+                'video-title-2': ''
+            };
+
+            // Load from array
+            videosData.forEach(video => {
+                if (video && video.slot && video.url) {
+                    const slot = parseInt(video.slot, 10);
+                    if (slot >= 1 && slot <= 2) {
+                        this.videoData[`video-url-${slot}`] = video.url;
+                        this.videoData[`video-title-${slot}`] = video.title || '';
+                    }
+                }
+            });
+
+            this.updateUI();
         },
 
         /**

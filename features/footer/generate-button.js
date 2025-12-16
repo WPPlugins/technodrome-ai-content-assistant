@@ -31,6 +31,7 @@
             const activeProfileId = window.TAICS_Profile_Buttons ? window.TAICS_Profile_Buttons.activeProfile : null;
             const topic = $('#taics-topic').val().trim();
             const publish = $('#taics-publish-toggle').hasClass('taics-toggle-on');
+            const generateAIImage = $('#taics-ai-image-toggle').hasClass('taics-toggle-on') ? '1' : '0'; // AI Image Generation flag (v3.3.0)
 
             if (topic.length < 3) {
                 this.showNotification('Please enter a content title (minimum 3 characters).', 'error');
@@ -42,7 +43,13 @@
             if (window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function') {
                 photos = window.TAICS_Photo_Positions.getValue();
             }
-            
+
+            // AUTOSAVE REVOLUCIJA: Collect videos from profile
+            let videos = [];
+            if (window.TaicsVideoManager && typeof window.TaicsVideoManager.getValue === 'function') {
+                videos = window.TaicsVideoManager.getValue();
+            }
+
             const webSources = (window.TAICS_Websources_Input && typeof window.TAICS_Websources_Input.getValue === 'function')
                                 ? window.TAICS_Websources_Input.getValue()
                                 : [];
@@ -57,8 +64,10 @@
                 layoutTemplate = { template_id: parseInt(templateId) };
             }
 
-            // Videos are loaded from backend via get_global_video_data() in ajax-handler.php
-            let videosData = {};
+            // AUTOSAVE REVOLUCIJA: Add videos to layout template
+            if (videos && videos.length > 0) {
+                layoutTemplate.videos = videos;
+            }
 
             if (!activeProfileId) {
                 this.showNotification('No active profile selected. Please select or create a profile.', 'warning');
@@ -69,6 +78,7 @@
                 topic: topic,
                 active_profile_id: activeProfileId,
                 publish: publish,
+                generate_ai_image: generateAIImage, // AI Image Generation flag (v3.3.0)
                 photos: photos, // Add collected photos
                 web_sources: webSources, // Add collected web sources
                 layout_template: layoutTemplate // Add collected layout settings
@@ -121,6 +131,7 @@
                 topic: generationData.topic,
                 active_profile_id: generationData.active_profile_id,
                 publish: generationData.publish,
+                generate_ai_image: generationData.generate_ai_image, // AI Image Generation flag (v3.3.0)
                 photos: generationData.photos, // Pass photos to backend
                 web_sources: generationData.web_sources, // Pass web sources to backend
                 layout_template: generationData.layout_template // Pass layout template to backend
@@ -144,7 +155,13 @@
                 const articleTitle = response.data?.title || 'Article';
                 const truncatedTitle = articleTitle.length > 40 ? articleTitle.substring(0, 37) + '...' : articleTitle;
                 this.showNotification(`Article "${truncatedTitle}" generated successfully!`, 'success', 5000);
-                
+
+                // Show AI image generation status if applicable
+                if (response.data?.ai_image_message) {
+                    const imageType = response.data?.ai_image_generated ? 'success' : 'info';
+                    this.showNotification(response.data.ai_image_message, imageType, 4000);
+                }
+
                 // Emit event to notify history tab to refresh
                 $(document).trigger('taics_content_generated');
 

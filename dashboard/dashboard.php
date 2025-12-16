@@ -63,27 +63,8 @@ if (empty($taics_categories)) {
     $taics_categories = array((object)array('term_id' => 1, 'name' => 'Uncategorized'));
 }
 
-// Prepare JavaScript data
-$taics_dashboard_data = array(
-    'ajax_url' => admin_url('admin-ajax.php'),
-    'nonce' => wp_create_nonce('taics_dashboard_nonce'),
-    'user_id' => $taics_user_id,
-    'user_plan' => $taics_user_plan,
-    'categories' => $taics_categories,
-    'languages' => $taics_languages,
-    'ai_models' => $taics_ai_models,
-    'stats' => $taics_stats,
-    'classes_available' => array(
-        'settings' => !empty($taics_settings),
-        'generator' => !empty($taics_generator),
-        'language_handler' => !empty($taics_language_handler),
-        'ai_providers' => !empty($taics_ai_providers),
-        'license_manager' => !empty($taics_license_manager)
-    )
-);
-
-// Localize script data
-wp_localize_script('taics-dashboard-js', 'taics_dashboard', $taics_dashboard_data);
+// Note: taicsData is already localized in technodrome-ai-content-assistant.php main plugin file
+// with proper nonce, ajax_url, and all necessary data. No need to duplicate here.
 
 $taics_generate_data = array(
     'languages' => $taics_languages,

@@ -127,6 +127,9 @@
                     // User is typing - always yellow light until manual check
                     $light.removeClass('status-empty status-valid').addClass('status-typing');
                 }
+
+                // v3.4.2: Trigger AutoSave on input change - sources are being edited
+                $(document).trigger('taics_websources_changed.autosave');
             }.bind(this));
             console.log('TAICS_Websources_Input: Input events bound');
 
@@ -158,6 +161,9 @@
 
             // Focus on new input
             newSource.find('.taics-web-source-input').focus();
+
+            // v3.4.0: Trigger AutoSave event when source is added
+            $(document).trigger('taics_websources_changed.autosave');
         },
 
         /**
@@ -167,12 +173,23 @@
             e.preventDefault();
 
             const $item = $(e.currentTarget).closest('.taics-web-source-item');
+            const $input = $item.find('.taics-web-source-input');
+            const sourceValue = $input.val().trim();
 
             // Allow removing all sources (they're optional)
-            $item.fadeOut(200, function() {
-                $(this).remove();
+            $item.fadeOut(200, () => {
+                $item.remove();
                 this.updateCounter();
-            }.bind(this));
+
+                // v3.4.2: CRITICAL FIX - Trigger AutoSave AFTER element is removed
+                // This ensures getValue() gets the updated list without the deleted item
+                $(document).trigger('taics_websources_changed.autosave');
+
+                // Show confirmation notification if source had value
+                if (sourceValue && window.TAICS_Notifications) {
+                    window.TAICS_Notifications.show('Source removed and auto-saved', 'info', 2000);
+                }
+            });
         },
 
         /**
@@ -257,6 +274,8 @@
             } catch (error) {
                 // Make sure button gets re-enabled even on error
                 $checkButton.prop('disabled', false).text('🔍 Check the entered websources');
+                // v3.4.0: Trigger AutoSave when Check is done
+                $(document).trigger('taics_websources_changed.autosave');
             }
         },
 
@@ -266,11 +285,11 @@
         showSaveNotificationSummary: function(validCount, totalCount) {
             if (window.TAICS_Notifications) {
                 window.TAICS_Notifications.show(
-                    `✅ ${validCount}/${totalCount} VALID DOMAINS FOUND! You can SAVE THEM TO Profile 1-6`,
+                    `✅ ${validCount}/${totalCount} VALID DOMAINS FOUND! Auto-saved to Profile 1-6`,
                     'success'
                 );
             } else {
-                alert(`✅ ${validCount}/${totalCount} VALID DOMAINS FOUND!\n\nYou can SAVE THEM TO Profile 1-6`);
+                alert(`✅ ${validCount}/${totalCount} VALID DOMAINS FOUND!\n\nAuto-saved to Profile 1-6`);
             }
         },
 
@@ -279,7 +298,7 @@
          */
         showSaveNotificationSummaryWithFallback: function(validCount, totalCount) {
             this.showNotificationWithFallback(
-                `✅ ${validCount}/${totalCount} VALID DOMAINS FOUND! You can SAVE THEM TO Profile 1-6`,
+                `✅ ${validCount}/${totalCount} VALID DOMAINS FOUND! Auto-saved to Profile 1-6`,
                 'success'
             );
         },
@@ -517,6 +536,11 @@
                 }
             });
 
+            // v3.4.2: Debug logging for profile-save verification
+            if (window.console && window.console.log && window.taicsData && window.taicsData.debug_enabled) {
+                console.log('TAICS Web Sources getValue():', sources);
+            }
+
             return sources;
         },
 
@@ -554,7 +578,11 @@
             }
 
             // If no sources provided, add empty slots
+            // v3.4.2: Create empty slots for user to fill in
             if (sourcesArray.length === 0) {
+                sourcesArray = ['', '', '', '', ''];
+            } else if (sourcesArray.every(s => !s || !s.trim())) {
+                // If all sources are empty/whitespace, create 5 empty slots
                 sourcesArray = ['', '', '', '', ''];
             }
 
