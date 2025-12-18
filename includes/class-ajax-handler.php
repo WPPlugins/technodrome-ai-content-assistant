@@ -42,6 +42,7 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_get_scheduler_stats', [__CLASS__, 'handle_get_scheduler_stats']);
         add_action('wp_ajax_taics_delete_post', [__CLASS__, 'handle_delete_post']);
         add_action('wp_ajax_taics_get_available_models', [__CLASS__, 'handle_get_available_models']);
+        add_action('wp_ajax_taics_clear_model_cache', [__CLASS__, 'handle_clear_model_cache']);
     }
 
     public static function get_instance() {
@@ -1138,30 +1139,13 @@ class TAICS_Ajax_Handler {
         }
 
         try {
-            require_once plugin_dir_path(__FILE__) . 'class-ai-providers.php';
+            // v3.5.0: Use new Model Manager for dynamic model fetching with caching
+            require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
 
-            $models = [];
-            $is_valid = false;
+            // Get models using Model Manager (handles API calls and caching)
+            $models = TAICS_Model_Manager::get_models($provider, $api_key, false);
 
-            // Route to provider-specific implementation
-            if ($provider === 'openai') {
-                $models = TAICS_Provider_Openai::get_available_models($api_key);
-                $is_valid = !empty($models);
-            } elseif ($provider === 'google') {
-                $models = TAICS_Provider_Google::get_available_models($api_key);
-                $is_valid = !empty($models);
-            } elseif ($provider === 'anthropic') {
-                $models = TAICS_Provider_Anthropic::get_available_models($api_key);
-                $is_valid = !empty($models);
-            } elseif ($provider === 'deepseek') {
-                $models = TAICS_Provider_Deepseek::get_available_models($api_key);
-                $is_valid = !empty($models);
-            } elseif ($provider === 'cohere') {
-                $models = TAICS_Provider_Cohere::get_available_models($api_key);
-                $is_valid = !empty($models);
-            }
-
-            if (!$is_valid) {
+            if (empty($models)) {
                 wp_send_json_error(esc_html__('Invalid API key or unable to retrieve models', 'technodrome-ai-content-assistant'));
                 return;
             }
@@ -1169,11 +1153,74 @@ class TAICS_Ajax_Handler {
             wp_send_json_success([
                 'models' => $models,
                 'provider' => $provider,
-                'api_valid' => true
+                'api_valid' => true,
+                'cached' => false // Frontend can track if models were from cache
             ]);
 
         } catch (Exception $e) {
             wp_send_json_error($e->getMessage());
+        }
+    }
+
+    /**
+     * Handle clear model cache request (v3.5.1)
+     * Clears all WordPress transient caches for AI models
+     *
+     * @since 3.5.1
+     * @return void
+     */
+    public static function handle_clear_model_cache() {
+        // Security check - using footer nonce
+        if (!check_ajax_referer('taics_footer_nonce', 'nonce', false)) {
+            wp_send_json_error(array('message' => 'Security check failed'));
+            return;
+        }
+
+        // Check user permissions
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(array('message' => 'Insufficient permissions'));
+            return;
+        }
+
+        try {
+            // Load Model Manager class if it exists
+            $model_manager_path = plugin_dir_path(__FILE__) . 'class-model-manager.php';
+
+            if (file_exists($model_manager_path)) {
+                require_once $model_manager_path;
+
+                // Clear all provider caches via Model Manager
+                if (class_exists('TAICS_Model_Manager')) {
+                    TAICS_Model_Manager::clear_cache();
+                }
+            } else {
+                // Fallback: Clear transients manually
+                $providers = array('openai', 'anthropic', 'google', 'deepseek', 'cohere', 'groq', 'together', 'mistral');
+                foreach ($providers as $provider) {
+                    delete_transient('taics_models_' . $provider);
+                }
+            }
+
+            // Log the action
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAICS: Model cache cleared by user ID ' . esc_html(get_current_user_id()));
+            }
+
+            wp_send_json_success(array(
+                'message' => 'Model cache cleared successfully',
+                'timestamp' => current_time('mysql')
+            ));
+
+        } catch (Exception $e) {
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAICS: Error clearing model cache: ' . esc_html($e->getMessage()));
+            }
+
+            wp_send_json_error(array(
+                'message' => 'Failed to clear cache: ' . esc_html($e->getMessage())
+            ));
         }
     }
 }

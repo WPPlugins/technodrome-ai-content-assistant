@@ -834,9 +834,21 @@ class TAICS_Content_Generator {
      */
     private static function insert_after_node($dom, $node, $html) {
         if (!$node) return;
+
         $fragment = $dom->createDocumentFragment();
-        @$fragment->appendXML($html);
-    
+
+        // v3.5.0 FIXED: Validate fragment before insertion
+        $xml_loaded = $fragment->appendXML($html);
+
+        // Don't insert empty fragments
+        if ($xml_loaded === false || $fragment->childNodes->length === 0) {
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAICS: Failed to create document fragment from HTML: ' . substr($html, 0, 100));
+            }
+            return;
+        }
+
         if ($node->nextSibling) {
             $node->parentNode->insertBefore($fragment, $node->nextSibling);
         } else {
@@ -849,8 +861,21 @@ class TAICS_Content_Generator {
      */
     private static function insert_before_node($dom, $node, $html) {
         if (!$node) return;
+
         $fragment = $dom->createDocumentFragment();
-        @$fragment->appendXML($html);
+
+        // v3.5.0 FIXED: Validate fragment before insertion
+        $xml_loaded = $fragment->appendXML($html);
+
+        // Don't insert empty fragments
+        if ($xml_loaded === false || $fragment->childNodes->length === 0) {
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAICS: Failed to create document fragment from HTML: ' . substr($html, 0, 100));
+            }
+            return;
+        }
+
         $node->parentNode->insertBefore($fragment, $node);
     }
     

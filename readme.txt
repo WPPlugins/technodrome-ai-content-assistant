@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 3.4.2
+Stable tag: 3.5.1
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,11 +12,11 @@ Professional AI-powered content generation with multiple AI providers, custom wr
 
 == Description ==
 
-Technodrome AI Content Assistant is a powerful content generation plugin that integrates multiple AI providers to help you create high-quality blog posts, pages, and content for your site. This plugin is not affiliated with OpenAI, Anthropic, Google, DeepSeek, or Cohere.
+Technodrome AI Content Assistant is a powerful content generation plugin that integrates 9 AI providers to help you create high-quality blog posts, pages, and content for your site. This plugin is not affiliated with OpenAI, Anthropic, Google, DeepSeek, Cohere, Groq, Together AI, or Mistral.
 
 = Key Features =
 
-* **Multiple AI Providers**: OpenAI GPT-4, Anthropic Claude, Google Gemini, DeepSeek, Cohere
+* **9 AI Providers**: OpenAI GPT-4/5, Anthropic Claude 4.5, Google Gemini 3, DeepSeek V3.5, Cohere Command, Groq Qwen, Together AI, Mistral, Demo Mode
 * **40+ Languages**: Generate content in English, Spanish, French, German, Italian, Portuguese, Russian, Chinese, Japanese, Korean, Arabic, Hindi, and 30+ more languages
 * **Content Types**: Blog posts, pages, product descriptions, reviews, tutorials, news articles
 * **Writing Tones**: Professional, friendly, casual, formal, enthusiastic, informative
@@ -29,11 +29,14 @@ Technodrome AI Content Assistant is a powerful content generation plugin that in
 
 = AI Provider Support =
 
-* **OpenAI**: GPT-4.1, GPT-4.1 Mini, GPT-4o, GPT-4 Turbo
-* **Anthropic**: Claude 4 Opus, Claude 4 Sonnet, Claude 3.5 Sonnet
-* **Google**: Gemini 2.5 Pro, Gemini 2.0 Flash, Gemini 1.5 Pro
-* **DeepSeek**: DeepSeek R1, DeepSeek V3, DeepSeek Coder
-* **Cohere**: Command R+, Command R, Command Light
+* **OpenAI**: GPT-5.2, GPT-5.1, GPT-4.1, GPT-4.1-Mini, GPT-4o, GPT-4-Turbo, O3, O1, DALL-E 3 (Images)
+* **Anthropic**: Claude 4.5 Opus, Claude 4.5 Sonnet, Claude 4.5 Haiku, Claude 3.5 Sonnet, Claude 3.5 Haiku
+* **Google**: Gemini 3 Pro, Gemini 2.5 Pro, Gemini 2.5 Flash Lite, Gemini 2.0 Flash Lite, Gemini 1.5 Pro
+* **DeepSeek**: DeepSeek V3.5, DeepSeek V3.2, DeepSeek V3, DeepSeek R1, DeepSeek R1 Distill
+* **Cohere**: Command A 03, Command R+, Command R, Command Light
+* **Groq**: Qwen QWQ 32B, Llama 3.3 70B, DeepSeek R1 Distill Llama, Mixtral 8x7B
+* **Together AI**: Nvidia Nemotron 3 Nano (and more)
+* **Mistral**: Mistral Large, Mistral Small, Codestral, Mistral Nemo, Ministral 8B
 
 = Use Cases =
 
@@ -132,6 +135,45 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 6. Settings and configuration panel 
 
 == Changelog ==
+
+= 3.5.1 - 2025-12-18 =
+* **CRITICAL BUG FIX:** Fixed API model loading logic - API models are now always used when available
+* **NEW FEATURE:** Clear Model Cache button in dashboard footer for instant cache refresh
+* **SECURITY:** Fixed nonce verification for cache clearing AJAX handler
+* **USER BENEFIT:** No more waiting 24 hours for new models to appear - click button to refresh instantly
+
+= 3.5.0 - 2025-12-16 =
+* **CRITICAL FIX:** Anthropic API Key Validation - Changed from expensive API calls to format-only validation
+* **CRITICAL FIX:** Image Generation Empty Fragment Warning - Fixed DOMNode errors and added proper validation
+* **NEW:** Support for 9 AI providers (Demo, OpenAI, Anthropic, Google, DeepSeek, Cohere, Groq, Together, Mistral)
+* **IMPROVEMENT:** All providers working correctly with proper error handling and validation
+
+= 3.3.3 - 2025-12-13 =
+* **FIX:** OpenAI Model Capability Detection - Fixed image generation toggle for correct models
+* **TECHNICAL:** Removed invalid model 'gpt-4' from image capable models list
+
+= 3.3.2 - 2025-12-13 =
+* **FIX:** Photo Positions Null Container Error - Fixed crashes when generating articles without photo slots
+* **IMPROVEMENT:** Articles now generate successfully with or without template photo slots
+
+= 3.3.1 - 2025-12-13 =
+* **CRITICAL FIX:** API Key Sanitization Bug - API keys were being corrupted by sanitize_text_field()
+* **FIX:** Fixed API key validation regex patterns for all providers
+* **IMPROVEMENT:** All API keys now work correctly without corruption
+
+= 3.3.0 - 2025-12-13 =
+* **NEW FEATURE:** AI Image Generation with DALL-E 3 - Automatically generate featured images for articles
+* **NEW:** AI Image Toggle in Generate tab with model capability detection
+* **NEW:** WordPress Media Library Integration - Generated images saved automatically
+* **NEW:** Visual capability indicators (✓ for supported, ✗ for unsupported models)
+* **SUPPORTED:** All OpenAI models support AI image generation with DALL-E 3
+* **LICENSE:** AI Image Generation is FREE for all users (not PREMIUM)
+
+= 3.2.9 - 2025-12-09 =
+* **NEW FEATURE:** Schedule Publishing Template Support - Scheduled articles now use selected template
+* **FIX:** Schedule Publishing processes images based on template layout
+* **FIX:** Fixed category assignment for scheduled articles
+* **IMPROVEMENT:** Removed duplicate Category dropdown from form
 
 = 3.2.7 - 2025-11-22 =
 * **PRODUCTION CLEANUP:** Complete cleanup of debug code and development artifacts for production deployment

@@ -471,12 +471,59 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     transform: translateX(0px) !important;
 }
 
-/* ===== API STATUS BUTTON ===== */
-.taics-api-status-container {
+/* ===== BUTTONS ROW: Clear Cache + API Status (v3.5.1) ===== */
+.taics-buttons-row {
     width: auto;
     margin-top: 2px;
     display: flex;
     justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Clear Model Cache Button */
+.taics-cache-btn {
+    width: auto;
+    min-width: 160px;
+    height: 28px;
+    border: 1px solid var(--taics-border);
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 9px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: relative;
+    text-transform: uppercase;
+    letter-spacing: 0.2px;
+    padding: 0 12px;
+    background: var(--taics-bg-secondary);
+    color: var(--taics-text-primary);
+}
+
+.taics-cache-btn:hover {
+    background: var(--taics-bg-tertiary);
+    border-color: var(--taics-primary);
+    color: var(--taics-primary);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+}
+
+.taics-cache-btn:active {
+    transform: translateY(0);
+}
+
+.taics-cache-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ===== API STATUS BUTTON ===== */
+.taics-api-status-container {
+    display: none;
 }
 
 .taics-api-status-btn {

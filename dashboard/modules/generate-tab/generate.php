@@ -74,13 +74,17 @@ if (class_exists('TAICS_Language_Handler')) {
 }
 
 if (!isset($taics_ai_models)) {
+    // v3.5.1: Updated fallback models to Dec 2025 latest versions
     $taics_ai_models = array(
-        'demo' => array('Demo Mode'),
-        'openai' => array('gpt-4', 'gpt-3.5-turbo'),
-        'anthropic' => array('claude-3-opus', 'claude-3-sonnet'),
-        'google' => array('gemini-1.5-pro', 'gemini-1.5-flash'),
-        'deepseek' => array('deepseek-chat', 'deepseek-coder'),
-        'cohere' => array('command-r-plus', 'command-r')
+        'demo' => array('Enhanced Demo v2.0'),
+        'openai' => array('gpt-5.2', 'gpt-5.1', 'gpt-4.1-mini', 'gpt-4.1', 'gpt-4o', 'gpt-4-turbo', 'o3', 'o1', 'dall-e-3'),
+        'anthropic' => array('claude-opus-4-5-20251101', 'claude-sonnet-4-5-20250929', 'claude-haiku-4-5-20251001', 'claude-3-5-sonnet-20241022', 'claude-3-5-haiku-20241022'),
+        'google' => array('gemini-3-pro', 'gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-pro', 'gemini-1.5-flash'),
+        'deepseek' => array('deepseek-v3.5', 'deepseek-v3.2', 'deepseek-v3', 'deepseek-r1', 'deepseek-r1-distill'),
+        'cohere' => array('command-a-03-2025', 'command-r-plus', 'command-r', 'command-light', 'command-nightly'),
+        'groq' => array('llama-3.3-70b-versatile', 'qwen-qwq-32b-preview', 'qwen-2.5-coder-32b', 'qwen-2.5-32b', 'deepseek-r1-distill-llama-70b', 'mixtral-8x7b-32768'),
+        'together' => array('openai/gpt-4-turbo', 'openai/gpt-3.5-turbo', 'google/gemini-pro', 'nvidia/nemotron-3-nano', 'meta-llama/Meta-Llama-3.1-405B-Instruct', 'meta-llama/Meta-Llama-3.1-70B-Instruct', 'meta-llama/Meta-Llama-3.1-8B-Instruct', 'Qwen/Qwen2.5-72B-Instruct', 'Qwen/Qwen2-72B-Instruct', 'deepseek-ai/DeepSeek-V3', 'deepseek-ai/DeepSeek-R1', 'deepseek-ai/DeepSeek-Coder'),
+        'mistral' => array('mistral-large-latest', 'mistral-small-latest', 'codestral-latest', 'mistral-nemo', 'ministral-3b-latest', 'ministral-8b-latest')
     );
 }
 
@@ -294,6 +298,10 @@ foreach ($taics_languages as $taics_lang) {
                             <option value="google" selected><?php esc_html_e('Google (Gemini)', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="deepseek"><?php esc_html_e('DeepSeek', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="cohere"><?php esc_html_e('Cohere', 'technodrome-ai-content-assistant'); ?></option>
+                            <!-- v3.5.0: New providers -->
+                            <option value="groq"><?php esc_html_e('Groq (Ultra-Fast)', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="together"><?php esc_html_e('Together AI (Open Models)', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="mistral"><?php esc_html_e('Mistral AI', 'technodrome-ai-content-assistant'); ?></option>
                         </select>
         </div>
 

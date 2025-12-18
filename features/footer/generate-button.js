@@ -157,9 +157,21 @@
                 this.showNotification(`Article "${truncatedTitle}" generated successfully!`, 'success', 5000);
 
                 // Show AI image generation status if applicable
+                // v3.5.0 FIXED: Better error message detection for image generation
                 if (response.data?.ai_image_message) {
-                    const imageType = response.data?.ai_image_generated ? 'success' : 'info';
-                    this.showNotification(response.data.ai_image_message, imageType, 4000);
+                    let imageType = 'info'; // Default
+                    const msg = response.data.ai_image_message.toLowerCase();
+
+                    // Determine notification type based on message content
+                    if (response.data.ai_image_generated) {
+                        imageType = 'success'; // Successfully generated and saved
+                    } else if (msg.includes('failed') || msg.includes('error')) {
+                        imageType = 'error'; // Generation failed
+                    } else if (msg.includes('does not support') || msg.includes('skipping')) {
+                        imageType = 'warning'; // Provider doesn't support, but not critical
+                    }
+
+                    this.showNotification(response.data.ai_image_message, imageType, 5000);
                 }
 
                 // Emit event to notify history tab to refresh

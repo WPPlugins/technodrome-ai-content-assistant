@@ -168,8 +168,18 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
                 </div>
             </div>
 
-            <!-- AI Status Button - Full Width Below Toggles -->
-            <div class="taics-api-status-container">
+            <!-- Buttons Row: Clear Model Cache + AI Status (v3.5.1) -->
+            <div class="taics-buttons-row">
+                <!-- Clear Model Cache Button -->
+                <button
+                    type="button"
+                    id="taics-clear-model-cache"
+                    class="taics-cache-btn"
+                    title="<?php esc_attr_e('Clear cached AI models and load fresh model lists', 'technodrome-ai-content-assistant'); ?>">
+                    <?php esc_html_e('Clear Model Cache', 'technodrome-ai-content-assistant'); ?>
+                </button>
+
+                <!-- AI Status Button -->
                 <button
                     class="taics-api-status-btn taics-api-status-<?php echo esc_attr($taics_current_status['color']); ?>"
                     id="taics-api-status-btn"
@@ -218,8 +228,8 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
 </div>
 
 <?php
-// Only localize script if we're in admin area and script is enqueued
-if (is_admin() && wp_script_is('taics-dashboard-js', 'enqueued')) {
+// Localize footer data in admin area (v3.5.1 - FIXED)
+if (is_admin()) {
     wp_localize_script('taics-dashboard-js', 'taics_footer', array(
         'ajax_url' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('taics_footer_nonce'),
@@ -252,5 +262,48 @@ if (is_admin() && wp_script_is('taics-dashboard-js', 'enqueued')) {
             'profile_incomplete' => __('Profile incomplete', 'technodrome-ai-content-assistant')
         )
     ));
+
+    // Clear cache button handler - v3.5.1
+    $cache_button_script = "
+(function(\$) {
+    \$(document).ready(function() {
+        \$(document).on('click', '#taics-clear-model-cache', function(e) {
+            e.preventDefault();
+            var \$btn = \$(this);
+            var nonce = (window.taics_footer && window.taics_footer.nonce) ? window.taics_footer.nonce : '';
+            if (!nonce) return;
+            var originalText = \$btn.text();
+            \$btn.prop('disabled', true).text('CLEARING...');
+            \$.ajax({
+                url: (window.taics_footer && window.taics_footer.ajax_url) ? window.taics_footer.ajax_url : '/wp-admin/admin-ajax.php',
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    action: 'taics_clear_model_cache',
+                    nonce: nonce
+                },
+                success: function(response) {
+                    if (response.success) {
+                        \$btn.text('DONE!');
+                        setTimeout(function() {
+                            \$btn.prop('disabled', false).text(originalText);
+                            if (window.TAICS_AI_Provider_Select && window.TAICS_AI_Provider_Select.loadModels) {
+                                window.TAICS_AI_Provider_Select.loadModels();
+                                window.TAICS_AI_Provider_Select.updateModelOptions();
+                            }
+                        }, 1500);
+                    } else {
+                        \$btn.prop('disabled', false).text(originalText);
+                    }
+                },
+                error: function() {
+                    \$btn.prop('disabled', false).text(originalText);
+                }
+            });
+        });
+    });
+})(jQuery);
+    ";
+    wp_add_inline_script('taics-dashboard-js', $cache_button_script);
 }
 ?>
