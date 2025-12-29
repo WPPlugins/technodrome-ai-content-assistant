@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 3.5.1
+Stable tag: 3.5.2
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -136,7 +136,7 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 
 == Changelog ==
 
-= 3.5.1 - 2025-12-18 =
+= 3.5.2 - 2025-12-18 =
 * **CRITICAL BUG FIX:** Fixed API model loading logic - API models are now always used when available
 * **NEW FEATURE:** Clear Model Cache button in dashboard footer for instant cache refresh
 * **SECURITY:** Fixed nonce verification for cache clearing AJAX handler

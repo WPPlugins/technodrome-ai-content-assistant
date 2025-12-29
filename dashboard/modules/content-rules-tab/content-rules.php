@@ -1,3 +1,11 @@
+﻿<?php
+/**
+ * Content Rules Tab - Prevent direct access
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+?>
 <!-- Content Rules Tab -->
 <div class="taics-content-rules-layout">
 

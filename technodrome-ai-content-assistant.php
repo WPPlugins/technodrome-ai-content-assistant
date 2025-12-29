@@ -3,13 +3,13 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 3.5.1
+ * Version: 3.5.2
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
  * Domain Path: /languages
  * Requires at least: 6.0
- * Tested up to: 6.8
+ * Tested up to: 6.9
  * Requires PHP: 8.0
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -29,7 +29,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('TAICS_VERSION', '3.5.1'); // AI Provider Improvements, Dynamic Models, New Providers
+define('TAICS_VERSION', '3.5.2'); // License validation fix, Tested up to 6.9
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -164,8 +164,6 @@ class TechnodromeAIContentAssistant {
         // Load Action Scheduler library
         require_once TAICS_PLUGIN_DIR . 'includes/lib/action-scheduler/action-scheduler.php';
     }
-
-
 
     /**
      * Run profile migration (AutoSave Revolution v3.4.0)

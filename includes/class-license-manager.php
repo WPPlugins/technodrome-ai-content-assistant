@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
 
 class TAICS_License_Manager {
     private $option_key = 'taics_license_data';
-    private $cache_expiry = 24 * HOUR_IN_SECONDS; // 24 hours cache
+    private $cache_expiry = 7 * DAY_IN_SECONDS; // 7 days cache
     private static $instance = null;
 
     public function __construct() {
@@ -84,7 +84,7 @@ class TAICS_License_Manager {
             'version' => '2.5.0'
         );
 
-        $response = wp_remote_post('https://technodrome.nasrpskom.com/api/validate-license.php', array(
+        $response = wp_remote_post('https://technodrome.nasrpskom.com/api/licenses/validate-license.php', array(
             'body' => json_encode($data),
             'headers' => array(
                 'Content-Type' => 'application/json'
@@ -110,7 +110,7 @@ class TAICS_License_Manager {
 
         if ($result && isset($result['valid']) && $result['valid']) {
             // Cache valid license with expiry
-            $plan = strtolower($result['license_type']);
+            $plan = strtolower($result['license']['type'] ?? $result['license_type'] ?? 'free');
             $cached_data = array(
                 'license_key' => $license_key,
                 'status' => 'active',

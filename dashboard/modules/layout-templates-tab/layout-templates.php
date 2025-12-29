@@ -1,4 +1,12 @@
-<!-- Layout Templates Tab -->
+﻿<?php
+/**
+ * Layout Templates Tab - Prevent direct access
+ */
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+?>
+
 <?php
 // Get the current user and their plan dynamically. This is the single source of truth.
 $taics_current_user = wp_get_current_user();
@@ -22,6 +30,7 @@ $taics_selected_template = $taics_layout_settings['template_id'] ?? 1;
 // Load saved photo positions from profile data
 $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
 ?>
+<!-- Layout Templates Tab -->
 <div class="taics-layout-templates-content">
 
         <!-- Section Header -->
