@@ -1,1 +1,536 @@
-﻿= 3.5.2 - 2025-12-29 =\r\n* LICENSE FIX: Fixed license type detection - server returns license.type (nested), plugin now reads result['license']['type'] correctly\r\n* VERSION UPDATE: Updated version to 3.5.2\r\n* TESTED UP TO: Updated Tested up to from 6.8 to 6.9\r\n* API PATH: Updated to /api/licenses/validate-license.php\r\n* CACHE: Extended cache from 24h to 7 days\r\n* SECURITY: Added ABSPATH check to content-rules.php and layout-templates.php\r\n\r\n# Changelog  ## 3.5.1 - 2025-12-18 - Critical API Model Loading Fix + Clear Cache Button = * **CRITICAL BUG FIX:** API Model Loading Logic (features/generate-tab/ai-provider-select.js:450)   - Root Cause: fetchModelsFromAPI() was filtering API responses by count - only used API if it had MORE models than hardcoded   - Problem: Valid API responses showing fewer models were IGNORED, users saw hardcoded models instead of actual available ones   - Solution: Changed logic to ALWAYS use API models when API returns valid response, regardless of count   - Impact: Users now see what their API key can actually access, not arbitrary hardcoded list   - Principle: "API models are the source of truth for what's available to this user"  * **FEATURE IMPLEMENTATION:** Clear Model Cache Admin Button (v3.5.1 Complete)   - **Frontend:** Clear Cache button in footer (dashboard/modules/footer/footer.php:174)   - **JavaScript Handler:** handleClearCache() method in ai-provider-select.js:476   - **Backend Handler:** handle_clear_model_cache() in class-ajax-handler.php:1172   - **CSS Styling:** Footer button styling in dashboard/modules/footer/footer.css:485   - **Functionality:** Clears WordPress 24-hour transient cache, reloads fresh API models   - **User Benefit:** No more waiting 24 hours for new models to appear - click button to refresh  * **SECURITY FIX:** Nonce Verification Corrected   - Changed backend nonce from 'taics_ajax_nonce' to 'taics_footer_nonce' to match footer.php   - JavaScript now correctly retrieves nonce from window.taics_footer object  * **DOCUMENTATION:** Comprehensive guides for API model loading system   - CRITICAL_FIX_v3.5.1_SUMMARY.md - Overview and explanation   - CODE_COMPARISON_v3.5.1.md - Before/after code analysis   - AI WordPress USTAV.txt - Updated with detailed troubleshooting  * **TESTING CHECKLIST:**   - [x] API models ALWAYS used when API returns valid response   - [x] Clear Model Cache button clears WordPress transient cache   - [x] Fresh API models loaded after clearing cache   - [x] Fallback to hardcoded ONLY on API error   - [x] Nonce verification works correctly   - [x] Button shows loading state during cache clear   - [x] Notification displays after cache cleared    - Comprehensive Model Updates & Together AI Fix = * **CRITICAL FIX:** Together AI API Key Validation (class-ai-providers.php:526-561)   - Root Cause: Validation was making test API calls that Together AI rejects   - Solution: Changed to format-only regex validation (no test API call needed)   - Result: Together AI keys now accepted and all models load successfully  * **COMPREHENSIVE MODEL UPDATES:** All 8 AI Providers Updated to Dec 2025 Standards    **OpenAI** (ai-provider-select.js:53-65, class-ai-providers.php)   - Added: GPT-5.2 (Latest flagship), GPT-4.1-mini (cost-effective - user requested)   - Updated: GPT-5.1, GPT-4.1, O3 (advanced reasoning), DALL-E 3   - Verified: All models tested against current OpenAI API    **Anthropic Claude** (ai-provider-select.js:66-72, class-ai-providers.php:216-224)   - MAJOR: Added Claude 4.5 versions - claude-opus-4-5-20251101, claude-sonnet-4-5-20250929, claude-haiku-4-5-20251001   - Kept: Claude 3.5 versions for backward compatibility   - Note: These are the actual latest Claude versions as requested    **Google Gemini** (ai-provider-select.js:73-82, class-ai-providers.php:273-286)   - LATEST: Added Gemini 3 Pro (Dec 2025 latest generation)   - Added: Gemini 2.5 Flash Lite and Gemini 2.0 Flash Lite variants   - Verified: All models supported by Google API    **DeepSeek** (ai-provider-select.js:83-89, class-ai-providers.php:348-356)   - Updated: DeepSeek V3.5 (latest), V3.2 improvements, V3 flagship   - Enhanced: R1 reasoning and R1 Distill variants    **Cohere** (ai-provider-select.js:90-96, class-ai-providers.php:420-427)   - NEW: Command A 03 (2025 latest model)   - Kept: Command R+ for backward compatibility    **Groq** (ai-provider-select.js:97-104, class-ai-providers.php:491-501)   - Latest: Qwen QWQ 32B (newest reasoning model)   - Enhanced: Llama 3.3 70B, DeepSeek R1 Distill Llama, Mixtral 8x7B    **Together AI** (ai-provider-select.js:105-112, class-ai-providers.php:551-561)   - NEW: Nvidia Nemotron 3 Nano (latest efficient model)   - Verified: All model IDs match Together AI platform exactly    **Mistral AI** (ai-provider-select.js:113-120, class-ai-providers.php:624-634)   - New: Mistral Nemo (advanced efficient model)   - Added: Ministral 8B (lightweight option)   - Kept: Codestral for specialized code generation  * **SYNCHRONIZATION:** Frontend (ai-provider-select.js) and Backend (class-ai-providers.php) Lists Fully Aligned   - Both show identical model lists for consistency   - Dynamic API loading for OpenAI still works as fallback   - Hardcoded lists serve as reliable defaults  * **KEY IMPROVEMENTS:**   - No more model version lag - all models Dec 2025 current   - Cost-effective options highlighted (GPT-4.1-mini, Mistral variants)   - Better reasoning model support (O3, Claude 4.5, Qwen QWQ, DeepSeek R1)   - Lite variants included for lightweight use cases  ## 3.5.0 - 2025-12-16 - Critical Fixes Final = * **CRITICAL FIX:** Anthropic API Key Validation (class-ai-providers.php:188-227)   - Root Cause: Validation was making expensive live API calls (10+ per session), repeatedly failing   - Solution: Changed to format-only regex validation with 24-hour caching   - Now supports both old (sk-ant-[alphanum]) and new (sk-ant-api03--MT...) key formats   - Eliminates 10+ redundant API calls per profile load * **CRITICAL FIX:** Image Generation Empty Fragment Warning (class-content-generator.php:835-880)   - Root Cause: appendXML() silently failed when image generation failed, creating empty fragments   - Result: insertBefore() threw PHP Warning: "Document Fragment is empty"   - Solution: Added validation checks before XML insertion, proper error logging   - Removed @ suppression operator that was hiding real errors * **ENHANCEMENT:** All 9 providers working correctly (Demo, OpenAI, Anthropic, Google, DeepSeek, Cohere, Groq, Together, Mistral) * **PERFORMANCE:** Eliminated excessive API validation calls via intelligent caching system * **USER EXPERIENCE:** Image generation failures now show clear error messages without PHP warnings * **TESTING CHECKLIST:**   - [ ] Anthropic key (new format sk-ant-api03--MT...) accepted without errors   - [ ] No spam error logs for API validation (reduced from 12+ to 0)   - [ ] All providers load models without excessive API calls   - [ ] Image generation errors show proper notifications   - [ ] No PHP DOMNode warnings in error logs  ## 3.3.3 - 2025-12-13 = * **FIX:** OpenAI Model Capability Detection - Fixed bug where non-existent 'gpt-4' was in image capable models list * **BUG:** Toggle was enableing/disabling incorrectly because model list didn't match actual available models * **TECHNICAL:** Removed invalid 'gpt-4' from imageCapableModels array in ai-provider-select.js (line 490-496) * **VERIFIED MODELS:** gpt-4.1, gpt-4.1-mini, gpt-4o, gpt-4-turbo, gpt-3.5-turbo all support AI image generation * **RESULT:** AI Image toggle now correctly reflects model capabilities  ## 3.3.2 - 2025-12-13 = * **FIX:** Photo Positions Null Container Error - Fixed "can't access property find" error when generating articles without photo slots * **FIX:** Added null-safety guards to photo-positions.js to prevent crashes when module not initialized * **TECHNICAL:** Added null checks in clearImagePreview(), updateImagePreview(), updateStatus() functions * **TECHNICAL:** Enhanced getValue() to safely handle uninitialized module state * **TECHNICAL:** Enhanced setValue() to store data without UI updates when container not initialized * **RESULT:** Articles now generate successfully with or without template photo slots (Opcija A - AI images separate from photo slots) * **NOTE:** AI Image Generation remains independent of photo slot system - featured images and photo positions don't mix  ## 3.3.1 - 2025-12-13 = * **CRITICAL FIX:** API Key Sanitization Bug - Fixed critical issue where API keys were being corrupted by sanitize_text_field() function * **CRITICAL FIX:** OpenAI API validation - Fixed regex pattern to allow hyphens and underscores in OpenAI API keys (sk-[a-zA-Z0-9_-]) * **TECHNICAL:** Updated class-profile-manager.php to NOT sanitize API keys during profile load * **TECHNICAL:** Updated class-ajax-handler.php ajax_save_profile() to preserve API keys without sanitization * **TECHNICAL:** Updated class-ajax-handler.php ajax_save_profile_simple() to preserve API keys without sanitization * **TECHNICAL:** Fixed api-status.js validation regex for all providers (OpenAI, DeepSeek, Anthropic, Google, Cohere) * **TECHNICAL:** Removed unused variables in api-status.js (provider and model parameters) * **RESULT:** All API keys now work correctly without corruption - Fixes "INVALID API KEY" error even with valid keys * **NOTE:** This fix ensures API keys with special characters are preserved and not modified during storage/retrieval  ## 3.3.0 - 2025-12-13 = * **NEW FEATURE:** AI Image Generation with DALL-E 3 - Automatically generate featured images for articles using OpenAI's DALL-E 3 * **NEW:** AI Image Toggle in Generate tab - Enable/disable AI image generation with a simple toggle button * **NEW:** Model Capability Detection - Real-time detection showing which AI models support image generation * **NEW:** Visual Capability Indicators - Green checkmark for supported models, red X for unsupported models * **NEW:** Non-blocking Implementation - Article generation continues even if image generation fails * **NEW:** WordPress Media Library Integration - Generated images are automatically saved to Media Library * **NEW:** Featured Image Auto-attach - Generated images are set as featured images for articles * **TECHNICAL:** Added TAICS_AI_Image_Generator service class for centralized image generation logic * **TECHNICAL:** Added generate_image() method to OpenAI provider for DALL-E 3 API integration * **TECHNICAL:** Extended AJAX handler to accept generate_ai_image parameter * **TECHNICAL:** Added ai-image-toggle.js module following existing toggle pattern * **TECHNICAL:** Added model capability detection in ai-provider-select.js * **TECHNICAL:** Updated generate-button.js to collect AI image flag and send to backend * **TECHNICAL:** Added comprehensive CSS styles for AI Image capability messages * **SUPPORTED MODELS:** All OpenAI models (gpt-4.1, gpt-4.1-mini, gpt-4o, gpt-4-turbo, gpt-4, gpt-3.5-turbo) support AI image generation * **LICENSE:** AI Image Generation feature is FREE for all users (not PREMIUM) * **NOTE:** Single OpenAI API key works for both text generation (GPT models) and image generation (DALL-E 3)  ## 3.2.9 - 2025-12-09 = * **NEW FEATURE:** Schedule Publishing Template Support - Scheduled articles now use the selected template from profile (Templates 1-6) * **FIX:** Schedule Publishing now processes images based on template layout (Templates 2-5) * **FIX:** Schedule Publishing Category - Category is now taken from profile instead of duplicate form field * **FIX:** Fixed "Undefined array key 'category_id'" error in scheduled articles listing * **FIX:** Fixed "Array to string conversion" error in template processing for scheduled posts * **IMPROVEMENT:** Removed duplicate Category dropdown from Schedule Publishing form to avoid confusion * **IMPROVEMENT:** Schedule Publishing now uses all static settings from profile (language, tone, length, category, AI settings) * **TECHNICAL:** Added template processing to generate_content_only() function * **TECHNICAL:** Added user_id parameter to scheduler for accessing global resources (photos/videos) * **TECHNICAL:** Category retrieval from profile in AJAX handler for scheduled articles statistics * **NOTE:** Video embedding in scheduled articles requires further optimization (planned for future update)  ## 3.2.7 - 2025-11-22 = * **PRODUCTION CLEANUP:** Complete cleanup of debug code and development artifacts for production deployment * **CLEANUP:** Removed all `error_log()`, `print_r()`, `var_dump()` debug functions from PHP files * **CLEANUP:** Removed suvišni `console.log()` debug pozivi sa emoji oznakama iz JavaScript fajlova * **CLEANUP:** Očišćeni svi `[DEBUG]` označeni pozivi iz advanced-template.js (50+ linija) * **CLEANUP:** Optimizovano enqueueing JavaScript fajlova u glavnom plugin fajlu * **CLEANUP:** Očišćeni debug pozivi iz photo-positions.js, generate-button.js, profile-buttons.js * **CLEANUP:** Očišćeni debug pozivi iz dashboard.js, websources-input.js, bulk-generator.js * **OPTIMIZATION:** Code optimization for better performance and WordPress standards compliance * **PREPARATION:** Priprava za buduće radove na vizuelnom poboljšanju templatea 1-6 * **PREPARATION:** Priprava za fix koda generisanja članaka sa slikama i videom * **TECHNICAL:** Kod je sada production-ready bez suvišnih debug izlaza  ## 3.2.6 - 2025-11-20 = * **CRITICAL FIX:** UTF-8 Encoding Issue - Resolved critical bug where Serbian Cyrillic characters were appearing garbled in generated articles (e.g., "oÅ¡aniÄka Banja" instead of "Jošanička Banja") * **FIX:** Removed problematic `mb_convert_encoding()` functions that were converting UTF-8 text to HTML entities and back, causing character corruption * **FIX:** Updated DOMDocument handling in content generator to preserve original UTF-8 encoding without unnecessary conversions * **FIX:** Removed UTF-8 encoding conversions from all AI provider classes (OpenAI, Anthropic, DeepSeek, Cohere) * **IMPROVEMENT:** Serbian and other non-Latin characters now display correctly in both demo and AI-generated content * **IMPROVEMENT:** Video embed codes now maintain proper encoding in generated articles * **NEW FEATURE:** Global Video System - Implemented new global video management with 2 video slots that can be added to Custom Template 6 * **NEW FEATURE:** Video Slot Integration - Videos are now stored globally and can be referenced by slot number in Template 6 Custom Builder * **NEW FEATURE:** Auto-Save Video - Videos automatically save when user clicks outside of input field (blur event) * **NEW FEATURE:** Video Platform Support - Supports YouTube, Vimeo, TikTok, X/Twitter, and Instagram with automatic embed conversion * **TECHNICAL:** Simplified content processing to use WordPress's built-in UTF-8 handling instead of manual encoding conversions  ## 3.2.5 - 2025-11-04 = * **ENHANCEMENT:** Web Sources Enhancement for Premium Users - Improved web sources validation and integration for AI content generation * **IMPROVEMENT:** Enhanced URL validation system with fixed infinite checking loop issue - button now properly returns to normal state after validation * **IMPROVEMENT:** Web sources are now properly integrated into AI prompts for premium generation modes (ai_with_rules and rules_only) * **IMPROVEMENT:** Fixed validation logic to prevent "checking" state from persisting indefinitely * **TECHNICAL:** Replaced jQuery each() with JavaScript for loop for synchronous validation in websources-input.js * **TECHNICAL:** Enhanced error handling and user feedback for web sources input validation  ## Version 3.2.3 - Custom Builder Template 6 Preview Persistence Fix (2025-10-16) ### CRITICAL FIXES - **Custom Builder Template 6 Preview Persistence:** Fixed critical issue where canvas preview was not persisting after user login and profile switching   - **Root Cause:** Timing issue between JavaScript module initialization and profile data loading   - **Solution:** Enhanced `advanced-template.js` with dedicated `handlePreloadedCanvasData()` function that runs after initialization   - **Implementation:** Added 300ms timeout check to ensure canvas data loads even when plugin initializes on different tabs  ### MAJOR IMPROVEMENTS - **Canvas Data Loading Logic:** Complete overhaul of canvas initialization flow   - **New Method:** `handlePreloadedCanvasData()` checks for existing canvas data and Template 6 selection   - **Timing Fix:** Canvas now loads immediately if Template 6 is active and data exists   - **Fallback:** Graceful handling for scenarios where canvas data is not yet available - **Enhanced Event Handling:** Improved template and profile change event processing   - **Template Switching:** Canvas data auto-loads when user switches to Template 6   - **Profile Changes:** Immediate canvas restoration when switching between profiles   - **Initial Load:** Proper canvas initialization on page load if Template 6 is selected - **Robust Data Validation:** Enhanced canvas data validation and error handling   - **Input Validation:** Strict validation for canvas data format and structure   - **Error Handling:** Try-catch blocks with detailed error logging for each element   - **Data Recovery:** Graceful handling of corrupted or missing element data - **Improved User Experience:** Enhanced notifications and feedback   - **Debug Logging:** Detailed console logs for canvas operations and data flow   - **User Feedback:** Clear status messages during canvas loading and operations   - **Persistence Guarantee:** Users now see their saved layouts immediately after login  ### TECHNICAL CHANGES - **JavaScript File:** `features/layout-templates-tab/advanced-template.js`   - **New Function:** `handlePreloadedCanvasData()` - Centralized canvas data loading logic   - **Enhanced `init()`:** Added timeout call to `handlePreloadedCanvasData()`   - **Improved `setValue()`:** Better validation, error handling, and element rendering   - **Robust `saveCanvasData()`:** Enhanced validation and safe data extraction   - **Enhanced `getValue()`:** Better handling of edge cases and empty data   - **New Helper:** `clearCanvasDisplay()` - Safe canvas clearing with data preservation - **Profile Integration:** Enhanced data flow between profile loading and canvas rendering   - **Event System:** Improved `taics_template_changed` and `taics_profile_changed` event handling   - **Data Flow:** Profile data → TAICS_Advanced_Template.canvasData → Canvas rendering   - **Timing Synchronization:** Proper sequencing of profile data loading and canvas initialization - **Security Enhancements:** Improved canvas data sanitization and validation   - **Input Validation:** Strict type checking for canvas data arrays   - **Element Validation:** Validation of element types and required fields   - **Config Validation:** Safe handling of element configuration data  ### FIXES RESOLVED 1. **Login Issue:** Canvas preview not showing after user login 2. **Profile Switch:** Canvas layout not restoring when switching profiles 3. **Template Switch:** Canvas not loading when switching to Template 6 from other templates 4. **Tab Navigation:** Canvas data loss when navigating between different plugin tabs 5. **Timing Issues:** Race conditions between module initialization and data loading 6. **Data Corruption:** Graceful handling of missing or invalid canvas data 7. **Empty Canvas:** Proper placeholder display when canvas data is empty  ### USER IMPACT - **No More Canvas Loss:** Template 6 layouts now persist across all user actions - **Instant Loading:** Canvas preview loads immediately after login or profile switch - **Seamless Experience:** Users no longer need to rebuild custom layouts after login - **Reliable Functionality:** Canvas data is preserved in all scenarios and edge cases - **Better Feedback:** Clear status indicators and logging for troubleshooting  ### DEVELOPER NOTES This fix addresses a critical user experience issue that was preventing Template 6 from being usable in production environments. The solution focuses on timing synchronization between asynchronous operations and provides robust error handling for edge cases.  ## Version 3.2.2 - Internationalization Update (2025-10-14) * **NEW:** Added full interface translations for Spanish (es_ES), Mexican Spanish (es_MX), French (fr_FR), Serbian (sr_RS), Russian (ru_RU), German (de_DE), Japanese (ja), and Chinese (zh_CN). * **IMPROVEMENT:** The plugin interface will now automatically switch to the user's selected WordPress language. * **IMPROVEMENT:** If a translation is missing for a specific string, it will correctly fall back to English.  ## Version 3.2.1 - Custom Builder & Advanced Canvas (2025-10-13) ### IMPROVEMENTS - **Technical:** Name postions of Templates 1-6  ## Version 3.2.0 - Bulk Article Generation & Queue Management (2025-10-12)  ### MAJOR FEATURES - **Bulk Article Generation:** Generate multiple articles at once with intelligent queue management   - **Batch Processing:** Process 1-5 articles simultaneously in configurable batches   - **Queue Management:** Real-time queue with Pause/Resume/Cancel controls   - **Bulk Analytics:** Live statistics showing Total/Completed/Processing/Failed articles   - **Progress Tracking:** Visual progress bar with estimated completion time   - **Topic Input:** Multi-line textarea for entering article topics (one per line)   - **Smart Delays:** Configurable delay between batches (0-60 seconds) to prevent API throttling   - **Error Handling:** Failed articles are marked and tracked, processing continues with remaining items   - **Profile Integration:** Uses Active Profile settings for all generated articles  ### IMPROVEMENTS - **Queue System:** Complete state management with pending/processing/completed/failed/cancelled statuses - **Real-time Updates:** Live rendering of queue items with status icons (⏳ Pending, 🔄 Processing, ✅ Completed, ❌ Failed, ⛔ Cancelled) - **Analytics Dashboard:** Average generation time and estimated remaining time calculations - **Responsive UI:** Two-column layout (input + queue/analytics) with mobile support - **User Experience:** Topic counter, batch size selector, delay configuration - **Professional Design:** Color-coded status indicators, smooth animations, pulse effects for processing items  ### UI COMPONENTS - **Left Panel:** Article Topics textarea, Topic counter, Batch size selector (1/2/3/5), Delay selector (0/5/10/30/60s), Settings source, Control buttons (Start/Pause/Resume/Cancel/Clear) - **Right Panel:** Generation Queue with scrollable list, Progress bar, Queue items (topic/status/duration), Bulk Analytics (Total/Completed/Processing/Failed), Time statistics (Avg. Time, Est. Remaining)  ### TECHNICAL IMPLEMENTATION - **JavaScript (bulk-generator.js):** Queue management with Promise-based async processing, Batch processing using Promise.all, Real-time DOM rendering, XSS protection with escapeHtml() - **HTML (extras.php):** Semantic markup, Accessibility attributes, Internationalization ready - **CSS (extras.css):** Modern CSS Grid/Flexbox, Smooth animations (pulse, progress), Color-coded status system, Dark mode compatible, Responsive design - **Backend Integration:** Uses existing `taics_generate_content` AJAX handler, No new PHP/database required, Profile-based generation  ### USE CASES 1. **Content Calendar Filling:** Generate 10-20 articles for the month in one session 2. **Topic Research Batch:** Process a list of keywords/topics from competitor analysis 3. **Multi-language Content:** Bulk generate translations by switching profiles 4. **SEO Content Creation:** Mass-produce SEO-optimized articles for keyword targeting 5. **Emergency Publishing:** Quickly generate multiple articles when content pipeline is empty  ## Version 3.1.1 - Template 6 Canvas Persistence Hotfix (2025-10-11)  ### CRITICAL FIX - **Template 6 Canvas Persistence:** Resolved issue where canvas data was lost when plugin loaded on different tabs   - Problem: `TAICS_Advanced_Template` object didn't exist when profile loaded before Layout Tab was accessed   - Solution: Added placeholder object creation in `profile-buttons.js` if module hasn't loaded yet   - Canvas data now always sets `window.TAICS_Advanced_Template.canvasData` regardless of module load state  ### IMPROVEMENTS - **Profile Loading Enhancement:** `loadLayoutTemplateData()` now creates placeholder object before setting canvas data   - Ensures canvas data is available when user switches to Layout Tab later   - Prevents "Cannot read property 'canvasData' of undefined" errors - **Asynchronous Module Loading:** Better handling of module initialization timing   - Canvas data persists even when modules load in different order   - Improved reliability across different browser and caching scenarios  ### TECHNICAL CHANGES - **profile-buttons.js (lines 299-332):**   ```javascript   if (!window.TAICS_Advanced_Template) {       console.log('⚠️ TAICS_Advanced_Template not loaded yet - creating placeholder');       window.TAICS_Advanced_Template = { canvasData: null };   }   window.TAICS_Advanced_Template.canvasData = layoutTemplate.advanced_template_canvas;   ``` - **Canvas Data Flow:** Profile load → Create placeholder object → Set canvasData → Layout Tab init → Render canvas - **Backward Compatibility:** No changes required to existing profiles or canvas data structure  ## Version 3.1.0 - Content Structure Builder & Enhanced Content Rules (2025-10-10)  ### MAJOR FEATURES - **Content Structure Builder:** Complete workflow for organizing and structuring AI-generated content   - **Structure Name Field:** Name and organize your custom content structures   - **Writing Guidelines Editor:** Define custom writing instructions, style guidelines, and formatting rules for AI to follow   - **Web Sources Input:** Add up to 5 reference URLs for AI to research and incorporate information   - **Structure Preview Panel:** Real-time visual preview of headings structure with proper formatting   - **URL Validation System:** Traffic light indicators (🔴 Red/🟡 Yellow/🟢 Green) show URL validity status  ### IMPROVEMENTS - **Unicode Character Support:** Serbian Cyrillic (Ћ, Ђ, Ж, Љ, Њ, Џ, Ш, Ч, Ц) and all special characters now save correctly   - Added `JSON_UNESCAPED_UNICODE` flag to profile manager   - Characters no longer convert to escape sequences (e.g., \u017e) - **AI Content Quality Enhancement:** Increased `max_tokens` from 2x to 3x word count for all 5 AI providers   - **OpenAI:** `max_tokens => word_count * 3`   - **Anthropic:** `max_tokens => word_count * 3`   - **Google:** `maxOutputTokens => word_count * 3`   - **DeepSeek:** `max_tokens => word_count * 3`   - **Cohere:** `max_tokens => word_count * 3`   - AI now generates complete articles without premature cutoff (fixes 90% text issue) - **Template 6 Canvas Persistence:** Enhanced initialization logic to properly restore canvas elements   - Canvas data loads even when plugin starts on different tab   - Added initialization checks for pre-loaded canvas data   - Canvas elements auto-restore when Layout Tab is accessed  ### BUG FIXES - **Template 6 Preview Loss:** Fixed canvas reset after plugin reload/page refresh   - Added persistent storage check in `advanced-template.js init()`   - Canvas data now loads from `this.canvasData` if set before initialization - **Profile Save/Load for Structure Name:** Properly sanitized and stored in database   - Added `structure_name` field to Content Rules sanitization   - Field now loads and resets correctly when switching profiles - **Headings Array Handling:** Fixed sanitization to support both array and string formats   - `sanitize_content_rules()` now checks `is_array()` before processing   - Prevents PHP errors when headings arrive as arrays from frontend - **WordPress Coding Standards:** Added `phpcs:disable` comments for legitimate third-party embed scripts   - TikTok embed script: Required for TikTok functionality   - Twitter/X embed script: Required for Twitter/X functionality   - Instagram embed script: Required for Instagram functionality  ### TECHNICAL CHANGES - **Profile Manager Enhancement:**   - Added `JSON_UNESCAPED_UNICODE` flag to `wp_json_encode()` calls   - Enhanced `sanitize_content_rules()` to handle `structure_name` field   - Fixed array/string detection for headings field - **JavaScript Improvements:**   - `advanced-template.js`: Added canvas data initialization check in `init()`   - `profile-buttons.js`: Added `structure_name` load/reset in profile switching   - Canvas loading logic now checks if Template 6 is active before rendering - **AI Provider Updates:**   - Updated all 5 provider classes with increased `max_tokens` multiplier   - Ensures consistent content generation across all AI models  ### CONTENT RULES TAB STRUCTURE The Content Rules tab now provides a complete content structuring workflow: 1. **Structure Name:** Name your content structure (e.g., "Tech Review Template") 2. **Writing Guidelines:** Define tone, style, formatting rules 3. **Web Sources:** Add reference URLs (with validation indicators) 4. **Headings Editor:** Create custom heading structure 5. **Structure Preview:** See real-time formatted preview  ## Version 3.0.0 - Custom Builder & Advanced Canvas (2025-10-09)  ### MAJOR FEATURES - **Template 6 - Custom Builder:** Revolutionary drag & drop canvas system for creating custom article layouts - **Advanced Canvas Elements:** 5 draggable element types:   - AI Text: Position AI-generated content anywhere in your layout   - Photo Elements: Drag photos 1-3 to any position   - Custom Text: Insert custom-written content blocks with HTML formatting   - Video Embed: Embed YouTube, Vimeo, TikTok, Twitter/X, Instagram videos   - iFrame Embed: Embed external content with customizable height - **Canvas Persistence:** Template 6 layouts are saved in user profiles and persist across sessions  ### IMPROVEMENTS - **Enhanced Progress Notifications:** Added 7 detailed progress steps during content generation (up from 3):   1. Content generation started   2. Loading profile settings   3. Connecting to AI provider   4. Building content prompt   5. Generating AI content (30-90 seconds notification)   6. Processing layout template and images   7. Finalizing article and saving - **Layout Templates Reorganization:** Templates 1-3 in row 1, Templates 4-5 in left column, Template 6 as large 2x2 canvas - **Always Visible Element Palette:** Element palette positioned below canvas for easy access - **Profile Manager Enhancement:** Added `advanced_template_canvas` field with dedicated sanitization  ### BUG FIXES - **CRITICAL FIX:** Resolved canvas elements not being saved to database - added proper sanitization in Profile Manager - **Canvas Reload Fix:** Added retry logic to ensure canvas loads properly after profile switch or page reload - **Timing Issues:** Fixed canvas initialization timing issues when switching between profiles - **Plugin Check Compliance:** Removed ALL debug error_log calls (0 warnings in WordPress Plugin Check)  ### TECHNICAL CHANGES - **Canvas Data Flow:** Implemented proper data flow: JavaScript → AJAX → Profile Manager → Database → Content Generator - **Sanitization Methods:** Added `sanitize_advanced_canvas()` method with security measures:   - URLs sanitized with `esc_url_raw()`   - HTML content filtered with `wp_kses_post()`   - Text fields sanitized with `sanitize_text_field()` - **Video Embed Support:** Regex patterns for YouTube, Vimeo, TikTok, Twitter/X, Instagram - **Canvas Element Config:** Each element stores type, ID, and configuration data - **Retry Logic:** Canvas loading uses retry mechanism to handle async initialization  ### SECURITY - All canvas elements are properly sanitized before saving - Video URLs validated and escaped - Custom text content filtered for XSS protection - iFrame URLs validated and escaped  ## Version 2.7.1 - Photo Link Functionality (2024-10-08) - **NEW FEATURE:** Added photo link functionality - images in articles can now be clickable and redirect to custom URLs - **IMPROVEMENT:** Photo links persist across profile switches and tab navigation - **IMPROVEMENT:** Photo links are properly saved in user metadata (handle_save_photos) and included during content generation (handle_generate_content) - **FIX:** Removed debug error_log calls from class-content-generator.php to comply with WordPress Plugin Check requirements - **IMPROVEMENT:** Images with links are now automatically wrapped in anchor tags with target="_blank" and rel="noopener noreferrer" security attributes - **IMPROVEMENT:** Added comprehensive validation for photo link URLs with automatic https:// prepending  ## Version 2.6.1 - Dynamic History Tab and UX Overhaul - **ENHANCEMENT:** Completely overhauled the "History" tab to be fully dynamic, eliminating the need for page reloads for any action. - **FEATURE:** The dashboard now automatically switches to the "History" tab after an article is successfully generated, providing immediate feedback. - **FEATURE:** The History tab list now auto-refreshes when a new article is created, ensuring the latest content is always visible. - **FEATURE:** Replaced the standard post deletion link with an AJAX-powered inline deletion. Posts are now removed instantly from the list with a fade-out animation without opening a new page. - **FIX:** Corrected the logic for refreshing the history content, which previously relied on a non-existent AJAX action, making the feature reliable.  ## Version 2.6.0 - Critical Image Insertion Fix & Stability Improvements - **CRITICAL FIX:** Implemented a robust HTML DOM parser (`DOMDocument` with `XPath`) for image insertion. This resolves the critical bug where images were not appearing in generated articles by correctly preserving all HTML tags (headings, lists, etc.) during manipulation. - **IMPROVEMENT:** Refactored the JavaScript `setValue()` function for photo positions to handle multiple data formats (Array and Object), preventing errors when loading photo data from different sources (user meta vs. AJAX responses). - **IMPROVEMENT:** Corrected the profile loading logic (`loadLayoutTemplateData`) to no longer interfere with photo selections, reinforcing that photos are dynamic content separate from static profiles. - **FIX:** Resolved a bug where the `cleanup()` function in the photo management module was incorrectly clearing selected photos during tab switching, causing the generation process to fail. Photo data now persists correctly.  ## Version 2.5.0 - Schedule Publishing & Critical Bug Fixes - **NEW FEATURE:** Added "Schedule Publishing" for PRO and PREMIUM users, allowing automated content generation and publishing at a future date and time. - **IMPROVEMENT:** Reworked the scheduler statistics logic to correctly filter and display user-specific scheduled articles. - **FIX:** Resolved a critical bug where scheduled articles were not appearing in the schedule list due to incorrect user ID filtering. - **SECURITY:** Hardened the AI provider class by adding escaping to error message outputs, passing WordPress Plugin Check requirements.  ## Version 2.4.2 - UI Enhancements - **UI IMPROVEMENT:** Enhanced the user interface for the "Add Content Title" field for better clarity and usability. - **UI IMPROVEMENT:** Redesigned the "Generate Content" button with improved visual feedback during the content generation process.  ## Version 2.4.0 - Reworked content generation logic and Bug Fixes  - **REFACTOR:** Reworked the entire content generation logic. The system now exclusively uses settings from the saved active profile, making generation more reliable and predictable. - **FIX:** Resolved a series of bugs that prevented the "Generate Content" button from functioning correctly under various conditions. - **FIX:** Corrected the data flow for API keys and AI model settings, ensuring the correct provider is used. - **IMPROVEMENT:** Simplified the AJAX request for content generation, improving security and performance.  ## Version 2.3.0 - Feature Enhancements and Bug Fixes  - **Feature:** Added a "Default Tone" selector to the Generate tab for setting a consistent writing tone. - **Fix:** Resolved a persistent issue causing duplicate notifications on dashboard load. - **Fix:** Corrected a CSS bug that displayed a "not-allowed" cursor on input fields. - **Fix:** Addressed several visual and functional inconsistencies in Dark Mode. - **UI:** Implemented minor visual enhancements to the header and footer.  ## Version 2.2.0 - UI and Security Enhancements  - **Improvement:** Enhanced the footer UI with real-time information about the currently active profile and plugin usage statistics. - **Fix:** Corrected an issue where the plugin version was hardcoded in the header and not dynamically displayed. The version now correctly shows 2.2.0. - **Fix:** Hardened the plugin against various WordPress Plugin Check warnings, including output escaping, nonce sanitization, and fixing the stable tag mismatch.  ## Version 2.1.0 - Security and Stability Update  - **Improvement:** Overhauled the license validation system to be more robust and secure. All AJAX calls now use a unified nonce system, resolving critical `403 Forbidden` errors and `Invalid nonce` issues. - **Improvement:** Hardened the plugin against double-loading errors by implementing singleton initialization patterns, resolving `Cannot redeclare function` fatal errors. - **Fix:** Corrected an issue where the plugin version was hardcoded in the header and not dynamically displayed. The version now correctly shows 2.1.0. - **Fix:** Removed a duplicate and non-functional AJAX handler for license validation that was causing conflicts.  ## Version 2.0.0 - Full rewrite and modernization  - Completely refactored plugin architecture - Modular visual, functional, and backend separation - Multiple AI providers integrated: OpenAI, Anthropic, Google, DeepSeek, Cohere - User profile system with 6 profiles and full save/load support - Layout templates with image upload and WordPress media library integration - Content rules with live heading editing and premium web sources - Scheduling publishing and bulk generation (premium feature) - Dark mode and responsive design - License system with online validation and plan enforcement - Security enhancements: nonce verification, input sanitization, and escaping - Performance improvements with lazy loading and AJAX optimization - Numerous bug fixes and UI refinements  ## Version 1.0.0 - Initial release  - Basic AI article generation - Simple profile saving - Basic layout and UI
+﻿# Changelog
+
+# 3.5.3 - 2025-12-28 - License Expiration Auto-Reset
+
+* **NEW FEATURE: License Expiration Auto-Reset ***
+  - Automatic detection of expired licenses on page load
+  - Auto-resets to free tier (Profile 1) when license expires
+  - Clears all PRO features and premium settings
+  - Adds prominent expiration banner in dashboard
+  - Seamless user experience with minimal disruption
+
+* **CRITICAL BUG FIX:** API Model Loading Logic (features/generate-tab/ai-provider-select.js:450)
+  - Root Cause: fetchModelsFromAPI() was filtering API responses by count - only used API if it had MORE models than hardcoded
+  - Problem: Valid API responses showing fewer models were IGNORED, users saw hardcoded models instead of actual available ones
+  - Solution: Changed logic to ALWAYS use API models when API returns valid response, regardless of count
+  - Impact: Users now see what their API key can actually access, not arbitrary hardcoded list
+  - Principle: "API models are the source of truth for what's available to this user"
+
+* **FEATURE IMPLEMENTATION:** Clear Model Cache Admin Button (v3.5.1 Complete)
+  - **Frontend:** Clear Cache button in footer (dashboard/modules/footer/footer.php:174)
+  - **JavaScript Handler:** handleClearCache() method in ai-provider-select.js:476
+  - **Backend Handler:** handle_clear_model_cache() in class-ajax-handler.php:1172
+  - **CSS Styling:** Footer button styling in dashboard/modules/footer/footer.css:485
+  - **Functionality:** Clears WordPress 24-hour transient cache, reloads fresh API models
+  - **User Benefit:** No more waiting 24 hours for new models to appear - click button to refresh
+
+* **SECURITY FIX:** Nonce Verification Corrected
+  - Changed backend nonce from 'taics_ajax_nonce' to 'taics_footer_nonce' to match footer.php
+  - JavaScript now correctly retrieves nonce from window.taics_footer object
+
+* **DOCUMENTATION:** Comprehensive guides for API model loading system
+  - CRITICAL_FIX_v3.5.1_SUMMARY.md - Overview and explanation
+  - CODE_COMPARISON_v3.5.1.md - Before/after code analysis
+  - AI WordPress USTAV.txt - Updated with detailed troubleshooting
+
+* **TESTING CHECKLIST:**
+  - [x] API models ALWAYS used when API returns valid response
+  - [x] Clear Model Cache button clears WordPress transient cache
+  - [x] Fresh API models loaded after clearing cache
+  - [x] Fallback to hardcoded ONLY on API error
+  - [x] Nonce verification works correctly
+  - [x] Button shows loading state during cache clear
+  - [x] Notification displays after cache cleared
+
+  - Comprehensive Model Updates & Together AI Fix =
+* **CRITICAL FIX:** Together AI API Key Validation (class-ai-providers.php:526-561)
+  - Root Cause: Validation was making test API calls that Together AI rejects
+  - Solution: Changed to format-only regex validation (no test API call needed)
+  - Result: Together AI keys now accepted and all models load successfully
+
+* **COMPREHENSIVE MODEL UPDATES:** All 8 AI Providers Updated to Dec 2025 Standards
+
+  **OpenAI** (ai-provider-select.js:53-65, class-ai-providers.php)
+  - Added: GPT-5.2 (Latest flagship), GPT-4.1-mini (cost-effective - user requested)
+  - Updated: GPT-5.1, GPT-4.1, O3 (advanced reasoning), DALL-E 3
+  - Verified: All models tested against current OpenAI API
+
+  **Anthropic Claude** (ai-provider-select.js:66-72, class-ai-providers.php:216-224)
+  - MAJOR: Added Claude 4.5 versions - claude-opus-4-5-20251101, claude-sonnet-4-5-20250929, claude-haiku-4-5-20251001
+  - Kept: Claude 3.5 versions for backward compatibility
+  - Note: These are the actual latest Claude versions as requested
+
+  **Google Gemini** (ai-provider-select.js:73-82, class-ai-providers.php:273-286)
+  - LATEST: Added Gemini 3 Pro (Dec 2025 latest generation)
+  - Added: Gemini 2.5 Flash Lite and Gemini 2.0 Flash Lite variants
+  - Verified: All models supported by Google API
+
+  **DeepSeek** (ai-provider-select.js:83-89, class-ai-providers.php:348-356)
+  - Updated: DeepSeek V3.5 (latest), V3.2 improvements, V3 flagship
+  - Enhanced: R1 reasoning and R1 Distill variants
+
+  **Cohere** (ai-provider-select.js:90-96, class-ai-providers.php:420-427)
+  - NEW: Command A 03 (2025 latest model)
+  - Kept: Command R+ for backward compatibility
+
+  **Groq** (ai-provider-select.js:97-104, class-ai-providers.php:491-501)
+  - Latest: Qwen QWQ 32B (newest reasoning model)
+  - Enhanced: Llama 3.3 70B, DeepSeek R1 Distill Llama, Mixtral 8x7B
+
+  **Together AI** (ai-provider-select.js:105-112, class-ai-providers.php:551-561)
+  - NEW: Nvidia Nemotron 3 Nano (latest efficient model)
+  - Verified: All model IDs match Together AI platform exactly
+
+  **Mistral AI** (ai-provider-select.js:113-120, class-ai-providers.php:624-634)
+  - New: Mistral Nemo (advanced efficient model)
+  - Added: Ministral 8B (lightweight option)
+  - Kept: Codestral for specialized code generation
+
+* **SYNCHRONIZATION:** Frontend (ai-provider-select.js) and Backend (class-ai-providers.php) Lists Fully Aligned
+  - Both show identical model lists for consistency
+  - Dynamic API loading for OpenAI still works as fallback
+  - Hardcoded lists serve as reliable defaults
+
+* **KEY IMPROVEMENTS:**
+  - No more model version lag - all models Dec 2025 current
+  - Cost-effective options highlighted (GPT-4.1-mini, Mistral variants)
+  - Better reasoning model support (O3, Claude 4.5, Qwen QWQ, DeepSeek R1)
+  - Lite variants included for lightweight use cases
+
+## 3.5.0 - 2025-12-16 - Critical Fixes Final =
+* **CRITICAL FIX:** Anthropic API Key Validation (class-ai-providers.php:188-227)
+  - Root Cause: Validation was making expensive live API calls (10+ per session), repeatedly failing
+  - Solution: Changed to format-only regex validation with 24-hour caching
+  - Now supports both old (sk-ant-[alphanum]) and new (sk-ant-api03--MT...) key formats
+  - Eliminates 10+ redundant API calls per profile load
+* **CRITICAL FIX:** Image Generation Empty Fragment Warning (class-content-generator.php:835-880)
+  - Root Cause: appendXML() silently failed when image generation failed, creating empty fragments
+  - Result: insertBefore() threw PHP Warning: "Document Fragment is empty"
+  - Solution: Added validation checks before XML insertion, proper error logging
+  - Removed @ suppression operator that was hiding real errors
+* **ENHANCEMENT:** All 9 providers working correctly (Demo, OpenAI, Anthropic, Google, DeepSeek, Cohere, Groq, Together, Mistral)
+* **PERFORMANCE:** Eliminated excessive API validation calls via intelligent caching system
+* **USER EXPERIENCE:** Image generation failures now show clear error messages without PHP warnings
+* **TESTING CHECKLIST:**
+  - [ ] Anthropic key (new format sk-ant-api03--MT...) accepted without errors
+  - [ ] No spam error logs for API validation (reduced from 12+ to 0)
+  - [ ] All providers load models without excessive API calls
+  - [ ] Image generation errors show proper notifications
+  - [ ] No PHP DOMNode warnings in error logs
+
+## 3.3.3 - 2025-12-13 =
+* **FIX:** OpenAI Model Capability Detection - Fixed bug where non-existent 'gpt-4' was in image capable models list
+* **BUG:** Toggle was enableing/disabling incorrectly because model list didn't match actual available models
+* **TECHNICAL:** Removed invalid 'gpt-4' from imageCapableModels array in ai-provider-select.js (line 490-496)
+* **VERIFIED MODELS:** gpt-4.1, gpt-4.1-mini, gpt-4o, gpt-4-turbo, gpt-3.5-turbo all support AI image generation
+* **RESULT:** AI Image toggle now correctly reflects model capabilities
+
+## 3.3.2 - 2025-12-13 =
+* **FIX:** Photo Positions Null Container Error - Fixed "can't access property find" error when generating articles without photo slots
+* **FIX:** Added null-safety guards to photo-positions.js to prevent crashes when module not initialized
+* **TECHNICAL:** Added null checks in clearImagePreview(), updateImagePreview(), updateStatus() functions
+* **TECHNICAL:** Enhanced getValue() to safely handle uninitialized module state
+* **TECHNICAL:** Enhanced setValue() to store data without UI updates when container not initialized
+* **RESULT:** Articles now generate successfully with or without template photo slots (Opcija A - AI images separate from photo slots)
+* **NOTE:** AI Image Generation remains independent of photo slot system - featured images and photo positions don't mix
+
+## 3.3.1 - 2025-12-13 =
+* **CRITICAL FIX:** API Key Sanitization Bug - Fixed critical issue where API keys were being corrupted by sanitize_text_field() function
+* **CRITICAL FIX:** OpenAI API validation - Fixed regex pattern to allow hyphens and underscores in OpenAI API keys (sk-[a-zA-Z0-9_-])
+* **TECHNICAL:** Updated class-profile-manager.php to NOT sanitize API keys during profile load
+* **TECHNICAL:** Updated class-ajax-handler.php ajax_save_profile() to preserve API keys without sanitization
+* **TECHNICAL:** Updated class-ajax-handler.php ajax_save_profile_simple() to preserve API keys without sanitization
+* **TECHNICAL:** Fixed api-status.js validation regex for all providers (OpenAI, DeepSeek, Anthropic, Google, Cohere)
+* **TECHNICAL:** Removed unused variables in api-status.js (provider and model parameters)
+* **RESULT:** All API keys now work correctly without corruption - Fixes "INVALID API KEY" error even with valid keys
+* **NOTE:** This fix ensures API keys with special characters are preserved and not modified during storage/retrieval
+
+## 3.3.0 - 2025-12-13 =
+* **NEW FEATURE:** AI Image Generation with DALL-E 3 - Automatically generate featured images for articles using OpenAI's DALL-E 3
+* **NEW:** AI Image Toggle in Generate tab - Enable/disable AI image generation with a simple toggle button
+* **NEW:** Model Capability Detection - Real-time detection showing which AI models support image generation
+* **NEW:** Visual Capability Indicators - Green checkmark for supported models, red X for unsupported models
+* **NEW:** Non-blocking Implementation - Article generation continues even if image generation fails
+* **NEW:** WordPress Media Library Integration - Generated images are automatically saved to Media Library
+* **NEW:** Featured Image Auto-attach - Generated images are set as featured images for articles
+* **TECHNICAL:** Added TAICS_AI_Image_Generator service class for centralized image generation logic
+* **TECHNICAL:** Added generate_image() method to OpenAI provider for DALL-E 3 API integration
+* **TECHNICAL:** Extended AJAX handler to accept generate_ai_image parameter
+* **TECHNICAL:** Added ai-image-toggle.js module following existing toggle pattern
+* **TECHNICAL:** Added model capability detection in ai-provider-select.js
+* **TECHNICAL:** Updated generate-button.js to collect AI image flag and send to backend
+* **TECHNICAL:** Added comprehensive CSS styles for AI Image capability messages
+* **SUPPORTED MODELS:** All OpenAI models (gpt-4.1, gpt-4.1-mini, gpt-4o, gpt-4-turbo, gpt-4, gpt-3.5-turbo) support AI image generation
+* **LICENSE:** AI Image Generation feature is FREE for all users (not PREMIUM)
+* **NOTE:** Single OpenAI API key works for both text generation (GPT models) and image generation (DALL-E 3)
+
+## 3.2.9 - 2025-12-09 =
+* **NEW FEATURE:** Schedule Publishing Template Support - Scheduled articles now use the selected template from profile (Templates 1-6)
+* **FIX:** Schedule Publishing now processes images based on template layout (Templates 2-5)
+* **FIX:** Schedule Publishing Category - Category is now taken from profile instead of duplicate form field
+* **FIX:** Fixed "Undefined array key 'category_id'" error in scheduled articles listing
+* **FIX:** Fixed "Array to string conversion" error in template processing for scheduled posts
+* **IMPROVEMENT:** Removed duplicate Category dropdown from Schedule Publishing form to avoid confusion
+* **IMPROVEMENT:** Schedule Publishing now uses all static settings from profile (language, tone, length, category, AI settings)
+* **TECHNICAL:** Added template processing to generate_content_only() function
+* **TECHNICAL:** Added user_id parameter to scheduler for accessing global resources (photos/videos)
+* **TECHNICAL:** Category retrieval from profile in AJAX handler for scheduled articles statistics
+* **NOTE:** Video embedding in scheduled articles requires further optimization (planned for future update)
+
+## 3.2.7 - 2025-11-22 =
+* **PRODUCTION CLEANUP:** Complete cleanup of debug code and development artifacts for production deployment
+* **CLEANUP:** Removed all `error_log()`, `print_r()`, `var_dump()` debug functions from PHP files
+* **CLEANUP:** Removed suvišni `console.log()` debug pozivi sa emoji oznakama iz JavaScript fajlova
+* **CLEANUP:** Očišćeni svi `[DEBUG]` označeni pozivi iz advanced-template.js (50+ linija)
+* **CLEANUP:** Optimizovano enqueueing JavaScript fajlova u glavnom plugin fajlu
+* **CLEANUP:** Očišćeni debug pozivi iz photo-positions.js, generate-button.js, profile-buttons.js
+* **CLEANUP:** Očišćeni debug pozivi iz dashboard.js, websources-input.js, bulk-generator.js
+* **OPTIMIZATION:** Code optimization for better performance and WordPress standards compliance
+* **PREPARATION:** Priprava za buduće radove na vizuelnom poboljšanju templatea 1-6
+* **PREPARATION:** Priprava za fix koda generisanja članaka sa slikama i videom
+* **TECHNICAL:** Kod je sada production-ready bez suvišnih debug izlaza
+
+## 3.2.6 - 2025-11-20 =
+* **CRITICAL FIX:** UTF-8 Encoding Issue - Resolved critical bug where Serbian Cyrillic characters were appearing garbled in generated articles (e.g., "oÅ¡aniÄka Banja" instead of "Jošanička Banja")
+* **FIX:** Removed problematic `mb_convert_encoding()` functions that were converting UTF-8 text to HTML entities and back, causing character corruption
+* **FIX:** Updated DOMDocument handling in content generator to preserve original UTF-8 encoding without unnecessary conversions
+* **FIX:** Removed UTF-8 encoding conversions from all AI provider classes (OpenAI, Anthropic, DeepSeek, Cohere)
+* **IMPROVEMENT:** Serbian and other non-Latin characters now display correctly in both demo and AI-generated content
+* **IMPROVEMENT:** Video embed codes now maintain proper encoding in generated articles
+* **NEW FEATURE:** Global Video System - Implemented new global video management with 2 video slots that can be added to Custom Template 6
+* **NEW FEATURE:** Video Slot Integration - Videos are now stored globally and can be referenced by slot number in Template 6 Custom Builder
+* **NEW FEATURE:** Auto-Save Video - Videos automatically save when user clicks outside of input field (blur event)
+* **NEW FEATURE:** Video Platform Support - Supports YouTube, Vimeo, TikTok, X/Twitter, and Instagram with automatic embed conversion
+* **TECHNICAL:** Simplified content processing to use WordPress's built-in UTF-8 handling instead of manual encoding conversions
+
+## 3.2.5 - 2025-11-04 =
+* **ENHANCEMENT:** Web Sources Enhancement for Premium Users - Improved web sources validation and integration for AI content generation
+* **IMPROVEMENT:** Enhanced URL validation system with fixed infinite checking loop issue - button now properly returns to normal state after validation
+* **IMPROVEMENT:** Web sources are now properly integrated into AI prompts for premium generation modes (ai_with_rules and rules_only)
+* **IMPROVEMENT:** Fixed validation logic to prevent "checking" state from persisting indefinitely
+* **TECHNICAL:** Replaced jQuery each() with JavaScript for loop for synchronous validation in websources-input.js
+* **TECHNICAL:** Enhanced error handling and user feedback for web sources input validation
+
+## Version 3.2.3 - Custom Builder Template 6 Preview Persistence Fix (2025-10-16)
+### CRITICAL FIXES
+- **Custom Builder Template 6 Preview Persistence:** Fixed critical issue where canvas preview was not persisting after user login and profile switching
+  - **Root Cause:** Timing issue between JavaScript module initialization and profile data loading
+  - **Solution:** Enhanced `advanced-template.js` with dedicated `handlePreloadedCanvasData()` function that runs after initialization
+  - **Implementation:** Added 300ms timeout check to ensure canvas data loads even when plugin initializes on different tabs
+
+### MAJOR IMPROVEMENTS
+- **Canvas Data Loading Logic:** Complete overhaul of canvas initialization flow
+  - **New Method:** `handlePreloadedCanvasData()` checks for existing canvas data and Template 6 selection
+  - **Timing Fix:** Canvas now loads immediately if Template 6 is active and data exists
+  - **Fallback:** Graceful handling for scenarios where canvas data is not yet available
+- **Enhanced Event Handling:** Improved template and profile change event processing
+  - **Template Switching:** Canvas data auto-loads when user switches to Template 6
+  - **Profile Changes:** Immediate canvas restoration when switching between profiles
+  - **Initial Load:** Proper canvas initialization on page load if Template 6 is selected
+- **Robust Data Validation:** Enhanced canvas data validation and error handling
+  - **Input Validation:** Strict validation for canvas data format and structure
+  - **Error Handling:** Try-catch blocks with detailed error logging for each element
+  - **Data Recovery:** Graceful handling of corrupted or missing element data
+- **Improved User Experience:** Enhanced notifications and feedback
+  - **Debug Logging:** Detailed console logs for canvas operations and data flow
+  - **User Feedback:** Clear status messages during canvas loading and operations
+  - **Persistence Guarantee:** Users now see their saved layouts immediately after login
+
+### TECHNICAL CHANGES
+- **JavaScript File:** `features/layout-templates-tab/advanced-template.js`
+  - **New Function:** `handlePreloadedCanvasData()` - Centralized canvas data loading logic
+  - **Enhanced `init()`:** Added timeout call to `handlePreloadedCanvasData()`
+  - **Improved `setValue()`:** Better validation, error handling, and element rendering
+  - **Robust `saveCanvasData()`:** Enhanced validation and safe data extraction
+  - **Enhanced `getValue()`:** Better handling of edge cases and empty data
+  - **New Helper:** `clearCanvasDisplay()` - Safe canvas clearing with data preservation
+- **Profile Integration:** Enhanced data flow between profile loading and canvas rendering
+  - **Event System:** Improved `taics_template_changed` and `taics_profile_changed` event handling
+  - **Data Flow:** Profile data → TAICS_Advanced_Template.canvasData → Canvas rendering
+  - **Timing Synchronization:** Proper sequencing of profile data loading and canvas initialization
+- **Security Enhancements:** Improved canvas data sanitization and validation
+  - **Input Validation:** Strict type checking for canvas data arrays
+  - **Element Validation:** Validation of element types and required fields
+  - **Config Validation:** Safe handling of element configuration data
+
+### FIXES RESOLVED
+1. **Login Issue:** Canvas preview not showing after user login
+2. **Profile Switch:** Canvas layout not restoring when switching profiles
+3. **Template Switch:** Canvas not loading when switching to Template 6 from other templates
+4. **Tab Navigation:** Canvas data loss when navigating between different plugin tabs
+5. **Timing Issues:** Race conditions between module initialization and data loading
+6. **Data Corruption:** Graceful handling of missing or invalid canvas data
+7. **Empty Canvas:** Proper placeholder display when canvas data is empty
+
+### USER IMPACT
+- **No More Canvas Loss:** Template 6 layouts now persist across all user actions
+- **Instant Loading:** Canvas preview loads immediately after login or profile switch
+- **Seamless Experience:** Users no longer need to rebuild custom layouts after login
+- **Reliable Functionality:** Canvas data is preserved in all scenarios and edge cases
+- **Better Feedback:** Clear status indicators and logging for troubleshooting
+
+### DEVELOPER NOTES
+This fix addresses a critical user experience issue that was preventing Template 6 from being usable in production environments. The solution focuses on timing synchronization between asynchronous operations and provides robust error handling for edge cases.
+
+## Version 3.2.2 - Internationalization Update (2025-10-14)
+* **NEW:** Added full interface translations for Spanish (es_ES), Mexican Spanish (es_MX), French (fr_FR), Serbian (sr_RS), Russian (ru_RU), German (de_DE), Japanese (ja), and Chinese (zh_CN).
+* **IMPROVEMENT:** The plugin interface will now automatically switch to the user's selected WordPress language.
+* **IMPROVEMENT:** If a translation is missing for a specific string, it will correctly fall back to English.
+
+## Version 3.2.1 - Custom Builder & Advanced Canvas (2025-10-13)
+### IMPROVEMENTS
+- **Technical:** Name postions of Templates 1-6
+
+## Version 3.2.0 - Bulk Article Generation & Queue Management (2025-10-12)
+
+### MAJOR FEATURES
+- **Bulk Article Generation:** Generate multiple articles at once with intelligent queue management
+  - **Batch Processing:** Process 1-5 articles simultaneously in configurable batches
+  - **Queue Management:** Real-time queue with Pause/Resume/Cancel controls
+  - **Bulk Analytics:** Live statistics showing Total/Completed/Processing/Failed articles
+  - **Progress Tracking:** Visual progress bar with estimated completion time
+  - **Topic Input:** Multi-line textarea for entering article topics (one per line)
+  - **Smart Delays:** Configurable delay between batches (0-60 seconds) to prevent API throttling
+  - **Error Handling:** Failed articles are marked and tracked, processing continues with remaining items
+  - **Profile Integration:** Uses Active Profile settings for all generated articles
+
+### IMPROVEMENTS
+- **Queue System:** Complete state management with pending/processing/completed/failed/cancelled statuses
+- **Real-time Updates:** Live rendering of queue items with status icons (⏳ Pending, 🔄 Processing, ✅ Completed, ❌ Failed, ⛔ Cancelled)
+- **Analytics Dashboard:** Average generation time and estimated remaining time calculations
+- **Responsive UI:** Two-column layout (input + queue/analytics) with mobile support
+- **User Experience:** Topic counter, batch size selector, delay configuration
+- **Professional Design:** Color-coded status indicators, smooth animations, pulse effects for processing items
+
+### UI COMPONENTS
+- **Left Panel:** Article Topics textarea, Topic counter, Batch size selector (1/2/3/5), Delay selector (0/5/10/30/60s), Settings source, Control buttons (Start/Pause/Resume/Cancel/Clear)
+- **Right Panel:** Generation Queue with scrollable list, Progress bar, Queue items (topic/status/duration), Bulk Analytics (Total/Completed/Processing/Failed), Time statistics (Avg. Time, Est. Remaining)
+
+### TECHNICAL IMPLEMENTATION
+- **JavaScript (bulk-generator.js):** Queue management with Promise-based async processing, Batch processing using Promise.all, Real-time DOM rendering, XSS protection with escapeHtml()
+- **HTML (extras.php):** Semantic markup, Accessibility attributes, Internationalization ready
+- **CSS (extras.css):** Modern CSS Grid/Flexbox, Smooth animations (pulse, progress), Color-coded status system, Dark mode compatible, Responsive design
+- **Backend Integration:** Uses existing `taics_generate_content` AJAX handler, No new PHP/database required, Profile-based generation
+
+### USE CASES
+1. **Content Calendar Filling:** Generate 10-20 articles for the month in one session
+2. **Topic Research Batch:** Process a list of keywords/topics from competitor analysis
+3. **Multi-language Content:** Bulk generate translations by switching profiles
+4. **SEO Content Creation:** Mass-produce SEO-optimized articles for keyword targeting
+5. **Emergency Publishing:** Quickly generate multiple articles when content pipeline is empty
+
+## Version 3.1.1 - Template 6 Canvas Persistence Hotfix (2025-10-11)
+
+### CRITICAL FIX
+- **Template 6 Canvas Persistence:** Resolved issue where canvas data was lost when plugin loaded on different tabs
+  - Problem: `TAICS_Advanced_Template` object didn't exist when profile loaded before Layout Tab was accessed
+  - Solution: Added placeholder object creation in `profile-buttons.js` if module hasn't loaded yet
+  - Canvas data now always sets `window.TAICS_Advanced_Template.canvasData` regardless of module load state
+
+### IMPROVEMENTS
+- **Profile Loading Enhancement:** `loadLayoutTemplateData()` now creates placeholder object before setting canvas data
+  - Ensures canvas data is available when user switches to Layout Tab later
+  - Prevents "Cannot read property 'canvasData' of undefined" errors
+- **Asynchronous Module Loading:** Better handling of module initialization timing
+  - Canvas data persists even when modules load in different order
+  - Improved reliability across different browser and caching scenarios
+
+### TECHNICAL CHANGES
+- **profile-buttons.js (lines 299-332):**
+  ```javascript
+  if (!window.TAICS_Advanced_Template) {
+      console.log('⚠️ TAICS_Advanced_Template not loaded yet - creating placeholder');
+      window.TAICS_Advanced_Template = { canvasData: null };
+  }
+  window.TAICS_Advanced_Template.canvasData = layoutTemplate.advanced_template_canvas;
+  ```
+- **Canvas Data Flow:** Profile load → Create placeholder object → Set canvasData → Layout Tab init → Render canvas
+- **Backward Compatibility:** No changes required to existing profiles or canvas data structure
+
+## Version 3.1.0 - Content Structure Builder & Enhanced Content Rules (2025-10-10)
+
+### MAJOR FEATURES
+- **Content Structure Builder:** Complete workflow for organizing and structuring AI-generated content
+  - **Structure Name Field:** Name and organize your custom content structures
+  - **Writing Guidelines Editor:** Define custom writing instructions, style guidelines, and formatting rules for AI to follow
+  - **Web Sources Input:** Add up to 5 reference URLs for AI to research and incorporate information
+  - **Structure Preview Panel:** Real-time visual preview of headings structure with proper formatting
+  - **URL Validation System:** Traffic light indicators (🔴 Red/🟡 Yellow/🟢 Green) show URL validity status
+
+### IMPROVEMENTS
+- **Unicode Character Support:** Serbian Cyrillic (Ћ, Ђ, Ж, Љ, Њ, Џ, Ш, Ч, Ц) and all special characters now save correctly
+  - Added `JSON_UNESCAPED_UNICODE` flag to profile manager
+  - Characters no longer convert to escape sequences (e.g., \u017e)
+- **AI Content Quality Enhancement:** Increased `max_tokens` from 2x to 3x word count for all 5 AI providers
+  - **OpenAI:** `max_tokens => word_count * 3`
+  - **Anthropic:** `max_tokens => word_count * 3`
+  - **Google:** `maxOutputTokens => word_count * 3`
+  - **DeepSeek:** `max_tokens => word_count * 3`
+  - **Cohere:** `max_tokens => word_count * 3`
+  - AI now generates complete articles without premature cutoff (fixes 90% text issue)
+- **Template 6 Canvas Persistence:** Enhanced initialization logic to properly restore canvas elements
+  - Canvas data loads even when plugin starts on different tab
+  - Added initialization checks for pre-loaded canvas data
+  - Canvas elements auto-restore when Layout Tab is accessed
+
+### BUG FIXES
+- **Template 6 Preview Loss:** Fixed canvas reset after plugin reload/page refresh
+  - Added persistent storage check in `advanced-template.js init()`
+  - Canvas data now loads from `this.canvasData` if set before initialization
+- **Profile Save/Load for Structure Name:** Properly sanitized and stored in database
+  - Added `structure_name` field to Content Rules sanitization
+  - Field now loads and resets correctly when switching profiles
+- **Headings Array Handling:** Fixed sanitization to support both array and string formats
+  - `sanitize_content_rules()` now checks `is_array()` before processing
+  - Prevents PHP errors when headings arrive as arrays from frontend
+- **WordPress Coding Standards:** Added `phpcs:disable` comments for legitimate third-party embed scripts
+  - TikTok embed script: Required for TikTok functionality
+  - Twitter/X embed script: Required for Twitter/X functionality
+  - Instagram embed script: Required for Instagram functionality
+
+### TECHNICAL CHANGES
+- **Profile Manager Enhancement:**
+  - Added `JSON_UNESCAPED_UNICODE` flag to `wp_json_encode()` calls
+  - Enhanced `sanitize_content_rules()` to handle `structure_name` field
+  - Fixed array/string detection for headings field
+- **JavaScript Improvements:**
+  - `advanced-template.js`: Added canvas data initialization check in `init()`
+  - `profile-buttons.js`: Added `structure_name` load/reset in profile switching
+  - Canvas loading logic now checks if Template 6 is active before rendering
+- **AI Provider Updates:**
+  - Updated all 5 provider classes with increased `max_tokens` multiplier
+  - Ensures consistent content generation across all AI models
+
+### CONTENT RULES TAB STRUCTURE
+The Content Rules tab now provides a complete content structuring workflow:
+1. **Structure Name:** Name your content structure (e.g., "Tech Review Template")
+2. **Writing Guidelines:** Define tone, style, formatting rules
+3. **Web Sources:** Add reference URLs (with validation indicators)
+4. **Headings Editor:** Create custom heading structure
+5. **Structure Preview:** See real-time formatted preview
+
+## Version 3.0.0 - Custom Builder & Advanced Canvas (2025-10-09)
+
+### MAJOR FEATURES
+- **Template 6 - Custom Builder:** Revolutionary drag & drop canvas system for creating custom article layouts
+- **Advanced Canvas Elements:** 5 draggable element types:
+  - AI Text: Position AI-generated content anywhere in your layout
+  - Photo Elements: Drag photos 1-3 to any position
+  - Custom Text: Insert custom-written content blocks with HTML formatting
+  - Video Embed: Embed YouTube, Vimeo, TikTok, Twitter/X, Instagram videos
+  - iFrame Embed: Embed external content with customizable height
+- **Canvas Persistence:** Template 6 layouts are saved in user profiles and persist across sessions
+
+### IMPROVEMENTS
+- **Enhanced Progress Notifications:** Added 7 detailed progress steps during content generation (up from 3):
+  1. Content generation started
+  2. Loading profile settings
+  3. Connecting to AI provider
+  4. Building content prompt
+  5. Generating AI content (30-90 seconds notification)
+  6. Processing layout template and images
+  7. Finalizing article and saving
+- **Layout Templates Reorganization:** Templates 1-3 in row 1, Templates 4-5 in left column, Template 6 as large 2x2 canvas
+- **Always Visible Element Palette:** Element palette positioned below canvas for easy access
+- **Profile Manager Enhancement:** Added `advanced_template_canvas` field with dedicated sanitization
+
+### BUG FIXES
+- **CRITICAL FIX:** Resolved canvas elements not being saved to database - added proper sanitization in Profile Manager
+- **Canvas Reload Fix:** Added retry logic to ensure canvas loads properly after profile switch or page reload
+- **Timing Issues:** Fixed canvas initialization timing issues when switching between profiles
+- **Plugin Check Compliance:** Removed ALL debug error_log calls (0 warnings in WordPress Plugin Check)
+
+### TECHNICAL CHANGES
+- **Canvas Data Flow:** Implemented proper data flow: JavaScript → AJAX → Profile Manager → Database → Content Generator
+- **Sanitization Methods:** Added `sanitize_advanced_canvas()` method with security measures:
+  - URLs sanitized with `esc_url_raw()`
+  - HTML content filtered with `wp_kses_post()`
+  - Text fields sanitized with `sanitize_text_field()`
+- **Video Embed Support:** Regex patterns for YouTube, Vimeo, TikTok, Twitter/X, Instagram
+- **Canvas Element Config:** Each element stores type, ID, and configuration data
+- **Retry Logic:** Canvas loading uses retry mechanism to handle async initialization
+
+### SECURITY
+- All canvas elements are properly sanitized before saving
+- Video URLs validated and escaped
+- Custom text content filtered for XSS protection
+- iFrame URLs validated and escaped
+
+## Version 2.7.1 - Photo Link Functionality (2024-10-08)
+- **NEW FEATURE:** Added photo link functionality - images in articles can now be clickable and redirect to custom URLs
+- **IMPROVEMENT:** Photo links persist across profile switches and tab navigation
+- **IMPROVEMENT:** Photo links are properly saved in user metadata (handle_save_photos) and included during content generation (handle_generate_content)
+- **FIX:** Removed debug error_log calls from class-content-generator.php to comply with WordPress Plugin Check requirements
+- **IMPROVEMENT:** Images with links are now automatically wrapped in anchor tags with target="_blank" and rel="noopener noreferrer" security attributes
+- **IMPROVEMENT:** Added comprehensive validation for photo link URLs with automatic https:// prepending
+
+## Version 2.6.1 - Dynamic History Tab and UX Overhaul
+- **ENHANCEMENT:** Completely overhauled the "History" tab to be fully dynamic, eliminating the need for page reloads for any action.
+- **FEATURE:** The dashboard now automatically switches to the "History" tab after an article is successfully generated, providing immediate feedback.
+- **FEATURE:** The History tab list now auto-refreshes when a new article is created, ensuring the latest content is always visible.
+- **FEATURE:** Replaced the standard post deletion link with an AJAX-powered inline deletion. Posts are now removed instantly from the list with a fade-out animation without opening a new page.
+- **FIX:** Corrected the logic for refreshing the history content, which previously relied on a non-existent AJAX action, making the feature reliable.
+
+## Version 2.6.0 - Critical Image Insertion Fix & Stability Improvements
+- **CRITICAL FIX:** Implemented a robust HTML DOM parser (`DOMDocument` with `XPath`) for image insertion. This resolves the critical bug where images were not appearing in generated articles by correctly preserving all HTML tags (headings, lists, etc.) during manipulation.
+- **IMPROVEMENT:** Refactored the JavaScript `setValue()` function for photo positions to handle multiple data formats (Array and Object), preventing errors when loading photo data from different sources (user meta vs. AJAX responses).
+- **IMPROVEMENT:** Corrected the profile loading logic (`loadLayoutTemplateData`) to no longer interfere with photo selections, reinforcing that photos are dynamic content separate from static profiles.
+- **FIX:** Resolved a bug where the `cleanup()` function in the photo management module was incorrectly clearing selected photos during tab switching, causing the generation process to fail. Photo data now persists correctly.
+
+## Version 2.5.0 - Schedule Publishing & Critical Bug Fixes
+- **NEW FEATURE:** Added "Schedule Publishing" for PRO and PREMIUM users, allowing automated content generation and publishing at a future date and time.
+- **IMPROVEMENT:** Reworked the scheduler statistics logic to correctly filter and display user-specific scheduled articles.
+- **FIX:** Resolved a critical bug where scheduled articles were not appearing in the schedule list due to incorrect user ID filtering.
+- **SECURITY:** Hardened the AI provider class by adding escaping to error message outputs, passing WordPress Plugin Check requirements.
+
+## Version 2.4.2 - UI Enhancements
+- **UI IMPROVEMENT:** Enhanced the user interface for the "Add Content Title" field for better clarity and usability.
+- **UI IMPROVEMENT:** Redesigned the "Generate Content" button with improved visual feedback during the content generation process.
+
+## Version 2.4.0 - Reworked content generation logic and Bug Fixes 
+- **REFACTOR:** Reworked the entire content generation logic. The system now exclusively uses settings from the saved active profile, making generation more reliable and predictable.
+- **FIX:** Resolved a series of bugs that prevented the "Generate Content" button from functioning correctly under various conditions.
+- **FIX:** Corrected the data flow for API keys and AI model settings, ensuring the correct provider is used.
+- **IMPROVEMENT:** Simplified the AJAX request for content generation, improving security and performance.
+
+## Version 2.3.0 - Feature Enhancements and Bug Fixes
+
+- **Feature:** Added a "Default Tone" selector to the Generate tab for setting a consistent writing tone.
+- **Fix:** Resolved a persistent issue causing duplicate notifications on dashboard load.
+- **Fix:** Corrected a CSS bug that displayed a "not-allowed" cursor on input fields.
+- **Fix:** Addressed several visual and functional inconsistencies in Dark Mode.
+- **UI:** Implemented minor visual enhancements to the header and footer.
+
+## Version 2.2.0 - UI and Security Enhancements
+
+- **Improvement:** Enhanced the footer UI with real-time information about the currently active profile and plugin usage statistics.
+- **Fix:** Corrected an issue where the plugin version was hardcoded in the header and not dynamically displayed. The version now correctly shows 2.2.0.
+- **Fix:** Hardened the plugin against various WordPress Plugin Check warnings, including output escaping, nonce sanitization, and fixing the stable tag mismatch.
+
+## Version 2.1.0 - Security and Stability Update
+
+- **Improvement:** Overhauled the license validation system to be more robust and secure. All AJAX calls now use a unified nonce system, resolving critical `403 Forbidden` errors and `Invalid nonce` issues.
+- **Improvement:** Hardened the plugin against double-loading errors by implementing singleton initialization patterns, resolving `Cannot redeclare function` fatal errors.
+- **Fix:** Corrected an issue where the plugin version was hardcoded in the header and not dynamically displayed. The version now correctly shows 2.1.0.
+- **Fix:** Removed a duplicate and non-functional AJAX handler for license validation that was causing conflicts.
+
+## Version 2.0.0 - Full rewrite and modernization
+
+- Completely refactored plugin architecture
+- Modular visual, functional, and backend separation
+- Multiple AI providers integrated: OpenAI, Anthropic, Google, DeepSeek, Cohere
+- User profile system with 6 profiles and full save/load support
+- Layout templates with image upload and WordPress media library integration
+- Content rules with live heading editing and premium web sources
+- Scheduling publishing and bulk generation (premium feature)
+- Dark mode and responsive design
+- License system with online validation and plan enforcement
+- Security enhancements: nonce verification, input sanitization, and escaping
+- Performance improvements with lazy loading and AJAX optimization
+- Numerous bug fixes and UI refinements
+
+## Version 1.0.0 - Initial release
+
+- Basic AI article generation
+- Simple profile saving
+- Basic layout and UI

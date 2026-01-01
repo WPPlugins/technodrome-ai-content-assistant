@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 3.5.2
+Stable tag: 3.5.3
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -135,6 +135,14 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 6. Settings and configuration panel 
 
 == Changelog ==
+
+= 3.5.3 - 2025-12-28 - License Expiration Auto-Reset
+* ** NEW FEATURE: License Expiration Auto-Reset ***
+* ** Automatic detection of expired licenses on page load
+* **Auto-resets to free tier (Profile 1) when license expires
+* **Clears all PRO features and premium settings
+* **Adds prominent expiration banner in dashboard
+* **Seamless user experience with minimal disruption
 
 = 3.5.2 - 2025-12-18 =
 * **CRITICAL BUG FIX:** Fixed API model loading logic - API models are now always used when available

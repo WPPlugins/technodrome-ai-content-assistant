@@ -38,6 +38,9 @@ class TAICS_License_Manager {
         add_action('wp_ajax_taics_validate_license_with_site', array($this, 'ajax_validate_license_with_site'));
         add_action('wp_ajax_taics_deactivate_license', array($this, 'ajax_deactivate_license'));
         
+        // Admin init hook to check for expired licenses (v2.5.2)
+        add_action('admin_init', array($this, 'check_and_reset_expired'));
+        
         // For non-logged users if needed
         add_action('wp_ajax_nopriv_taics_validate_license', array($this, 'ajax_validate_license'));
     }
@@ -51,6 +54,12 @@ class TAICS_License_Manager {
         
         // Check if license is cached and valid
         if (isset($data['cached_until']) && current_time('timestamp') < $data['cached_until']) {
+            // Check if license is expired before returning valid status
+            if (isset($data['expires']) && strtotime($data['expires']) < current_time('timestamp')) {
+                // License expired - reset settings and return false
+                $this->reset_to_free_settings();
+                return false;
+            }
             return isset($data['status']) && $data['status'] === 'active';
         }
         
@@ -132,7 +141,8 @@ class TAICS_License_Manager {
     }
 
     /**
-     * Local validation as fallback
+     * Local validation as fallback - v2.5.1 supports component-format keys
+     * Component format: XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX
      */
     private function validate_local_license($license_key) {
         // Test keys for development
@@ -162,7 +172,14 @@ class TAICS_License_Manager {
             return true;
         }
 
-        // Pattern matching for valid formats
+        // NEW v2.5.1: Check for component-format keys (XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX)
+        // These are created by Download Counter component and stored on server
+        $component_format_pattern = '/^[A-Z0-9]{8}-[A-Z0-9]{8}-[A-Z0-9]{8}-[A-Z0-9]{8}$/';
+        if (preg_match($component_format_pattern, strtoupper($license_key))) {
+            return $this->validate_component_license($license_key);
+        }
+
+        // Original pattern matching for AI-PREM/AI-PRO/AI-FREE formats
         $patterns = array(
             'premium' => array(
                 '/^AI-PREM-[0-9]{4}-[A-Z0-9]{8}-[A-Z]{4,6}$/'
@@ -193,6 +210,116 @@ class TAICS_License_Manager {
                     return true;
                 }
             }
+        }
+
+        return false;
+    }
+
+    /**
+     * Validate component-format license keys (created by Download Counter)
+     * v2.5.1 - Checks server's licenses.json for ai-content-assistant
+     */
+    private function validate_component_license($license_key) {
+        // Fetch licenses from server
+        $url = 'https://technodrome.nasrpskom.com/api/licenses/ai-content-assistant/licenses.json';
+        $response = wp_remote_get($url, array(
+            'timeout' => 15,
+            'sslverify' => false
+        ));
+
+        if (is_wp_error($response)) {
+            // Server unreachable - try local checksum validation
+            return $this->validate_component_checksum($license_key);
+        }
+
+        $response_code = wp_remote_retrieve_response_code($response);
+        if ($response_code !== 200) {
+            return $this->validate_component_checksum($license_key);
+        }
+
+        $licenses = json_decode(wp_remote_retrieve_body($response), true);
+
+        if (!is_array($licenses) || !isset($licenses[strtoupper($license_key)])) {
+            return false;
+        }
+
+        $license_data = $licenses[strtoupper($license_key)];
+
+        // Check status
+        $status = isset($license_data['status']) ? $license_data['status'] : 'active';
+        if ($status !== 'active') {
+            return false;
+        }
+
+        // Check expiry
+        $end_date = isset($license_data['end_date']) ? $license_data['end_date'] : '';
+        if (!empty($end_date) && strtotime($end_date) < time()) {
+            return false;
+        }
+
+        // Determine plan from license data
+        $license_type = isset($license_data['license_type']) ? $license_data['license_type'] : 'pro';
+        $plan = $license_type === 'premium' ? 'premium' : 'pro';
+
+        $cached_data = array(
+            'license_key' => $license_key,
+            'status' => 'active',
+            'plan' => $plan,
+            'expires' => $end_date ?: gmdate('Y-m-d', strtotime('+1 year')),
+            'features' => $this->get_features_by_plan($plan),
+            'cached_until' => current_time('timestamp') + $this->cache_expiry,
+            'last_validated' => current_time('mysql'),
+            'source' => 'component_server'
+        );
+
+        update_option($this->option_key, $cached_data);
+        update_user_meta(get_current_user_id(), 'taics_user_plan', $plan);
+        return true;
+    }
+
+    /**
+     * Validate component-format license by checksum (offline fallback)
+     * Component keys: XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX
+     */
+    private function validate_component_checksum($license_key) {
+        $key_chars = str_replace('-', '', strtoupper($license_key));
+
+        // Validate it's exactly 32 alphanumeric characters
+        if (strlen($key_chars) !== 32) {
+            return false;
+        }
+
+        // All characters must be alphanumeric uppercase
+        if (!preg_match('/^[A-Z0-9]{32}$/', $key_chars)) {
+            return false;
+        }
+
+        // Checksum validation for component keys
+        $sum = 0;
+        for ($i = 0; $i < strlen($key_chars); $i++) {
+            $char_value = ord($key_chars[$i]);
+            $position_bonus = ($i % 4) + 1;
+            $sum += ($char_value * $position_bonus);
+        }
+
+        // Valid if sum modulo 11 equals 0
+        if ($sum % 11 === 0) {
+            // Assume pro plan for valid component keys
+            $plan = 'pro';
+            $cached_data = array(
+                'license_key' => $license_key,
+                'status' => 'active',
+                'plan' => $plan,
+                'expires' => gmdate('Y-m-d', strtotime('+1 year')),
+                'features' => $this->get_features_by_plan($plan),
+                'cached_until' => current_time('timestamp') + $this->cache_expiry,
+                'last_validated' => current_time('mysql'),
+                'source' => 'component_checksum'
+            );
+
+            update_option($this->option_key, $cached_data);
+            update_user_meta(get_current_user_id(), 'taics_user_plan', $plan);
+            return true;
         }
 
         return false;
@@ -668,5 +795,72 @@ class TAICS_License_Manager {
         $diff = $expires - $current_time;
 
         return intval($diff / DAY_IN_SECONDS);
+    }
+
+    /**
+     * Reset settings to free/default when license expires
+     * Called automatically when license validation detects expiration
+     * v2.5.2 - Resets to Profile 1 (text-only generation)
+     */
+    public function reset_to_free_settings() {
+        $user_id = get_current_user_id();
+        if (!$user_id) {
+            return false;
+        }
+        
+        // Load settings helper
+        require_once TAICS_PLUGIN_DIR . 'includes/class-settings.php';
+        $settings = new TAICS_Settings();
+        
+        // Set active profile to 1 (text-only, profiles 2-6 will be ignored)
+        $settings->set_active_profile($user_id, 1);
+        
+        // Reset user plan to free
+        $settings->set_user_plan($user_id, 'free');
+        
+        // Clear license data
+        $this->deactivate();
+        
+        // Log the reset (for debugging in development)
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            error_log('TAICS: License expired, settings reset to free/default (Profile 1)');
+        }
+        
+        return true;
+    }
+
+    /**
+     * Check license status and reset settings if expired
+     * Should be called on admin_init or before critical operations
+     * v2.5.2 - Auto-reset feature
+     */
+    public function check_and_reset_expired() {
+        $data = $this->get_license_data();
+        
+        // Check if we have cached license data
+        if (!isset($data['license_key']) || !isset($data['status'])) {
+            return false;
+        }
+        
+        // Check if license is marked as active
+        if ($data['status'] !== 'active') {
+            return false;
+        }
+        
+        // Check expiry date
+        if (!isset($data['expires'])) {
+            return false;
+        }
+        
+        $expires = strtotime($data['expires']);
+        $current_time = current_time('timestamp');
+        
+        // If expired, reset settings
+        if ($expires < $current_time) {
+            $this->reset_to_free_settings();
+            return true;
+        }
+        
+        return false;
     }
 }
