@@ -50,6 +50,7 @@ $taics_active_profile = !empty($taics_stored_profile) ? intval($taics_stored_pro
 // Get other settings from user meta
 $taics_is_dark_mode = get_user_meta($taics_user_id, 'taics_dark_mode', true) === '1';
 $taics_auto_publish = get_user_meta($taics_user_id, 'taics_auto_publish', true) !== '0'; // Default YES
+$taics_show_credits = get_user_meta($taics_user_id, 'taics_show_credits', true) !== '0'; // Default YES
 $taics_stored_api_status = get_user_meta($taics_user_id, 'taics_api_status', true);
 $taics_api_status = !empty($taics_stored_api_status) ? $taics_stored_api_status : 'ready';
 $taics_profile_edit_mode = get_user_meta($taics_user_id, 'taics_profile_edit_mode', true) === '1';
@@ -165,6 +166,33 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
                             <?php echo $taics_is_dark_mode ? esc_html__('YES', 'technodrome-ai-content-assistant') : esc_html__('NO', 'technodrome-ai-content-assistant'); ?>
                         </span>
 </div>
+                </div>
+
+                <!-- Credit Toggle -->
+                <div class="taics-credit-control">
+                    <label for="taics-credit-toggle" class="taics-toggle-label">
+                        <?php esc_html_e('Credit:', 'technodrome-ai-content-assistant'); ?>
+                    </label>
+                    <div class="taics-toggle-container">
+                        <button
+                            class="taics-toggle-switch <?php echo $taics_show_credits ? 'taics-toggle-on' : 'taics-toggle-off'; ?> <?php echo ($taics_user_plan === 'free') ? 'taics-toggle-disabled' : ''; ?>"
+                            id="taics-credit-toggle"
+                            data-state="<?php echo $taics_show_credits ? 'on' : 'off'; ?>"
+                            data-user-plan="<?php echo esc_attr($taics_user_plan); ?>"
+                            <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>
+                            title="<?php
+                                if ($taics_user_plan === 'free') {
+                                    esc_attr_e('Upgrade to PRO to remove credits', 'technodrome-ai-content-assistant');
+                                } else {
+                                    esc_attr_e('Show Technodrome credits in articles', 'technodrome-ai-content-assistant');
+                                }
+                            ?>">
+                            <div class="taics-toggle-slider"></div>
+                        </button>
+                        <span class="taics-toggle-status">
+                            <?php echo $taics_show_credits ? esc_html__('YES', 'technodrome-ai-content-assistant') : esc_html__('NO', 'technodrome-ai-content-assistant'); ?>
+                        </span>
+                    </div>
                 </div>
             </div>
 

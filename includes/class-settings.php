@@ -308,7 +308,30 @@ class TAICS_Settings {
     public function set_auto_publish($user_id, $enabled) {
         return update_user_meta($user_id, 'taics_auto_publish', $enabled ? '1' : '0');
     }
-    
+
+    /**
+     * Check if credits are enabled for user (v3.8.0)
+     *
+     * @param int $user_id
+     * @return bool
+     */
+    public function is_show_credits_enabled($user_id) {
+        $value = get_user_meta($user_id, 'taics_show_credits', true);
+        // Default YES if not set
+        return $value !== '0';
+    }
+
+    /**
+     * Set show credits for user (v3.8.0)
+     *
+     * @param int $user_id
+     * @param bool $enabled
+     * @return bool
+     */
+    public function set_show_credits($user_id, $enabled) {
+        return update_user_meta($user_id, 'taics_show_credits', $enabled ? '1' : '0');
+    }
+
     /**
      * Get API connection status for user
      *

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Content Rules Tab - Prevent direct access
  */

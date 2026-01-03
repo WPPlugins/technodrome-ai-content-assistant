@@ -39,10 +39,9 @@
             const licenseKey = $licenseInput.val().trim();
             const siteUrl = $siteInput.val().trim();
 
-            // Validation
+            // Validation - Empty key resets to FREE
             if (!licenseKey) {
-                this.showNotification(window.taics_license.messages.empty_key, 'error');
-                $licenseInput.focus();
+                this.resetToFree();
                 return;
             }
 
@@ -106,9 +105,9 @@
 
         handleValidationError: function(xhr, status, error) {
             console.error('License validation AJAX error:', {xhr, status, error});
-            
+
             let errorMessage = window.taics_license.messages.error;
-            
+
             if (status === 'timeout') {
                 errorMessage = 'Validation timeout. Please check your connection.';
             } else if (xhr.status === 0) {
@@ -116,8 +115,73 @@
             } else if (xhr.status >= 500) {
                 errorMessage = 'Server error. Please try again later.';
             }
-            
+
             this.showNotification(errorMessage, 'error');
+
+            // Reset to FREE on validation error (invalid key)
+            this.resetToFree();
+        },
+
+        resetToFree: function() {
+            // v3.5.4: Auto-reset to FREE when license key is empty or invalid
+            console.log('Resetting license to FREE tier...');
+
+            const $licenseInput = $('#taics-license-key');
+            const $validateBtn = $('#taics-validate-license-btn');
+
+            // Show loading state
+            this.setLoadingState($validateBtn, true);
+            this.showNotification('Resetting to FREE tier...', 'info');
+
+            // AJAX request to reset license (v3.5.4) - Use taicsData for correct nonce
+            $.ajax({
+                url: window.taicsData?.ajax_url || window.taics_license.ajax_url,
+                type: 'POST',
+                data: {
+                    action: 'taics_reset_license_to_free',
+                    nonce: window.taicsData?.nonce || window.taics_license.nonce
+                },
+                timeout: 10000,
+                success: (response) => {
+                    if (response.success) {
+                        // Clear license input field
+                        $licenseInput.val('');
+
+                        this.showNotification('Successfully reset to FREE tier. Please reload page.', 'success');
+
+                        // Update UI
+                        const $planBadge = $('.taics-header-version');
+                        if ($planBadge.length) {
+                            $planBadge.removeClass('taics-plan-free taics-plan-pro taics-plan-premium');
+                            $planBadge.addClass('taics-plan-free');
+                            $planBadge.text('FREE');
+                        }
+
+                        // Refresh dashboard restrictions
+                        if (window.TAICS_Dashboard && typeof window.TAICS_Dashboard.refreshLicenseRestrictions === 'function') {
+                            setTimeout(() => {
+                                window.TAICS_Dashboard.refreshLicenseRestrictions();
+                            }, 500);
+                        }
+
+                        // Optional reload after delay
+                        setTimeout(() => {
+                            if (confirm('Reset to FREE successful! Reload page to apply changes?')) {
+                                window.location.reload();
+                            }
+                        }, 1500);
+                    } else {
+                        this.showNotification(response.data || 'Failed to reset license', 'error');
+                    }
+                },
+                error: (xhr, status, error) => {
+                    console.error('Reset license AJAX error:', {xhr, status, error});
+                    this.showNotification('Failed to reset license. Please try again.', 'error');
+                },
+                complete: () => {
+                    this.setLoadingState($validateBtn, false);
+                }
+            });
         },
 
         updateLicenseUI: function(licenseData) {

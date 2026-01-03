@@ -1063,4 +1063,33 @@ body.taics-dark-mode .taics-step-number {
         gap: 8px;
     }
 }
+
+/* ===== CREDIT TOGGLE CONTROL (v3.8.0) ===== */
+.taics-credit-control {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--taics-text-primary);
+}
+
+.taics-credit-control .taics-toggle-label {
+    white-space: nowrap;
+}
+
+/* Credit Toggle - Disabled State (FREE users) */
+.taics-toggle-switch.taics-toggle-disabled {
+    opacity: 0.6;
+    cursor: not-allowed !important;
+}
+
+.taics-toggle-switch.taics-toggle-disabled:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.taics-toggle-disabled + .taics-toggle-container .taics-toggle-status {
+    opacity: 0.5;
+}
     

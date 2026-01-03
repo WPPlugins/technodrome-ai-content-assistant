@@ -4,7 +4,7 @@ Tags: ai, content, generation, openai, writing
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 3.5.3
+Stable tag: 3.5.4
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -135,6 +135,17 @@ The Pro version (coming soon) will include custom content rules and brand voice 
 6. Settings and configuration panel 
 
 == Changelog ==
+
+= 3.5.4 - 2026-01-04 - Credit Toggle & Auto-Reset on Empty/Invalid License
+* **NEW FEATURE: Credit Toggle** - PRO/PREMIUM users can optionally hide Technodrome credit footer from generated articles
+* **Free users:** Credit footer remains mandatory (toggle disabled)
+* **Pro/Premium users:** Can toggle credit footer YES/NO via new footer control
+* **NEW FEATURE: Auto-Reset on Empty/Invalid License Key** - Automatically resets to FREE tier when:
+  * License key field is emptied and saved
+  * License key is invalid and Save License is clicked
+  * License validation fails for any reason
+* **IMPROVEMENT:** Better user experience for license management - no more stuck premium state
+* **SECURITY:** Prevents users from keeping premium features with invalid/empty keys
 
 = 3.5.3 - 2025-12-28 - License Expiration Auto-Reset
 * ** NEW FEATURE: License Expiration Auto-Reset ***

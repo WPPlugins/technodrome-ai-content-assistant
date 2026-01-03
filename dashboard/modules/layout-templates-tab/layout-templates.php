@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Layout Templates Tab - Prevent direct access
  */

@@ -3,7 +3,7 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 3.5.3
+ * Version: 3.5.4
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -29,7 +29,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('TAICS_VERSION', '3.5.3'); // License validation fix, Tested up to 6.9
+define('TAICS_VERSION', '3.5.4'); // Add Credit Toggle, Auto-reset on empty/invalid license key
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -313,6 +313,7 @@ class TechnodromeAIContentAssistant {
             'api-status' => 'footer/api-status.js',
             'dark-mode-toggle' => 'footer/dark-mode-toggle.js',
             'publish-toggle' => 'footer/publish-toggle.js',
+            'credit-toggle' => 'footer/credit-toggle.js',
             'save-button' => 'footer/save-button.js',
             'profile-buttons' => 'footer/profile-buttons.js',
 
@@ -367,6 +368,7 @@ class TechnodromeAIContentAssistant {
             'taics-generate-button',
             'taics-api-status',
             'taics-publish-toggle',
+            'taics-credit-toggle',
             'taics-save-button',
             'taics-profile-buttons',
             'taics-add-content-title',

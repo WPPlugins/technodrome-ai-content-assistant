@@ -280,8 +280,18 @@ class TAICS_License_Manager {
     /**
      * Validate component-format license by checksum (offline fallback)
      * Component keys: XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX
+     * 
+     * SECURITY FIX v2.5.3: Properly validate checksum to prevent bypass
+     * - Rejects empty/invalid license keys early
+     * - Requires minimum sum >= 1000 AND modulo 11 === 0
+     * - Prevents empty strings and weak keys from passing
      */
     private function validate_component_checksum($license_key) {
+        // CRITICAL: Reject empty or invalid license keys FIRST
+        if (empty($license_key) || !is_string($license_key)) {
+            return false;
+        }
+        
         $key_chars = str_replace('-', '', strtoupper($license_key));
 
         // Validate it's exactly 32 alphanumeric characters
@@ -295,6 +305,9 @@ class TAICS_License_Manager {
         }
 
         // Checksum validation for component keys
+        // Valid checksum requires specific mathematical properties
+        // The sum must be >= 1000 AND divisible by 11 to be valid
+        // This prevents empty strings and weak keys from passing
         $sum = 0;
         for ($i = 0; $i < strlen($key_chars); $i++) {
             $char_value = ord($key_chars[$i]);
@@ -302,8 +315,8 @@ class TAICS_License_Manager {
             $sum += ($char_value * $position_bonus);
         }
 
-        // Valid if sum modulo 11 equals 0
-        if ($sum % 11 === 0) {
+        // Valid if sum >= 1000 AND modulo 11 equals 0
+        if ($sum >= 1000 && $sum % 11 === 0) {
             // Assume pro plan for valid component keys
             $plan = 'pro';
             $cached_data = array(
@@ -817,15 +830,13 @@ class TAICS_License_Manager {
         
         // Reset user plan to free
         $settings->set_user_plan($user_id, 'free');
-        
+
+        // v3.8.0: Reset credits to YES (FREE users must show credits)
+        $settings->set_show_credits($user_id, true);
+
         // Clear license data
         $this->deactivate();
-        
-        // Log the reset (for debugging in development)
-        if (defined('WP_DEBUG') && WP_DEBUG) {
-            error_log('TAICS: License expired, settings reset to free/default (Profile 1)');
-        }
-        
+
         return true;
     }
 

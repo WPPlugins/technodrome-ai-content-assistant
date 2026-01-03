@@ -27,6 +27,7 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_load_profile', [__CLASS__, 'handle_load_profile']);
         add_action('wp_ajax_taics_save_auto_publish', [__CLASS__, 'handle_save_auto_publish']);
         add_action('wp_ajax_taics_save_dark_mode', [__CLASS__, 'handle_save_dark_mode']);
+        add_action('wp_ajax_taics_save_show_credits', [__CLASS__, 'handle_save_show_credits']);
         add_action('wp_ajax_taics_save_profile_simple', [__CLASS__, 'ajax_save_profile_simple']);
         add_action('wp_ajax_taics_load_profile_simple', [__CLASS__, 'ajax_load_profile_simple']);
         add_action('wp_ajax_taics_save_content_rules', [__CLASS__, 'handle_save_content_rules']);
@@ -43,6 +44,7 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_delete_post', [__CLASS__, 'handle_delete_post']);
         add_action('wp_ajax_taics_get_available_models', [__CLASS__, 'handle_get_available_models']);
         add_action('wp_ajax_taics_clear_model_cache', [__CLASS__, 'handle_clear_model_cache']);
+        add_action('wp_ajax_taics_reset_license_to_free', [__CLASS__, 'handle_reset_license_to_free']);
     }
 
     public static function get_instance() {
@@ -613,7 +615,7 @@ class TAICS_Ajax_Handler {
                 wp_send_json_error(esc_html__('Dark mode value missing', 'technodrome-ai-content-assistant'));
                 exit;
             }
-            
+
             $dark_mode = filter_var(wp_unslash($_POST['dark_mode']), FILTER_VALIDATE_BOOLEAN);
 
             $settings_manager = new TAICS_Settings();
@@ -629,6 +631,52 @@ class TAICS_Ajax_Handler {
             }
         } catch (Exception $e) {
             wp_send_json_error(esc_html__('Failed to save dark mode setting', 'technodrome-ai-content-assistant'));
+        }
+    }
+
+    /**
+     * Handle save show credits AJAX request (v3.8.0)
+     */
+    public static function handle_save_show_credits() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        try {
+            if (!isset($_POST['show_credits'])) {
+                wp_send_json_error(esc_html__('Credit value missing', 'technodrome-ai-content-assistant'));
+                exit;
+            }
+
+            $show_credits = filter_var(wp_unslash($_POST['show_credits']), FILTER_VALIDATE_BOOLEAN);
+
+            // License check: FREE users cannot disable credits
+            require_once plugin_dir_path(__FILE__) . 'class-license-manager.php';
+            $license_manager = TAICS_License_Manager::get_instance();
+            $license_data = $license_manager->get_license_data();
+            $user_plan = $license_data['plan'] ?? 'free';
+
+            if (!$show_credits && $user_plan === 'free') {
+                wp_send_json_error(esc_html__('Removing credits requires PRO or PREMIUM plan', 'technodrome-ai-content-assistant'));
+                exit;
+            }
+
+            $settings_manager = new TAICS_Settings();
+            $result = $settings_manager->set_show_credits(get_current_user_id(), $show_credits);
+
+            if ($result) {
+                wp_send_json_success([
+                    'message' => esc_html__('Credit setting saved successfully', 'technodrome-ai-content-assistant'),
+                    'show_credits' => $show_credits
+                ]);
+            } else {
+                wp_send_json_error(esc_html__('Failed to save credit setting', 'technodrome-ai-content-assistant'));
+            }
+        } catch (Exception $e) {
+            wp_send_json_error(esc_html__('Failed to save credit setting', 'technodrome-ai-content-assistant'));
         }
     }
 
@@ -1220,6 +1268,51 @@ class TAICS_Ajax_Handler {
 
             wp_send_json_error(array(
                 'message' => 'Failed to clear cache: ' . esc_html($e->getMessage())
+            ));
+        }
+    }
+
+    /**
+     * Handle reset license to FREE AJAX request (v3.5.4)
+     */
+    public static function handle_reset_license_to_free() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        try {
+            $user_id = get_current_user_id();
+            if (!$user_id) {
+                wp_send_json_error(esc_html__('User not found', 'technodrome-ai-content-assistant'));
+                exit;
+            }
+
+            // Load license manager
+            require_once plugin_dir_path(__FILE__) . 'class-license-manager.php';
+            $license_manager = TAICS_License_Manager::get_instance();
+
+            // Reset to free settings
+            $result = $license_manager->reset_to_free_settings();
+
+            if ($result) {
+                wp_send_json_success([
+                    'message' => esc_html__('License reset to FREE successfully', 'technodrome-ai-content-assistant'),
+                    'plan' => 'free'
+                ]);
+            } else {
+                wp_send_json_error(esc_html__('Failed to reset license', 'technodrome-ai-content-assistant'));
+            }
+        } catch (Exception $e) {
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                error_log('TAICS: Error resetting license: ' . esc_html($e->getMessage()));
+            }
+
+            wp_send_json_error(array(
+                'message' => 'Failed to reset license: ' . esc_html($e->getMessage())
             ));
         }
     }

@@ -103,7 +103,12 @@ class TAICS_Content_Generator {
         $content = self::generate_smart_demo_content($topic, $category, $length, $language);
         $content = self::insert_images_into_content($content, $args); // Insert images
         $content = self::insert_videos_into_content($content, $args); // Insert videos - THIS WAS MISSING!
-        $content .= self::get_demo_notice();
+
+        // v3.8.0: Conditional demo notice based on user preference
+        $show_credits = get_user_meta(get_current_user_id(), 'taics_show_credits', true) !== '0';
+        if ($show_credits) {
+            $content .= self::get_demo_notice();
+        }
 
         $title = ucfirst(trim($topic));
         $post_id = self::create_post($title, $content, $args);
@@ -537,8 +542,14 @@ class TAICS_Content_Generator {
 
         $provider_name = esc_html(ucfirst($ai_provider));
         $current_date = esc_html(current_time('F j, Y'));
-        // v3.4.2: Add link to Technodrome website
-        $content .= "\n\n<hr><p><em><small>🤖 Generated with <a href=\"https://technodrome.nasrpskom.com\" target=\"_blank\" rel=\"noopener noreferrer\">Technodrome</a> AI Content Assistant using " . $provider_name . " on " . $current_date . "</small></em></p>";
+
+        // v3.8.0: Conditional credit footer based on user preference
+        $show_credits = get_user_meta(get_current_user_id(), 'taics_show_credits', true) !== '0';
+
+        if ($show_credits) {
+            // v3.4.2: Add link to Technodrome website
+            $content .= "\n\n<hr><p><em><small>🤖 Generated with <a href=\"https://technodrome.nasrpskom.com\" target=\"_blank\" rel=\"noopener noreferrer\">Technodrome</a> AI Content Assistant using " . $provider_name . " on " . $current_date . "</small></em></p>";
+        }
 
         $title = ucfirst(trim($args['topic']));
         $post_id = self::create_post($title, $content, $args);
