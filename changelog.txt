@@ -1,5 +1,36 @@
 ﻿# Changelog
 
+# 3.8.3 - 2026-01-04 - License Key Format Normalization & Critical Bug Fixes
+
+## CRITICAL BUG FIX: License Key Validation Failure
+
+### Problem
+- License keys with spaces (e.g., `XXXX-XXXX XXXX-XXXX` format) were causing "License invalid" errors
+- Server expects keys without spaces (e.g., `XXXX-XXXX-XXXX-XXXX` format)
+- Users had to manually format license keys, which was error-prone
+
+### Solution
+- **Automatic Normalization**: License keys now automatically convert spaces to dashes
+- **Frontend Auto-Formatting**: JavaScript updates input field to show normalized key immediately
+- **Backend Validation**: Server-side normalization as additional safeguard
+- **Both Platforms**: Applied to both WordPress and Joomla versions simultaneously
+
+### Files Modified
+- `technodrome-ai-content-assistant.php` - Version updated to 3.8.3
+- `features/header/add-licence.js` - Automatic space-to-dash conversion
+- `includes/class-license-manager.php` - Normalization in three methods:
+  * `validate_remote_license()`
+  * `ajax_validate_license()`
+  * `ajax_validate_license_with_site()`
+
+### Impact
+✅ Users can now paste license keys in any format
+✅ Automatic formatting prevents validation errors
+✅ Seamless license validation without manual intervention
+✅ Works identically on WordPress and Joomla
+
+---
+
 # 3.5.4 - 2026-01-04 - Credit Toggle & Auto-Reset on Empty/Invalid License
 
 * **NEW FEATURE: Credit Toggle (v3.8.0)**

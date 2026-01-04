@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
- * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 3.5.4
+ * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress. v3.8.3 - License Key Format Normalization & Critical Bug Fixes.
+ * Version: 3.8.3
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -29,7 +29,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('TAICS_VERSION', '3.5.4'); // Add Credit Toggle, Auto-reset on empty/invalid license key
+define('TAICS_VERSION', '3.8.3'); // License Key Format Normalization & Critical Bug Fixes
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));

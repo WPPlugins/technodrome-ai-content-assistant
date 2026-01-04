@@ -84,6 +84,9 @@ class TAICS_License_Manager {
             return false;
         }
 
+        // Normalize license key: replace spaces with dashes
+        $license_key = str_replace(' ', '-', trim($license_key));
+
         $domain = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : get_site_url(); 
         
         $data = array(
@@ -551,6 +554,9 @@ class TAICS_License_Manager {
         }
 
         $license_key = sanitize_text_field(wp_unslash($_POST['license_key'] ?? ''));
+
+        // Normalize license key: replace spaces with dashes
+        $license_key = str_replace(' ', '-', trim($license_key));
         $site_url = esc_url_raw(wp_unslash($_POST['site_url'] ?? ''));
         
         if (empty($license_key)) {
@@ -738,6 +744,10 @@ class TAICS_License_Manager {
         }
 
         $key = sanitize_text_field(wp_unslash($_POST['license_key']));
+
+        // Normalize license key: replace spaces with dashes
+        $key = str_replace(' ', '-', trim($key));
+
         $site = esc_url_raw(wp_unslash($_POST['site_url']));
 
         if (empty($key) || empty($site)) {

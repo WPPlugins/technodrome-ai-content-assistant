@@ -35,8 +35,13 @@
             const $licenseInput = $('#taics-license-key');
             const $siteInput = $('#taics-site-url');
             const $validateBtn = $('#taics-validate-license-btn');
-            
-            const licenseKey = $licenseInput.val().trim();
+
+            // Normalize license key: replace spaces with dashes
+            let licenseKey = $licenseInput.val().trim().replace(/\s+/g, '-');
+
+            // Update the input field to show normalized key
+            $licenseInput.val(licenseKey);
+
             const siteUrl = $siteInput.val().trim();
 
             // Validation - Empty key resets to FREE
