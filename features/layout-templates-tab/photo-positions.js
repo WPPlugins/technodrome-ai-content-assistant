@@ -15,6 +15,7 @@
         activePosition: null,
         selectedPhotos: {}, // Stores selected photos keyed by position: {1: {id, url, alt}, 2: {...}}
         photoLinks: {}, // Stores optional photo links keyed by position: {1: "url", 2: "url", 3: "url"}
+        profilePhotosLoaded: false, // GUARD: Prevent user_meta loading from overwriting profile photos
 
         init: function() {
             // Fixed selector to match dashboard.php
@@ -27,7 +28,7 @@
 
             this.bindEvents();
 
-            this.loadPhotosFromUserMeta(); // LOAD na startu
+            this.loadPhotosFromUserMeta(); // LOAD na startu - only if no profile photos yet
             // Listen for template changes to update the "required" status, but not to lock/unlock slots
             $(document).on('taics_template_changed.photo-positions-status', this.updateStatus.bind(this));
             this.updateStatus(); // Initial status check
@@ -210,7 +211,20 @@
                 return result;
             }
 
-            // If no selected photos, try to load from user_meta
+            // CRITICAL FIX: If profile photos were loaded, don't overwrite with user_meta
+            // Profile photos should persist - user must explicitly remove them
+            if (this.profilePhotosLoaded) {
+                const result = Object.keys(this.selectedPhotos).map(key => ({
+                    slot: parseInt(key),
+                    id: this.selectedPhotos[key].id,
+                    url: this.selectedPhotos[key].url,
+                    alt: this.selectedPhotos[key].alt,
+                    link: this.photoLinks[key] || ''
+                })).sort((a, b) => a.slot - b.slot);
+                return result;
+            }
+
+            // If no selected photos and no profile photos loaded yet, try to load from user_meta
             if (Object.keys(this.selectedPhotos).length === 0) {
                 console.log('TAICS Photo Positions: No photos selected, loading from user_meta...');
                 this.loadPhotosFromUserMeta();
@@ -228,6 +242,10 @@
         },
 
         setValue: function(photosData) {
+            // Set guard flag: profile photos are being loaded
+            // This prevents getValue() from loading user_meta over profile photos
+            this.profilePhotosLoaded = true;
+            
             this.selectedPhotos = {};
             this.photoLinks = {};
 

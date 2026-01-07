@@ -351,4 +351,391 @@ class TAICS_Video_Manager {
                 return '';
         }
     }
+
+    /**
+     * Get oEmbed metadata from video URL
+     *
+     * @param string $url Video URL
+     * @return array|false
+     */
+    public function get_oembed_metadata($url) {
+        if (empty($url)) {
+            return false;
+        }
+
+        $url = esc_url($url);
+        $oembed_url = '';
+
+        // Determine oEmbed endpoint based on platform
+        if (strpos($url, 'youtube.com') !== false || strpos($url, 'youtu.be') !== false) {
+            $oembed_url = 'https://www.youtube.com/oembed?url=' . urlencode($url) . '&format=json';
+        } elseif (strpos($url, 'vimeo.com') !== false) {
+            $oembed_url = 'https://vimeo.com/api/oembed.json?url=' . urlencode($url);
+        } elseif (strpos($url, 'tiktok.com') !== false) {
+            $oembed_url = 'https://www.tiktok.com/oembed?url=' . urlencode($url);
+        } else {
+            // Fallback to noembed.com for other platforms
+            $oembed_url = 'https://noembed.com/embed?url=' . urlencode($url);
+        }
+
+        // Fetch oEmbed data
+        $response = wp_remote_get($oembed_url, array('timeout' => 10));
+
+        if (is_wp_error($response)) {
+            return false;
+        }
+
+        $body = wp_remote_retrieve_body($response);
+        $data = json_decode($body, true);
+
+        if (empty($data)) {
+            return false;
+        }
+
+        // Extract relevant metadata
+        $metadata = array(
+            'title' => $data['title'] ?? '',
+            'author_name' => $data['author_name'] ?? '',
+            'author_url' => $data['author_url'] ?? '',
+            'thumbnail_url' => $data['thumbnail_url'] ?? '',
+            'type' => $data['type'] ?? 'video',
+            'html' => $data['html'] ?? ''
+        );
+
+        return $metadata;
+    }
+
+    /**
+     * Get complete video context metadata
+     * Combines platform metadata with oEmbed data
+     *
+     * @param string $url Video URL
+     * @return array
+     */
+    public function get_video_context_metadata($url) {
+        if (empty($url)) {
+            return array();
+        }
+
+        // Get platform metadata
+        $platform_metadata = $this->get_video_metadata($url);
+
+        if (empty($platform_metadata)) {
+            return array();
+        }
+
+        // Get oEmbed metadata
+        $oembed_metadata = $this->get_oembed_metadata($url);
+
+        // Combine all metadata
+        $context_metadata = array(
+            'video_url' => $url,
+            'video_platform' => $platform_metadata['platform'] ?? 'unknown',
+            'video_id' => $platform_metadata['video_id'] ?? '',
+            'video_title' => $oembed_metadata['title'] ?? $url, // Fallback to URL if no title
+            'video_author' => $oembed_metadata['author_name'] ?? 'Unknown',
+            'video_author_url' => $oembed_metadata['author_url'] ?? '',
+            'thumbnail_url' => $oembed_metadata['thumbnail_url'] ?? '',
+            'oembed_html' => $oembed_metadata['html'] ?? ''
+        );
+
+        return $context_metadata;
+    }
+
+    /**
+     * Check if URL is a video channel URL (not a single video)
+     *
+     * @param string $url URL to check
+     * @return bool
+     */
+    public function is_channel_url($url) {
+        if (empty($url)) {
+            return false;
+        }
+
+        // YouTube channel patterns
+        $youtube_channel_patterns = array(
+            '/youtube\.com\/@([a-zA-Z0-9_-]+)/',  // Custom URL @username
+            '/youtube\.com\/channel\/([A-Za-z0-9_-]+)/',  // Legacy channel ID
+            '/youtube\.com\/c\/([a-zA-Z0-9_-]+)/',  // Custom URL /c/
+            '/youtube\.com\/user\/([a-zA-Z0-9_-]+)/',  // Legacy username
+            '/youtube\.com\/playlist\?list=([a-zA-Z0-9_-]+)/'  // Playlist (can represent channel uploads)
+        );
+
+        // Vimeo channel/user patterns
+        $vimeo_channel_patterns = array(
+            '/vimeo\.com\/([a-zA-Z0-9_-]+)/',  // User or channel page
+            '/vimeo\.com\/channels\/([a-zA-Z0-9_-]+)/'  // Channel page
+        );
+
+        // TikTok profile patterns
+        $tiktok_patterns = array(
+            '/tiktok\.com\/@([a-zA-Z0-9_.]+)[\/]?$/',  // Profile page
+        );
+
+        // Check YouTube
+        foreach ($youtube_channel_patterns as $pattern) {
+            if (preg_match($pattern, $url, $match)) {
+                // Exclude single video URLs (they have /watch?v=)
+                if (strpos($url, '/watch?v=') === false && strpos($url, 'youtu.be/') === false) {
+                    return true;
+                }
+            }
+        }
+
+        // Check Vimeo - exclude single video URLs
+        if (preg_match('/vimeo\.com\/(\d+)/', $url, $match)) {
+            // If it's a numeric ID, check if it's likely a video (single video) or user page
+            // Vimeo video URLs typically have just numbers, while user pages might have paths
+            if (preg_match('/vimeo\.com\/(\d+)\/?$/', $url)) {
+                // Single number at end - could be video or user, check if there's a video ID
+                // This is a fallback - we'll try to fetch metadata to determine
+                return true; // Assume channel/user for now
+            }
+        }
+
+        // Check TikTok profile
+        foreach ($tiktok_patterns as $pattern) {
+            if (preg_match($pattern, $url, $match)) {
+                // Exclude video URLs
+                if (strpos($url, '/video/') === false) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Get channel metadata from channel URL
+     *
+     * @param string $url Channel URL
+     * @return array
+     */
+    public function get_channel_metadata($url) {
+        if (empty($url)) {
+            return array();
+        }
+
+        $channel_metadata = array(
+            'channel_url' => $url,
+            'channel_type' => 'unknown',
+            'channel_id' => '',
+            'channel_name' => '',
+            'channel_description' => '',
+            'subscriber_count' => '',
+            'video_count' => '',
+            'thumbnail_url' => '',
+            'profile_url' => ''
+        );
+
+        // Determine platform and extract channel info
+        if (strpos($url, 'youtube.com') !== false || strpos($url, 'youtu.be') !== false) {
+            $channel_metadata['channel_type'] = 'youtube';
+            
+            // Extract channel identifier
+            if (preg_match('/youtube\.com\/@([a-zA-Z0-9_-]+)/', $url, $match)) {
+                $channel_metadata['channel_id'] = $match[1];
+                $channel_metadata['channel_name'] = '@' . $match[1];
+            } elseif (preg_match('/youtube\.com\/channel\/([A-Za-z0-9_-]+)/', $url, $match)) {
+                $channel_metadata['channel_id'] = $match[1];
+            } elseif (preg_match('/youtube\.com\/c\/([a-zA-Z0-9_-]+)/', $url, $match)) {
+                $channel_metadata['channel_id'] = $match[1];
+                $channel_metadata['channel_name'] = $match[1];
+            } elseif (preg_match('/youtube\.com\/user\/([a-zA-Z0-9_-]+)/', $url, $match)) {
+                $channel_metadata['channel_id'] = $match[1];
+                $channel_metadata['channel_name'] = $match[1];
+            } elseif (preg_match('/youtube\.com\/playlist\?list=([a-zA-Z0-9_-]+)/', $url, $match)) {
+                $channel_metadata['channel_id'] = $match[1];
+                $channel_metadata['channel_type'] = 'youtube_playlist';
+                $channel_metadata['channel_name'] = 'Playlist';
+            }
+
+            // Try to get channel info from YouTube API or oEmbed
+            $channel_metadata = $this-> enrich_youtube_channel_metadata($channel_metadata);
+
+        } elseif (strpos($url, 'vimeo.com') !== false) {
+            $channel_metadata['channel_type'] = 'vimeo';
+            
+            if (preg_match('/vimeo\.com\/channels\/([a-zA-Z0-9_-]+)/', $url, $match)) {
+                $channel_metadata['channel_id'] = $match[1];
+                $channel_metadata['channel_name'] = 'Channel: ' . $match[1];
+            } elseif (preg_match('/vimeo\.com\/([a-zA-Z0-9_-]+)/', $url, $match) && strpos($url, '/channels/') === false) {
+                $channel_metadata['channel_id'] = $match[1];
+                $channel_metadata['channel_name'] = $match[1];
+            }
+
+            // Try to get channel info from Vimeo
+            $channel_metadata = $this->enrich_vimeo_channel_metadata($channel_metadata);
+
+        } elseif (strpos($url, 'tiktok.com') !== false) {
+            $channel_metadata['channel_type'] = 'tiktok';
+            
+            if (preg_match('/tiktok\.com\/@([a-zA-Z0-9_.]+)/', $url, $match)) {
+                $channel_metadata['channel_id'] = $match[1];
+                $channel_metadata['channel_name'] = '@' . $match[1];
+            }
+        }
+
+        return $channel_metadata;
+    }
+
+    /**
+     * Enrich YouTube channel metadata with additional info
+     *
+     * @param array $channel_metadata Channel metadata
+     * @return array
+     */
+    private function enrich_youtube_channel_metadata($channel_metadata) {
+        // Try to get oEmbed data for the channel
+        // Note: YouTube oEmbed doesn't directly support channels, but we can try
+        
+        // For now, return with available info
+        // In production, you'd use YouTube Data API to get subscriber count, etc.
+        
+        if (!empty($channel_metadata['channel_id'])) {
+            $channel_metadata['profile_url'] = 'https://www.youtube.com/channel/' . $channel_metadata['channel_id'];
+        }
+
+        return $channel_metadata;
+    }
+
+    /**
+     * Enrich Vimeo channel metadata with additional info
+     *
+     * @param array $channel_metadata Channel metadata
+     * @return array
+     */
+    private function enrich_vimeo_channel_metadata($channel_metadata) {
+        // Try to get oEmbed data for the channel
+        if (!empty($channel_metadata['channel_id'])) {
+            // Try to fetch channel info from Vimeo
+            $channel_url = 'https://vimeo.com/' . $channel_metadata['channel_id'];
+            $response = wp_remote_get($channel_url, array('timeout' => 10));
+
+            if (!is_wp_error($response)) {
+                $body = wp_remote_retrieve_body($response);
+                
+                // Look for creator name in page
+                if (preg_match('/<span class="\s*clip_info-title[^>]*>([^<]+)<\/span>/', $body, $match)) {
+                    $channel_metadata['channel_name'] = trim($match[1]);
+                }
+            }
+        }
+
+        return $channel_metadata;
+    }
+
+    /**
+     * Get videos from a channel (for Video Channel Context mode)
+     *
+     * @param string $channel_url Channel URL
+     * @param int $max_videos Maximum number of videos to retrieve
+     * @return array
+     */
+    public function get_channel_videos($channel_url, $max_videos = 5) {
+        if (empty($channel_url)) {
+            return array();
+        }
+
+        $videos = array();
+
+        // Determine platform and get videos accordingly
+        if (strpos($channel_url, 'youtube.com') !== false) {
+            $videos = $this->get_youtube_channel_videos($channel_url, $max_videos);
+        } elseif (strpos($channel_url, 'vimeo.com') !== false) {
+            $videos = $this->get_vimeo_channel_videos($channel_url, $max_videos);
+        } elseif (strpos($channel_url, 'tiktok.com') !== false) {
+            $videos = $this->get_tiktok_profile_videos($channel_url, $max_videos);
+        }
+
+        return $videos;
+    }
+
+    /**
+     * Get videos from YouTube channel
+     *
+     * @param string $channel_url Channel URL
+     * @param int $max_videos Maximum videos
+     * @return array
+     */
+    private function get_youtube_channel_videos($channel_url, $max_videos) {
+        $videos = array();
+
+        // For now, try to get recent video from channel page
+        // In production, use YouTube Data API
+        
+        // Try to extract playlist ID for uploads
+        if (preg_match('/list=([a-zA-Z0-9_-]+)/', $channel_url, $match)) {
+            $playlist_id = $match[1];
+            // This could be used with YouTube API to get playlist items
+        }
+
+        // Fallback: Return single video metadata if URL contains video
+        if (strpos($channel_url, 'watch?v=') !== false) {
+            $context_metadata = $this->get_video_context_metadata($channel_url);
+            if (!empty($context_metadata)) {
+                $videos[] = $context_metadata;
+            }
+        }
+
+        return $videos;
+    }
+
+    /**
+     * Get videos from Vimeo channel/user
+     *
+     * @param string $channel_url Channel URL
+     * @param int $max_videos Maximum videos
+     * @return array
+     */
+    private function get_vimeo_channel_videos($channel_url, $max_videos) {
+        $videos = array();
+
+        // Try to get videos from channel
+        if (preg_match('/vimeo\.com\/channels\/([a-zA-Z0-9_-]+)/', $channel_url, $match)) {
+            $channel_id = $match[1];
+            // In production, use Vimeo API to get channel videos
+        }
+
+        // Fallback: Return single video metadata if URL contains video
+        if (preg_match('/vimeo\.com\/(\d+)/', $channel_url, $match)) {
+            $video_id = $match[1];
+            $video_url = 'https://vimeo.com/' . $video_id;
+            $context_metadata = $this->get_video_context_metadata($video_url);
+            if (!empty($context_metadata)) {
+                $videos[] = $context_metadata;
+            }
+        }
+
+        return $videos;
+    }
+
+    /**
+     * Get videos from TikTok profile
+     *
+     * @param string $profile_url TikTok profile URL
+     * @param int $max_videos Maximum videos
+     * @return array
+     */
+    private function get_tiktok_profile_videos($profile_url, $max_videos) {
+        $videos = array();
+
+        // Try to get videos from profile
+        if (preg_match('/tiktok\.com\/@([a-zA-Z0-9_.]+)/', $profile_url, $match)) {
+            $username = $match[1];
+            // In production, use TikTok API to get user videos
+        }
+
+        // Fallback: Return single video metadata if URL contains video
+        if (strpos($profile_url, '/video/') !== false) {
+            $context_metadata = $this->get_video_context_metadata($profile_url);
+            if (!empty($context_metadata)) {
+                $videos[] = $context_metadata;
+            }
+        }
+
+        return $videos;
+    }
 }

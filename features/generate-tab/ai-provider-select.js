@@ -287,6 +287,8 @@
         
         updateModelOptions: function(selectedModelId = null) {
             const modelSelect = $('#taics-ai-model');
+            const currentModel = modelSelect.val(); // Get current model before clearing
+            
             modelSelect.empty();
 
             const modelsForProvider = this.models[this.currentProvider];
@@ -297,9 +299,18 @@
                     modelSelect.append(option);
                 });
 
-                if (selectedModelId && modelSelect.find(`option[value="${selectedModelId}"]`).length) {
+                // CRITICAL FIX: When called without a specific model (e.g., from init() on tab switch),
+                // preserve the CURRENT model instead of resetting to first
+                if (selectedModelId && typeof selectedModelId === 'string' && modelSelect.find(`option[value="${selectedModelId}"]`).length) {
                     modelSelect.val(selectedModelId);
+                } else if (!selectedModelId && currentModel && modelSelect.find(`option[value="${currentModel}"]`).length) {
+                    // Preserve current model when no specific model requested
+                    modelSelect.val(currentModel);
+                } else if (selectedModelId) {
+                    // Fallback to first model only if explicitly requested model not found
+                    modelSelect.prop('selectedIndex', 0);
                 } else {
+                    // No model specified and no current model - use first
                     modelSelect.prop('selectedIndex', 0);
                 }
                 this.updateModelDescription(modelSelect.val());
@@ -670,8 +681,13 @@
             }
 
             $('#taics-ai-provider').val(provider);
+            $('#taics-ai-model').val(model || '');
             $('#taics-api-key').val(apiKey);
 
+            // CRITICAL FIX: Load models FIRST before updating options with saved model
+            // Previously, updateModelOptions(model) was called before loadModels(),
+            // causing the model list to be empty and defaulting to first model
+            this.loadModels();
             this.updateModelOptions(model);
             this.updateProviderDisplay();
 

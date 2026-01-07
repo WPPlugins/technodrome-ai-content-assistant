@@ -436,6 +436,13 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
 <script type="text/javascript">
 jQuery(document).ready(function($) {
     console.log('[VIDEO INLINE SCRIPT] Initializing direct video slot handlers...');
+    
+    // Check if we're in video context transformation mode
+    const isVideoContextMode = window.taicsIsVideoContextActive && window.taicsIsVideoContextActive();
+    if (isVideoContextMode) {
+        console.log('[VIDEO INLINE SCRIPT] Video context mode active - transformation will handle slots, skipping inline handlers.');
+        return; // Exit if transformation mode is active
+    }
 
     // Function to toggle video input fields
     function toggleVideoInputFields(slotNum, show) {
@@ -515,6 +522,10 @@ jQuery(document).ready(function($) {
 
     // Direct click handler for video slot cards
     $('.taics-video-slot-card').on('click', function(e) {
+        // Skip if slot is disabled/locked by transformation
+        if ($(this).hasClass('disabled') || $(this).hasClass('locked')) {
+            return;
+        }
         if ($(e.target).closest('button, input').length > 0) {
             return;
         }
@@ -530,6 +541,10 @@ jQuery(document).ready(function($) {
 
     // Handle "Select Video URL" button clicks
     $('.taics-btn-video').on('click', function(e) {
+        // Skip if button is disabled
+        if ($(this).prop('disabled')) {
+            return;
+        }
         e.stopPropagation();
         const slotNum = $(this).data('slot');
         console.log(`[VIDEO INLINE SCRIPT] Select Video button clicked for slot ${slotNum}`);

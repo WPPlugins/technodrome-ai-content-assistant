@@ -246,13 +246,26 @@ foreach ($taics_languages as $taics_lang) {
                             🔒
                             <?php endif; ?>
                         </option>
+                        <option value="ai_with_video_url_context" <?php echo $taics_user_plan === 'free' ? 'disabled' : ''; ?>>
+                            🏆 <?php esc_html_e('AI + Video URL Context - Generate article from single video URL (PREMIUM)', 'technodrome-ai-content-assistant'); ?>
+                            <?php if ($taics_user_plan === 'free'): ?>
+                            🔒
+                            <?php endif; ?>
+                        </option>
+                        <option value="ai_with_video_channel_context" <?php echo $taics_user_plan === 'free' ? 'disabled' : ''; ?>>
+                            📡 <?php esc_html_e('AI + Video Channel Context - Generate article from entire channel (PREMIUM)', 'technodrome-ai-content-assistant'); ?>
+                            <?php if ($taics_user_plan === 'free'): ?>
+                            🔒
+                            <?php endif; ?>
+                        </option>
                     </select>
                     <div class="taics-field-help">
                         ℹ️
                         <?php esc_html_e('Choose how AI should handle your Content Rules from the Content Rules tab.', 'technodrome-ai-content-assistant'); ?>
                     </div>
                     </div>
-                    <div class="taics-form-group">
+
+                <div class="taics-form-group">
                     <label for="taics-default-tone">
                         📊
                         <?php esc_html_e('Default Tone', 'technodrome-ai-content-assistant'); ?>

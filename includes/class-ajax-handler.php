@@ -45,6 +45,10 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_get_available_models', [__CLASS__, 'handle_get_available_models']);
         add_action('wp_ajax_taics_clear_model_cache', [__CLASS__, 'handle_clear_model_cache']);
         add_action('wp_ajax_taics_reset_license_to_free', [__CLASS__, 'handle_reset_license_to_free']);
+        
+        // v4.0.0: Photo save/load handlers for photo-positions.js
+        add_action('wp_ajax_taics_save_photos', [__CLASS__, 'handle_save_photos']);
+        add_action('wp_ajax_taics_load_photos', [__CLASS__, 'handle_load_photos']);
     }
 
     public static function get_instance() {
@@ -62,7 +66,15 @@ class TAICS_Ajax_Handler {
         }
         
         try {
-            if (empty($_POST['topic']) || empty($_POST['active_profile_id'])) {
+            // Get generation mode first to handle video context validation
+            $generation_mode = isset($_POST['generation_mode']) ? sanitize_text_field(wp_unslash($_POST['generation_mode'])) : 'ai_only';
+            
+            // v4.0.0: For video context mode, topic is optional (will be derived from video metadata)
+            $is_video_url_context_mode = ($generation_mode === 'ai_with_video_url_context');
+            $is_video_channel_context_mode = ($generation_mode === 'ai_with_video_channel_context');
+            $is_video_context_mode = $is_video_url_context_mode || $is_video_channel_context_mode;
+            
+            if (!$is_video_context_mode && (empty($_POST['topic']) || empty($_POST['active_profile_id']))) {
                 wp_send_json_error(esc_html__('Required data missing: Topic or Profile ID is empty.', 'technodrome-ai-content-assistant'));
                 return;
             }
@@ -74,7 +86,9 @@ class TAICS_Ajax_Handler {
                 'generate_ai_image' => isset($_POST['generate_ai_image']) ? sanitize_text_field(wp_unslash($_POST['generate_ai_image'])) : '0', // AI Image Generation flag (v3.3.0)
                 'photos'            => [], // Default to empty array
                 'web_sources'       => [], // Default to empty array
-                'layout_template'   => [] // Default to empty array
+                'layout_template'   => [], // Default to empty array
+                'generation_mode'    => isset($_POST['generation_mode']) ? sanitize_text_field(wp_unslash($_POST['generation_mode'])) : 'ai_only', // v3.9.0: Generation mode
+                'video_url'         => isset($_POST['video_url']) ? esc_url_raw(wp_unslash($_POST['video_url'])) : '' // v3.9.0: Video URL for video context mode
             ];
 
             // Sanitize layout template if sent
@@ -194,7 +208,101 @@ class TAICS_Ajax_Handler {
                     }
                 }
             }
-            
+
+            // v3.9.0: Video Context Mode - Get video metadata if in video context mode
+            // v4.0.0: Video URL comes from frontend POST layout_template.videos (sent as numeric array with 'slot' field)
+            if ($is_video_url_context_mode || $is_video_channel_context_mode) {
+                // Determine which slot to use based on mode
+                $selected_slot = $is_video_channel_context_mode ? 2 : 1;
+                
+                // Video URL from frontend layout_template.videos
+                $video_url = '';
+                $video_title = ''; // Custom title for channel mode
+                
+                // DEBUG: Log profile_videos
+                if (defined('WP_DEBUG') && WP_DEBUG) {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    error_log('TAICS Video Context - profile_videos: ' . print_r($profile_videos, true));
+                    error_log('TAICS Video Context - selected_slot: ' . $selected_slot);
+                }
+                
+                // Use profile_videos which is already loaded - video data has 'slot' field inside each element
+                if (!empty($profile_videos) && is_array($profile_videos)) {
+                    foreach ($profile_videos as $video_data) {
+                        // Video data has 'slot' field to identify which slot it belongs to
+                        if (is_array($video_data) && isset($video_data['slot']) && intval($video_data['slot']) === $selected_slot) {
+                            if (!empty($video_data['url'])) {
+                                $video_url = esc_url_raw($video_data['url']);
+                                // For channel mode, also get custom title if provided
+                                if ($is_video_channel_context_mode && !empty($video_data['title'])) {
+                                    $video_title = sanitize_text_field($video_data['title']);
+                                }
+                                if (defined('WP_DEBUG') && WP_DEBUG) {
+                                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                                    error_log('TAICS Video Context - FOUND video URL: ' . $video_url);
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+                
+                if (empty($video_url)) {
+                    // No video URL found - error
+                    if ($is_video_channel_context_mode) {
+                        wp_send_json_error(esc_html__('No channel found in Video Slot 2. Please add a channel URL.', 'technodrome-ai-content-assistant'));
+                    } else {
+                        wp_send_json_error(esc_html__('No video found in Video Slot 1. Please add a video URL.', 'technodrome-ai-content-assistant'));
+                    }
+                    return;
+                }
+                
+                // v4.0.0: For video context mode, use video/channel metadata as topic
+                $video_manager = TAICS_Video_Manager::get_instance();
+                
+                if ($is_video_channel_context_mode) {
+                    // Video Channel Context mode
+                    $channel_metadata = $video_manager->get_channel_metadata($video_url);
+                    $args['video_channel_metadata'] = $channel_metadata;
+                    $args['video_context_type'] = 'channel';
+                    
+                    // Get channel videos for content generation
+                    $channel_videos = $video_manager->get_channel_videos($video_url, 5);
+                    $args['channel_videos'] = $channel_videos;
+                    
+                    // v4.0.4: Use video title from channel as topic, fallback to channel name or URL
+                    $video_title = '';
+                    if (!empty($channel_videos) && is_array($channel_videos)) {
+                        // Get title from first video in channel
+                        foreach ($channel_videos as $video) {
+                            if (!empty($video['title'])) {
+                                $video_title = $video['title'];
+                                break;
+                            }
+                        }
+                    }
+                    $args['topic'] = !empty($video_title) ? $video_title : (!empty($channel_metadata['channel_name']) ? $channel_metadata['channel_name'] : $video_url);
+                    
+                    // Store channel name for credit in article content
+                    $args['channel_name'] = $channel_metadata['channel_name'] ?? '';
+                    
+                    // Store channel description for content generation
+                    $args['channel_description'] = $channel_metadata['channel_description'] ?? '';
+                } else {
+                    // Video URL Context mode (single video)
+                    $video_context_metadata = $video_manager->get_video_context_metadata($video_url);
+                    $args['video_context_metadata'] = $video_context_metadata;
+                    $args['video_context_type'] = 'url';
+                    
+                    // v4.0.4: Use video title from metadata as topic, fallback to URL
+                    $video_title = !empty($video_context_metadata['video_title']) ? $video_context_metadata['video_title'] : $video_url;
+                    $args['topic'] = $video_title;
+                }
+                
+                $args['video_url'] = $video_url;
+                $args['selected_video_slot'] = $selected_slot;
+            }
+
             require_once plugin_dir_path(__FILE__) . 'class-content-generator.php';
             
             $result = TAICS_Content_Generator::generate($args);
@@ -1314,6 +1422,94 @@ class TAICS_Ajax_Handler {
             wp_send_json_error(array(
                 'message' => 'Failed to reset license: ' . esc_html($e->getMessage())
             ));
+        }
+    }
+
+    /**
+     * v4.0.0: Handle save photos AJAX request
+     * Saves photos to user_meta for photo-positions.js
+     */
+    public static function handle_save_photos() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
+        try {
+            if (!isset($_POST['photos']) || !is_array($_POST['photos'])) {
+                wp_send_json_error(esc_html__('Photos data missing', 'technodrome-ai-content-assistant'));
+                return;
+            }
+
+            $user_id = get_current_user_id();
+            if (!$user_id) {
+                wp_send_json_error(esc_html__('User not logged in', 'technodrome-ai-content-assistant'));
+                return;
+            }
+
+            // Sanitize photos data
+            $photos_raw = map_deep(wp_unslash($_POST['photos']), 'sanitize_text_field');
+            $photos = [];
+            
+            foreach ($photos_raw as $photo_data) {
+                if (is_array($photo_data)) {
+                    $photos[] = [
+                        'slot' => isset($photo_data['slot']) ? intval($photo_data['slot']) : 0,
+                        'id'   => isset($photo_data['id']) ? intval($photo_data['id']) : 0,
+                        'url'  => isset($photo_data['url']) ? esc_url_raw($photo_data['url']) : '',
+                        'alt'  => isset($photo_data['alt']) ? sanitize_text_field($photo_data['alt']) : '',
+                        'link' => isset($photo_data['link']) ? esc_url_raw($photo_data['link']) : ''
+                    ];
+                }
+            }
+
+            $result = update_user_meta($user_id, 'taics_photos', $photos);
+
+            if ($result !== false) {
+                wp_send_json_success([
+                    'message' => esc_html__('Photos saved successfully', 'technodrome-ai-content-assistant'),
+                    'photos' => $photos
+                ]);
+            } else {
+                wp_send_json_error(esc_html__('Failed to save photos', 'technodrome-ai-content-assistant'));
+            }
+        } catch (Exception $e) {
+            wp_send_json_error(esc_html__('Failed to save photos', 'technodrome-ai-content-assistant'));
+        }
+    }
+
+    /**
+     * v4.0.0: Handle load photos AJAX request
+     * Loads photos from user_meta for photo-positions.js
+     */
+    public static function handle_load_photos() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
+        try {
+            $user_id = get_current_user_id();
+            if (!$user_id) {
+                wp_send_json_error(esc_html__('User not logged in', 'technodrome-ai-content-assistant'));
+                return;
+            }
+
+            $photos = get_user_meta($user_id, 'taics_photos', true);
+
+            if (!$photos || !is_array($photos)) {
+                $photos = [];
+            }
+
+            wp_send_json_success([
+                'photos' => $photos
+            ]);
+        } catch (Exception $e) {
+            wp_send_json_error(esc_html__('Failed to load photos', 'technodrome-ai-content-assistant'));
         }
     }
 }

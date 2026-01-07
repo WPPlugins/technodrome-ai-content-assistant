@@ -403,3 +403,125 @@ body.taics-dark-mode .taics-video-slot-header h4,
 [data-theme="dark"] .taics-video-error {
     background-color: #721c24 !important;
 }
+
+/* Video Context Notification - Compact above title field */
+.taics-video-context-notification {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 10px 15px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+    font-size: 13px;
+}
+
+.taics-video-context-notification .taics-notification-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+}
+
+.taics-video-context-notification .taics-notification-icon {
+    font-size: 18px;
+}
+
+.taics-video-context-notification .taics-notification-text {
+    flex: 1;
+    font-weight: 500;
+}
+
+.taics-video-context-notification .taics-notification-badge {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+/* Dark mode for notification */
+body.taics-dark-mode .taics-video-context-notification,
+[data-theme="dark"] .taics-video-context-notification {
+    background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+}
+
+/* Video context mode styling in generate tab */
+.taics-topic-fixed:disabled {
+    background-color: rgba(244, 244, 245, 0.7) !important;
+    color: #64666a !important;
+    opacity: 0.8 !important;
+}
+
+body.taics-dark-mode .taics-topic-fixed:disabled,
+[data-theme="dark"] .taics-topic-fixed:disabled {
+    background-color: rgba(52, 58, 64, 0.7) !important;
+    color: #adb5bd !important;
+}
+
+/* Under Construction Overlay for Video Slot 2 */
+.taics-under-construction-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    border-radius: 10px;
+}
+
+.taics-under-construction .taics-video-preview,
+.taics-under-construction .taics-video-actions,
+.taics-under-construction .taics-video-url-field,
+.taics-under-construction .taics-video-title-field {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.taics-under-construction-overlay .taics-uc-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+    padding: 20px 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
+}
+
+.taics-under-construction-overlay .taics-uc-icon {
+    font-size: 32px;
+}
+
+.taics-under-construction-overlay .taics-uc-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: #212529;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+/* Dark mode for under construction overlay */
+body.taics-dark-mode .taics-under-construction-overlay,
+[data-theme="dark"] .taics-under-construction-overlay {
+    background: rgba(33, 37, 41, 0.9);
+}
+
+body.taics-dark-mode .taics-under-construction .taics-video-preview,
+body.taics-dark-mode .taics-under-construction .taics-video-actions,
+[data-theme="dark"] .taics-under-construction .taics-video-preview,
+[data-theme="dark"] .taics-under-construction .taics-video-actions {
+    opacity: 0.3;
+}
+
+body.taics-dark-mode .taics-under-construction-overlay .taics-uc-text,
+[data-theme="dark"] .taics-under-construction-overlay .taics-uc-text {
+    color: #fff;
+}

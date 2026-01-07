@@ -32,8 +32,13 @@
             const topic = $('#taics-topic').val().trim();
             const publish = $('#taics-publish-toggle').hasClass('taics-toggle-on');
             const generateAIImage = $('#taics-ai-image-toggle').hasClass('taics-toggle-on') ? '1' : '0'; // AI Image Generation flag (v3.3.0)
-
-            if (topic.length < 3) {
+            const generationMode = $('#taics-generation-mode').val();
+            
+            // v4.0.0: Check if we're in video context mode (URL or Channel)
+            const isVideoContextMode = (generationMode === 'ai_with_video_url_context' || generationMode === 'ai_with_video_channel_context');
+            
+            // v4.0.0: Skip topic validation for video context mode
+            if (!isVideoContextMode && topic.length < 3) {
                 this.showNotification('Please enter a content title (minimum 3 characters).', 'error');
                 $('#taics-topic').focus();
                 return;
@@ -74,11 +79,20 @@
                 return;
             }
 
+            // v4.0.0: Get video context mode from video slot transformation
+            let videoContextMode = 'video_url';
+            const $videoSection = $('.taics-video-section');
+            if ($videoSection.length > 0 && $videoSection.data('video_context_mode')) {
+                videoContextMode = $videoSection.data('video_context_mode');
+            }
+
             const generationData = {
                 topic: topic,
                 active_profile_id: activeProfileId,
                 publish: publish,
                 generate_ai_image: generateAIImage, // AI Image Generation flag (v3.3.0)
+                generation_mode: generationMode,
+                video_context_mode: videoContextMode, // v4.0.0: Video URL or Channel context
                 photos: photos, // Add collected photos
                 web_sources: webSources, // Add collected web sources
                 layout_template: layoutTemplate // Add collected layout settings
@@ -132,6 +146,8 @@
                 active_profile_id: generationData.active_profile_id,
                 publish: generationData.publish,
                 generate_ai_image: generationData.generate_ai_image, // AI Image Generation flag (v3.3.0)
+                generation_mode: generationData.generation_mode, // v4.0.0: Include generation mode
+                video_context_mode: generationData.video_context_mode, // v4.0.0: Video URL or Channel context
                 photos: generationData.photos, // Pass photos to backend
                 web_sources: generationData.web_sources, // Pass web sources to backend
                 layout_template: generationData.layout_template // Pass layout template to backend

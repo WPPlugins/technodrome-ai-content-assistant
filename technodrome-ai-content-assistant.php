@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
- * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress. v3.8.3 - License Key Format Normalization & Critical Bug Fixes.
- * Version: 3.8.3
+ * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress. v4.0.0 - AI + Video URL/Channel Context Generation Modes.
+ * Version: 4.0.0
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -29,7 +29,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('TAICS_VERSION', '3.8.3'); // License Key Format Normalization & Critical Bug Fixes
+define('TAICS_VERSION', '4.0.0'); // AI + Video URL/Channel Context Generation Modes
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -285,6 +285,7 @@ class TechnodromeAIContentAssistant {
             'generate' => 'generate-tab/generate.css',
             'content-rules' => 'content-rules-tab/content-rules.css',
             'layout-templates' => 'layout-templates-tab/layout-templates.css',
+            'video-manager' => 'layout-templates-tab/video-manager.css',
             'extras' => 'extras-tab/extras.css',
             'history' => 'history-tab/history.css'
         );
@@ -324,6 +325,7 @@ class TechnodromeAIContentAssistant {
             'default-tone' => 'generate-tab/default-tone.js',
             'category-article' => 'generate-tab/category-article.js',
             'generation-mode' => 'generate-tab/generation-mode.js',
+            'video-context-mode' => 'generate-tab/video-context-mode.js',
             'ai-provider-select' => 'generate-tab/ai-provider-select.js',
             'ai-image-toggle' => 'generate-tab/ai-image-toggle.js', // AI Image Generation toggle (v3.3.0)
             
@@ -336,6 +338,7 @@ class TechnodromeAIContentAssistant {
             'template-selector' => 'layout-templates-tab/template-selector.js',
             'photo-positions' => 'layout-templates-tab/photo-positions.js',
             'video-manager' => 'layout-templates-tab/video-manager.js',
+            'video-slot-transformation' => 'layout-templates-tab/video-slot-transformation.js',
             'advanced-template' => 'layout-templates-tab/advanced-template.js',
 
             // Extras features
@@ -385,6 +388,7 @@ class TechnodromeAIContentAssistant {
             'taics-template-selector',
             'taics-photo-positions', // NOVO
             'taics-video-manager', // NOVO
+            'taics-video-slot-transformation', // NOVO - Video slot transformation
             'taics-schedule-picker',
             'taics-bulk-generator',
             'taics-history-load-more'

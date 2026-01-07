@@ -136,6 +136,12 @@
                         if (this.isFirstProfileLoad) {
                             this.loadCompleteProfileData(this.activeProfile);
                             this.isFirstProfileLoad = false; // Mark that initial load is done
+                            
+                            // FIX: Trigger profile_loaded event for first profile load
+                            // This ensures video-context-mode.js and video-slot-transformation.js initialize properly
+                            setTimeout(() => {
+                                $(document).trigger('taics_profile_loaded', [this.activeProfile]);
+                            }, 100);
                         }
 
                         // Show notification about profiles loaded
@@ -252,6 +258,11 @@
             if (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.syncWithProfileData === 'function') {
                 window.TAICS_AI_Provider_Select.syncWithProfileData(profileData);
             }
+            
+            // FIX: Also sync Default Tone module with profile data
+            if (window.TAICS_Default_Tone && typeof window.TAICS_Default_Tone.setValue === 'function') {
+                window.TAICS_Default_Tone.setValue(profileData.default_tone || 'article-specific');
+            }
         },
         
         loadCompleteProfileData: function(profileNumber) {
@@ -335,7 +346,7 @@
             }
         },
 
-                loadLayoutTemplateData: function(layoutTemplate) {
+        loadLayoutTemplateData: function(layoutTemplate) {
             const templateId = layoutTemplate.template_id || '1';
 
             // Pozovi modul da setuje template

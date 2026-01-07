@@ -31,8 +31,25 @@ class TAICS_Content_Generator {
      * Generate content based on provider
      */
     public static function generate($args) {
-        if (empty($args['topic'])) {
+        // v4.0.0: For video context mode, topic is derived from video metadata
+        // Check if we have video context metadata which will provide the topic
+        $generation_mode = $args['generation_mode'] ?? 'ai_only';
+        $is_video_context_mode = ($generation_mode === 'ai_with_video_context' || $generation_mode === 'ai_with_video_url_context' || $generation_mode === 'ai_with_video_channel_context');
+        
+        if (!$is_video_context_mode && empty($args['topic'])) {
             throw new Exception(esc_html__('Topic is required', 'technodrome-ai-content-assistant'));
+        }
+
+        // For video context mode, topic should be set from video metadata in AJAX handler
+        // But if somehow it's still empty, try to use video context title
+        if ($is_video_context_mode && empty($args['topic'])) {
+            if (!empty($args['video_context_metadata']['title'])) {
+                $args['topic'] = $args['video_context_metadata']['title'];
+            } elseif (!empty($args['video_context_metadata']['video_url'])) {
+                $args['topic'] = $args['video_context_metadata']['video_url'];
+            } else {
+                throw new Exception(esc_html__('Video context metadata is required for video context mode', 'technodrome-ai-content-assistant'));
+            }
         }
 
         if (empty($args['active_profile_id'])) {
@@ -52,6 +69,18 @@ class TAICS_Content_Generator {
         $generation_args = $profile;
         $generation_args['topic'] = sanitize_text_field($args['topic']);
         $generation_args['publish'] = !empty($args['publish']); // Sent from frontend
+        $generation_args['generation_mode'] = $args['generation_mode'] ?? $generation_args['generation_mode'] ?? 'ai_only';
+        
+        // v4.0.3: Pass video context data to generation
+        if (!empty($args['video_url'])) {
+            $generation_args['video_url'] = $args['video_url'];
+        }
+        if (!empty($args['video_context_metadata'])) {
+            $generation_args['video_context_metadata'] = $args['video_context_metadata'];
+        }
+        if (!empty($args['video_channel_metadata'])) {
+            $generation_args['video_channel_metadata'] = $args['video_channel_metadata'];
+        }
 
         // CRITICAL FIX v3.4.2: Merge photos, videos, layout_template, and web_sources from AJAX args
         // These may have been updated from the frontend and shouldn't be lost
@@ -450,19 +479,20 @@ class TAICS_Content_Generator {
 
         // Correctly map data from the loaded profile structure ($args)
         $ai_args = array(
-            'topic'           => $args['topic'] ?? '',
-            'language'        => $args['language'] ?? 'en-US',
-            'model'           => $args['ai_settings']['ai_model'] ?? '',
-            'api_key'         => $api_key,
-            'tone'            => $args['default_tone'] ?? 'professional',
-            'content_length'  => $args['content_length'] ?? 'medium',
-            'content_type'    => $args['content_type'] ?? 'blog',
-            'category'        => $args['category'] ?? 1,
-            'word_count'      => self::get_word_count_from_length($args['content_length'] ?? 'medium'),
-            'generation_mode' => $args['generation_mode'] ?? 'ai_only',
-            'headings'        => $args['content_rules']['headings'] ?? '',
-            'guidelines'      => $args['content_rules']['guidelines'] ?? '',
-            'web_sources'     => $args['content_rules']['web_sources'] ?? array()
+            'topic'                   => $args['topic'] ?? '',
+            'language'                => $args['language'] ?? 'en-US',
+            'model'                   => $args['ai_settings']['ai_model'] ?? '',
+            'api_key'                 => $api_key,
+            'tone'                    => $args['default_tone'] ?? 'professional',
+            'content_length'          => $args['content_length'] ?? 'medium',
+            'content_type'            => $args['content_type'] ?? 'blog',
+            'category'                => $args['category'] ?? 1,
+            'word_count'              => self::get_word_count_from_length($args['content_length'] ?? 'medium'),
+            'generation_mode'         => $args['generation_mode'] ?? 'ai_only',
+            'headings'                => $args['content_rules']['headings'] ?? '',
+            'guidelines'              => $args['content_rules']['guidelines'] ?? '',
+            'web_sources'             => $args['content_rules']['web_sources'] ?? array(),
+            'video_context_metadata'   => $args['video_context_metadata'] ?? array() // v3.9.0: Video Context
         );
 
         try {
@@ -551,7 +581,41 @@ class TAICS_Content_Generator {
             $content .= "\n\n<hr><p><em><small>🤖 Generated with <a href=\"https://technodrome.nasrpskom.com\" target=\"_blank\" rel=\"noopener noreferrer\">Technodrome</a> AI Content Assistant using " . $provider_name . " on " . $current_date . "</small></em></p>";
         }
 
-        $title = ucfirst(trim($args['topic']));
+        // v4.0.0: Video Context Attribution - Support both old and new mode names
+        // v4.0.1: REMOVED duplicate video embed - video is now added ONLY in insert_videos_into_content()
+        $generation_mode = $args['generation_mode'] ?? 'ai_only';
+        $is_video_context = ($generation_mode === 'ai_with_video_context' || $generation_mode === 'ai_with_video_url_context' || $generation_mode === 'ai_with_video_channel_context');
+        
+        if ($is_video_context && !empty($args['video_url'])) {
+            // Add attribution section (without duplicate video embed)
+            $video_platform = !empty($args['video_context_metadata']['video_platform']) ? $args['video_context_metadata']['video_platform'] : 'Video';
+            $video_author = !empty($args['video_context_metadata']['video_author']) ? $args['video_context_metadata']['video_author'] : '';
+            $channel_name = !empty($args['video_channel_metadata']['channel_name']) ? $args['video_channel_metadata']['channel_name'] : '';
+            
+            $content .= "\n\n<div class='video-source-attribution' style='background: #f0f0f1; padding: 15px; margin: 20px 0; border-left: 4px solid #2271b1; border-radius: 4px;'>";
+            $content .= "<p style='margin: 0 0 10px 0;'><strong>📺 Source:</strong> " . esc_html($video_platform) . "</p>";
+            if (!empty($channel_name)) {
+                $content .= "<p style='margin: 0 0 10px 0;'><strong>👤 Channel:</strong> " . esc_html($channel_name) . "</p>";
+            } elseif (!empty($video_author)) {
+                $content .= "<p style='margin: 0 0 10px 0;'><strong>👤 Creator:</strong> " . esc_html($video_author) . "</p>";
+            }
+            $content .= "<p style='margin: 0 0 10px 0;'><strong>🎬 Original:</strong> <a href='" . esc_url($args['video_url']) . "' target='_blank' rel='noopener noreferrer'>Watch Video</a></p>";
+            $content .= "</div>";
+        } elseif ($generation_mode === 'ai_with_video_context' && !empty($args['video_context_metadata'])) {
+            // Legacy support
+            $video_context = $args['video_context_metadata'];
+            $content .= "\n\n<div class='video-source-attribution' style='background: #f0f0f1; padding: 15px; margin: 20px 0; border-left: 4px solid #2271b1; border-radius: 4px;'>";
+            $content .= "<p style='margin: 0 0 10px 0;'><strong>📺 Video Source:</strong> " . esc_html($video_context['video_platform']) . "</p>";
+            $content .= "<p style='margin: 0 0 10px 0;'><strong>👤 Creator:</strong> " . esc_html($video_context['video_author']) . "</p>";
+            $content .= "<p style='margin: 0 0 10px 0;'><strong>🎬 Original Video:</strong> <a href='" . esc_url($video_context['video_url']) . "' target='_blank' rel='noopener noreferrer'>Watch</a></p>";
+            if (!empty($video_context['video_title'])) {
+                $content .= "<p style='margin: 0;'><strong>📝 Based on:</strong> " . esc_html($video_context['video_title']) . "</p>";
+            }
+            $content .= "</div>";
+        }
+
+        // v4.0.1: Title translation - for video context modes, generate title in selected language
+        $title = self::generate_translated_title($args);
         $post_id = self::create_post($title, $content, $args);
 
         // Attach AI generated image if exists
@@ -606,8 +670,29 @@ class TAICS_Content_Generator {
         
         $prompt = '';
 
-        // Za 'ai_only' i 'ai_with_rules' kreiramo standardni uvod
-        if ($generation_mode === 'ai_only' || $generation_mode === 'ai_with_rules') {
+        // v3.9.0: AI + Video Context Mode (NEW)
+        // v4.0.1: Use TOPIC as subject, video title is just context information
+        if ($generation_mode === 'ai_with_video_context' || $generation_mode === 'ai_with_video_url_context' || $generation_mode === 'ai_with_video_channel_context') {
+            $prompt .= "You are an expert writer creating an article for a website. Your task is to write a high-quality, well-structured {$content_type}.\n\n";
+            $prompt .= "VIDEO CONTEXT:
+";
+            
+            if (!empty($args['video_context_metadata'])) {
+                $video_context = $args['video_context_metadata'];
+                $prompt .= "Platform: {$video_context['video_platform']}\n";
+                $prompt .= "Creator: {$video_context['video_author']}\n";
+                $prompt .= "Video Title: {$video_context['video_title']}\n";
+                $prompt .= "Video URL: {$video_context['video_url']}\n\n";
+            }
+            
+            // v4.0.1: Use topic as the main subject for article generation
+            $prompt .= "ARTICLE TOPIC: {$topic}\n";
+            $prompt .= "IMPORTANT: The article, including the title, MUST be written in {$language_name}.\n";
+            $prompt .= "LANGUAGE: {$language_name}\n";
+            $prompt .= "TONE OF VOICE: {$tone}\n";
+            $prompt .= "APPROXIMATE WORD COUNT: {$target_words} words\n\n";
+        } elseif ($generation_mode === 'ai_only' || $generation_mode === 'ai_with_rules') {
+            // Za 'ai_only' i 'ai_with_rules' kreiramo standardni uvod
             $prompt .= "You are an expert writer creating an article for a website. Your task is to write a high-quality, well-structured {$content_type}.\n\n";
             $prompt .= "TOPIC: {$topic}\n";
             $prompt .= "LANGUAGE: {$language_name}\n";
@@ -841,53 +926,75 @@ class TAICS_Content_Generator {
     }
     
     /**
-     * Helper: Insert HTML after a node
+     * Helper: Insert HTML after a node - FIXED for complex HTML like iframes
      */
     private static function insert_after_node($dom, $node, $html) {
         if (!$node) return;
 
-        $fragment = $dom->createDocumentFragment();
+        // Remove newlines and excessive whitespace from HTML for XML compatibility
+        $html = preg_replace('/\s+/', ' ', $html);
+        $html = trim($html);
 
-        // v3.5.0 FIXED: Validate fragment before insertion
+        // Try document fragment first (works for simple HTML)
+        $fragment = $dom->createDocumentFragment();
         $xml_loaded = $fragment->appendXML($html);
 
-        // Don't insert empty fragments
-        if ($xml_loaded === false || $fragment->childNodes->length === 0) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Failed to create document fragment from HTML: ' . substr($html, 0, 100));
+        if ($xml_loaded !== false && $fragment->childNodes->length > 0) {
+            if ($node->nextSibling) {
+                $node->parentNode->insertBefore($fragment, $node->nextSibling);
+            } else {
+                $node->parentNode->appendChild($fragment);
             }
             return;
         }
 
-        if ($node->nextSibling) {
-            $node->parentNode->insertBefore($fragment, $node->nextSibling);
-        } else {
-            $node->parentNode->appendChild($fragment);
+        // Fallback: Use loadHTML approach for complex HTML (iframes, etc.)
+        $temp_doc = new DOMDocument('1.0', 'UTF-8');
+        libxml_use_internal_errors(true);
+        $temp_doc->loadHTML('<?xml encoding="UTF-8"><html><body>' . $html . '</body></html>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+        
+        $imported_node = $dom->importNode($temp_doc->documentElement->firstChild, true);
+        
+        if ($imported_node) {
+            if ($node->nextSibling) {
+                $node->parentNode->insertBefore($imported_node, $node->nextSibling);
+            } else {
+                $node->parentNode->appendChild($imported_node);
+            }
         }
     }
     
     /**
-     * Helper: Insert HTML before a node
+     * Helper: Insert HTML before a node - FIXED for complex HTML like iframes
      */
     private static function insert_before_node($dom, $node, $html) {
         if (!$node) return;
 
-        $fragment = $dom->createDocumentFragment();
+        // Remove newlines and excessive whitespace from HTML for XML compatibility
+        $html = preg_replace('/\s+/', ' ', $html);
+        $html = trim($html);
 
-        // v3.5.0 FIXED: Validate fragment before insertion
+        // Try document fragment first (works for simple HTML)
+        $fragment = $dom->createDocumentFragment();
         $xml_loaded = $fragment->appendXML($html);
 
-        // Don't insert empty fragments
-        if ($xml_loaded === false || $fragment->childNodes->length === 0) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Failed to create document fragment from HTML: ' . substr($html, 0, 100));
-            }
+        if ($xml_loaded !== false && $fragment->childNodes->length > 0) {
+            $node->parentNode->insertBefore($fragment, $node);
             return;
         }
 
-        $node->parentNode->insertBefore($fragment, $node);
+        // Fallback: Use loadHTML approach for complex HTML (iframes, etc.)
+        $temp_doc = new DOMDocument('1.0', 'UTF-8');
+        libxml_use_internal_errors(true);
+        $temp_doc->loadHTML('<?xml encoding="UTF-8"><html><body>' . $html . '</body></html>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+        
+        $imported_node = $dom->importNode($temp_doc->documentElement->firstChild, true);
+        
+        if ($imported_node) {
+            $node->parentNode->insertBefore($imported_node, $node);
+        }
     }
     
     /**
@@ -919,6 +1026,7 @@ class TAICS_Content_Generator {
      */
     private static function process_advanced_template_elements($canvas_data, $image_blocks, $ai_content, $videos = array()) {
         if (empty($canvas_data) || !is_array($canvas_data)) {
+            // v4.0.4 FIX: Return original AI content if no canvas data
             return $ai_content;
         }
 
@@ -1080,6 +1188,23 @@ class TAICS_Content_Generator {
         update_post_meta($post_id, '_taics_generation_date', current_time('mysql'));
 
         return $post_id;
+    }
+
+    /**
+     * v4.0.1: Generate title - use topic as-is (AI handles translation in prompt)
+     * For all modes, use the topic which AI has already processed in the selected language
+     */
+    private static function generate_translated_title($args) {
+        // v4.0.1: Simply use the topic - AI prompt already includes language instruction
+        // The topic should already be in the correct language based on the AI prompt
+        $topic = $args['topic'] ?? '';
+        if (!empty($topic)) {
+            $title = ucfirst(trim($topic));
+            // Clean up special characters
+            $title = preg_replace('/[^\p{L}\p{N}\s\-_]/u', '', $title);
+            return $title;
+        }
+        return '';
     }
 
     /**
@@ -1287,14 +1412,42 @@ class TAICS_Content_Generator {
 
     /**
      * Insert videos into generated content
+     * Fixed to avoid duplicate videos in Template 6
      */
     private static function insert_videos_into_content($content, $args) {
-        // CRITICAL FIX: Use layout_template from AJAX request, not from profile
+        // Check for video context mode FIRST
+        $generation_mode = $args['generation_mode'] ?? 'ai_only';
+        $is_video_context = ($generation_mode === 'ai_with_video_context' || 
+                            $generation_mode === 'ai_with_video_url_context' || 
+                            $generation_mode === 'ai_with_video_channel_context');
+        
+        $video_context_url = isset($args['video_url']) ? $args['video_url'] : '';
+        
+        // For video context mode, ONLY use video_url from args, ignore layout_template videos
+        if ($is_video_context && !empty($video_context_url)) {
+            $video_manager = TAICS_Video_Manager::get_instance();
+            $video_html = $video_manager->get_video_html($video_context_url, '');
+            if (!empty($video_html)) {
+                $content = '<div class="taics-video-container">' . $video_html . '</div>' . "\n\n" . $content;
+            }
+            return $content;
+        }
+        
+        // Get template info
         $layout_template = isset($args['layout_template']) ? $args['layout_template'] : [];
         $template_id = isset($layout_template['template_id']) ? intval($layout_template['template_id']) : 1;
+        $advanced_canvas = isset($layout_template['advanced_template_canvas']) ? $layout_template['advanced_template_canvas'] : [];
+        
+        // For Template 6 WITH canvas data, videos are handled in process_advanced_template_elements
+        // Skip video insertion to avoid duplicates
+        if ($template_id == 6 && !empty($advanced_canvas) && is_array($advanced_canvas)) {
+            return $content;
+        }
+        
+        // Get videos array
         $videos = isset($args['videos']) && is_array($args['videos']) ? $args['videos'] : [];
 
-        // Template 1 or no videos
+        // Template 1 or no videos - return early
         if ($template_id == 1 || empty($videos)) {
             return $content;
         }
@@ -1303,18 +1456,17 @@ class TAICS_Content_Generator {
         $video_blocks = [];
         $video_manager = TAICS_Video_Manager::get_instance();
 
-        // AUTOSAVE REVOLUCIJA: Support both old format (associative array) and new profile format (array of objects)
+        // Support both old format (associative array) and new profile format (array of objects)
         foreach ($videos as $slot => $video_data) {
             $video_url = '';
             $video_title = '';
-            $actual_slot = $slot; // Default to array index
+            $actual_slot = $slot;
 
             // New profile format: array of objects with {slot, platform, video_id, url, thumbnail}
             if (is_object($video_data) || (is_array($video_data) && isset($video_data['url']))) {
                 $video_array = is_object($video_data) ? (array)$video_data : $video_data;
                 $video_url = $video_array['url'] ?? '';
                 $video_title = $video_array['title'] ?? '';
-                // v3.4.2: Use slot from video object if available
                 if (isset($video_array['slot'])) {
                     $actual_slot = intval($video_array['slot']);
                 }
@@ -1329,7 +1481,6 @@ class TAICS_Content_Generator {
                 $video_html = $video_manager->get_video_html($video_url, $video_title);
 
                 if (!empty($video_html)) {
-                    // Wrap video in container with proper styling
                     $video_blocks[$actual_slot] = sprintf(
                         '<div class="taics-video-container">%s</div>',
                         $video_html
@@ -1343,42 +1494,42 @@ class TAICS_Content_Generator {
             return $content;
         }
 
-        // Sort videos by slot number
+        // Sort videos by slot number and re-index
         ksort($video_blocks);
         $video_blocks = array_values($video_blocks);
 
-        // Use DOM manipulation for precise insertion like images
+        // Ensure content is not empty before processing
+        if (empty(trim($content))) {
+            return $content;
+        }
+
+        // Use DOM manipulation for precise insertion
         $dom = new DOMDocument('1.0', 'UTF-8');
         libxml_use_internal_errors(true);
         $dom->loadHTML('<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body>' . $content . '</body></html>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
         libxml_clear_errors();
 
         $xpath = new DOMXPath($dom);
-
-        // Find all block-level elements (p, h1-h6, ul, ol, blockquote, etc.)
         $blocks = $xpath->query('//body/*');
         $total_blocks = $blocks->length;
 
         if ($total_blocks == 0) {
-            // Fallback: simple string insertion
             return self::insert_videos_simple($content, $video_blocks, $template_id);
         }
 
         switch ($template_id) {
-            case 2: // Single Video - after first block
+            case 2:
                 if (isset($video_blocks[0]) && $blocks->length > 0) {
                     $first_block = $blocks->item(0);
                     self::insert_after_node($dom, $first_block, $video_blocks[0]);
                 }
                 break;
 
-            case 3: // Two Videos - after first, then middle
+            case 3:
                 if (isset($video_blocks[0]) && $blocks->length > 0) {
                     $first_block = $blocks->item(0);
                     self::insert_after_node($dom, $first_block, $video_blocks[0]);
                 }
-
-                // Re-query after first insertion
                 $blocks = $xpath->query('//body/*');
                 if (isset($video_blocks[1]) && $blocks->length > 3) {
                     $middle_block = $blocks->item(floor($blocks->length / 2));
@@ -1386,20 +1537,16 @@ class TAICS_Content_Generator {
                 }
                 break;
 
-            case 4: // Three Videos - first, third, middle
+            case 4:
                 if (isset($video_blocks[0]) && $blocks->length > 0) {
                     $first_block = $blocks->item(0);
                     self::insert_after_node($dom, $first_block, $video_blocks[0]);
                 }
-
-                // Re-query after first insertion
                 $blocks = $xpath->query('//body/*');
                 if (isset($video_blocks[1]) && $blocks->length > 2) {
                     $third_block = $blocks->item(2);
                     self::insert_after_node($dom, $third_block, $video_blocks[1]);
                 }
-
-                // Re-query after second insertion
                 $blocks = $xpath->query('//body/*');
                 if (isset($video_blocks[2]) && $blocks->length > 4) {
                     $middle_block = $blocks->item(floor($blocks->length / 2));
@@ -1407,24 +1554,20 @@ class TAICS_Content_Generator {
                 }
                 break;
 
-            case 5: // Magazine style - distributed
+            case 5:
                 if (isset($video_blocks[0]) && $blocks->length > 0) {
                     $first_block = $blocks->item(0);
                     self::insert_after_node($dom, $first_block, $video_blocks[0]);
                 }
-
                 $blocks = $xpath->query('//body/*');
                 $total = $blocks->length;
-
                 if (isset($video_blocks[1]) && $total > 4) {
                     $pos = floor($total / 3);
                     $target = $blocks->item($pos);
                     self::insert_after_node($dom, $target, $video_blocks[1]);
                 }
-
                 $blocks = $xpath->query('//body/*');
                 $total = $blocks->length;
-
                 if (isset($video_blocks[2]) && $total > 6) {
                     $pos = floor(($total * 2) / 3);
                     $target = $blocks->item($pos);
@@ -1432,17 +1575,14 @@ class TAICS_Content_Generator {
                 }
                 break;
 
-            case 6: // Custom template - use specific video slots
-                // Insert at specific positions based on template logic
+            case 6:
+                // Template 6 Custom Builder fallback grid - insert at specific positions
                 if (isset($video_blocks[0]) && $blocks->length > 1) {
-                    // Video 1 after introduction paragraph
                     $intro_block = $blocks->item(0);
                     self::insert_after_node($dom, $intro_block, $video_blocks[0]);
                 }
-
                 $blocks = $xpath->query('//body/*');
                 if (isset($video_blocks[1]) && $blocks->length > 4) {
-                    // Video 2 after main content
                     $main_content_block = $blocks->item(3);
                     self::insert_after_node($dom, $main_content_block, $video_blocks[1]);
                 }
@@ -1451,8 +1591,16 @@ class TAICS_Content_Generator {
 
         // Save modified content
         $body = $dom->getElementsByTagName('body')->item(0);
-        $html = $dom->saveHTML($body);
-        return $html;
+        if ($body) {
+            $output = '';
+            foreach ($body->childNodes as $node) {
+                $html = $dom->saveHTML($node);
+                $output .= $html;
+            }
+            return $output;
+        }
+
+        return $content;
     }
 
     /**
