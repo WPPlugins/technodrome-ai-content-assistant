@@ -45,7 +45,8 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_get_available_models', [__CLASS__, 'handle_get_available_models']);
         add_action('wp_ajax_taics_clear_model_cache', [__CLASS__, 'handle_clear_model_cache']);
         add_action('wp_ajax_taics_reset_license_to_free', [__CLASS__, 'handle_reset_license_to_free']);
-        
+        add_action('wp_ajax_taics_save_profile_name', [__CLASS__, 'handle_save_profile_name']);
+
         // v4.0.0: Photo save/load handlers for photo-positions.js
         add_action('wp_ajax_taics_save_photos', [__CLASS__, 'handle_save_photos']);
         add_action('wp_ajax_taics_load_photos', [__CLASS__, 'handle_load_photos']);
@@ -1510,6 +1511,58 @@ class TAICS_Ajax_Handler {
             ]);
         } catch (Exception $e) {
             wp_send_json_error(esc_html__('Failed to load photos', 'technodrome-ai-content-assistant'));
+        }
+    }
+
+    /**
+     * Handle save profile name AJAX request (v4.0.2)
+     * Saves custom profile names to user_meta for profile-name-sync.js
+     */
+    public static function handle_save_profile_name() {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            exit;
+        }
+
+        try {
+            if (!isset($_POST['profile_number']) || !isset($_POST['profile_name'])) {
+                wp_send_json_error(esc_html__('Profile number or name missing', 'technodrome-ai-content-assistant'));
+                exit;
+            }
+
+            $profile_number = intval(wp_unslash($_POST['profile_number']));
+            $profile_name = sanitize_text_field(wp_unslash($_POST['profile_name']));
+
+            // Validate profile number (1-6)
+            if ($profile_number < 1 || $profile_number > 6) {
+                wp_send_json_error(esc_html__('Invalid profile number', 'technodrome-ai-content-assistant'));
+                exit;
+            }
+
+            // Limit to 7 characters and uppercase
+            $profile_name = strtoupper(substr($profile_name, 0, 7));
+
+            // Save to user_meta
+            $user_id = get_current_user_id();
+            $meta_key = 'taics_profile_' . $profile_number . '_name';
+
+            if ($profile_name === '' || $profile_name === 'PROFILE') {
+                // Delete the meta if it's being reset to empty/default
+                delete_user_meta($user_id, $meta_key);
+            } else {
+                // Save the custom name
+                update_user_meta($user_id, $meta_key, $profile_name);
+            }
+
+            wp_send_json_success([
+                'message' => esc_html__('Profile name saved successfully', 'technodrome-ai-content-assistant'),
+                'profile_number' => $profile_number,
+                'profile_name' => $profile_name
+            ]);
+        } catch (Exception $e) {
+            wp_send_json_error(esc_html__('Failed to save profile name', 'technodrome-ai-content-assistant'));
         }
     }
 }

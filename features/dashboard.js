@@ -225,7 +225,14 @@
             }, 100);
 
             console.log(`TAICS: Switched to tab ${tabId}`);
-            
+
+            // v3.5.4: Scroll to top tab navigation smoothly
+            setTimeout(() => {
+                $('html, body').animate({
+                    scrollTop: $('.taics-tabs-nav:first').offset().top - 60
+                }, 300);
+            }, 50);
+
             // Trigger tab change event
             $(document).trigger('taics_tab_switched', [tabId]);
         },

@@ -235,7 +235,7 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                         <span class="taics-plan-badge taics-plan-free">FREE</span>
                     </div>
                     <div class="taics-template-info">
-                        <h4><?php esc_html_e('Text Only Layout', 'technodrome-ai-content-assistant'); ?></h4>
+                        <h4><?php esc_html_e('1. Text Only Layout', 'technodrome-ai-content-assistant'); ?></h4>
                         <p><?php esc_html_e('Clean text-only layout without images.', 'technodrome-ai-content-assistant'); ?></p>
                     </div>
                     <div class="taics-template-preview">
@@ -257,7 +257,7 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                         <span class="taics-plan-badge taics-plan-pro">PRO</span>
                     </div>
                     <div class="taics-template-info">
-                        <h4><?php esc_html_e('Single Image Layout', 'technodrome-ai-content-assistant'); ?></h4>
+                        <h4><?php esc_html_e('2. Single Image Layout', 'technodrome-ai-content-assistant'); ?></h4>
                         <p><?php esc_html_e('Features a single prominent image.', 'technodrome-ai-content-assistant'); ?></p>
                     </div>
                     <div class="taics-template-preview">
@@ -278,7 +278,7 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                         <span class="taics-plan-badge taics-plan-pro">PRO</span>
                     </div>
                     <div class="taics-template-info">
-                        <h4><?php esc_html_e('Vertical Split Layout', 'technodrome-ai-content-assistant'); ?></h4>
+                        <h4><?php esc_html_e('3. Vertical Split Layout', 'technodrome-ai-content-assistant'); ?></h4>
                         <p><?php esc_html_e('Two images stacked with text in between.', 'technodrome-ai-content-assistant'); ?></p>
                     </div>
                     <div class="taics-template-preview">
@@ -299,7 +299,7 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                         <span class="taics-plan-badge taics-plan-premium">PREMIUM</span>
                     </div>
                     <div class="taics-template-info">
-                        <h4><?php esc_html_e('Gallery Style', 'technodrome-ai-content-assistant'); ?></h4>
+                        <h4><?php esc_html_e('4. Gallery Style', 'technodrome-ai-content-assistant'); ?></h4>
                         <p><?php esc_html_e('Three images in gallery formation.', 'technodrome-ai-content-assistant'); ?></p>
                     </div>
                     <div class="taics-template-preview">
@@ -323,7 +323,7 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                         <span class="taics-plan-badge taics-plan-premium">PREMIUM</span>
                     </div>
                     <div class="taics-template-info">
-                        <h4><?php esc_html_e('Magazine Layout', 'technodrome-ai-content-assistant'); ?></h4>
+                        <h4><?php esc_html_e('5. Magazine Layout', 'technodrome-ai-content-assistant'); ?></h4>
                         <p><?php esc_html_e('Large main image with two smaller images.', 'technodrome-ai-content-assistant'); ?></p>
                     </div>
                     <div class="taics-template-preview">
@@ -349,7 +349,7 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                         <span class="taics-plan-badge taics-plan-premium">PREMIUM</span>
                     </div>
                     <div class="taics-template-info">
-                        <h4><?php esc_html_e('Custom Builder', 'technodrome-ai-content-assistant'); ?></h4>
+                        <h4><?php esc_html_e('6. Custom Builder', 'technodrome-ai-content-assistant'); ?></h4>
                         <p><?php esc_html_e('Drag elements from palette below (max 8)', 'technodrome-ai-content-assistant'); ?></p>
                     </div>
                     <!-- LIVE CANVAS - This IS the builder canvas and preview -->

@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude, gemini, wordpress
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 4.0.0
+Stable tag: 4.0.2
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,40 +40,47 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 
 == Changelog ==
 
-= 4.0.0 (2026-01-07) =
-*   **NEW**: Added "AI + Video URL Context (PREMIUM)" generation mode
-*   **NEW**: Added "AI + Video Channel Context (PREMIUM)" generation mode
-*   **NEW**: Video slot transformation system - slots automatically lock/unlock based on generation mode
-*   **NEW**: Compact notification above "Add Content Title" field when video context mode is active
-*   **NEW**: Video URL Context activates Slot 1, Video Channel Context activates Slot 2
-*   **IMPROVED**: Integration with Joomla-style video context patterns
-*   **IMPROVED**: Inline script compatibility with transformation mode
-*   **FIXED**: Video context mode detection in generate-button.js
-*   **FIXED**: CSS styles for video context notification
-*   **UPDATED**: Version to 4.0.0
+= 4.0.2 (2026-01-21) =
+*   **NEW**: Custom Profile Names - Rename profiles for better organization
+*   **IMPROVED**: Enhanced profile navigation with custom labels
+*   **IMPROVED**: Simplified profile management workflow
+
+= 4.0.1 (2026-01-21) =
+*   **NEW**: Dual tab navigation for easier content navigation
+*   **IMPROVED**: Enhanced visual feedback with gradient highlights
+*   **IMPROVED**: Better tab accessibility
+
+= 4.0.0 (2025-12-28) =
+*   **NEW**: Credit Toggle - PRO users can hide Technodrome credits
+*   **NEW**: Auto-Reset on License Changes
+*   **IMPROVED**: Better license management experience
 
 = 3.8.3 (2025-12-15) =
-*   License Key Format Normalization
-*   Critical Bug Fixes
-*   Improved API stability
+*   **IMPROVED**: License key format flexibility
+*   **IMPROVED**: Better error handling
 
-= 3.8.2 (2025-11-20) =
-*   Enhanced AI model compatibility
-*   Performance improvements
+= 3.5.3 (2025-12-28) =
+*   **NEW**: Automatic license expiration detection
+*   **IMPROVED**: Seamless license state management
 
-= 3.8.1 (2025-11-01) =
-*   Fixed language handler integration
-*   Added new AI models
+= 3.5.1 (2025-12-16) =
+*   **NEW**: Clear Model Cache button
+*   **IMPROVED**: Faster model availability updates
 
-= 3.8.0 (2025-10-15) =
-*   Added 40+ language support
-*   Enhanced content rules system
-*   New layout templates
+= 3.3.0 (2025-12-13) =
+*   **NEW**: AI Image Generation with DALL-E 3
+*   **IMPROVED**: Model capability detection
 
 == Upgrade Notice ==
 
+= 4.0.2 =
+Recommended update with new Custom Profile Names feature for better organization.
+
+= 4.0.1 =
+UI improvement with dual tab navigation for better content navigation.
+
 = 4.0.0 =
-This update adds AI + Video Context generation modes. Please test in a staging environment before upgrading production sites.
+Major update with new generation capabilities and improved license management. Recommended upgrade for all users.
 
 == Frequently Asked Questions ==
 

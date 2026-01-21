@@ -107,11 +107,13 @@ body.taics-dark-mode #taics-default-tone.taics-field-locked {
 /* ===== TABS NAVIGATION ===== */
 .taics-tabs-nav {
     display: flex;
-    background: var(--taics-bg-tertiary);
-    border-bottom: none !important;
+    background: linear-gradient(180deg, var(--taics-bg-tertiary) 0%, var(--taics-bg-secondary) 100%);
+    border-bottom: 2px solid var(--taics-border);
+    border-radius: 8px 8px 0 0;
     margin: 0;
     padding: 0;
     flex-wrap: wrap;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .taics-tab-button {
@@ -139,9 +141,56 @@ body.taics-dark-mode #taics-default-tone.taics-field-locked {
 }
 
 .taics-tab-button.active {
-    color: var(--taics-primary);
+    color: white;
+    background: linear-gradient(135deg, var(--taics-primary) 0%, #667eea 100%);
+    border-bottom-color: transparent;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    font-weight: 700;
+}
+
+/* Tab icon styling for better visibility */
+.taics-tab-icon {
+    font-size: 18px;
+    display: inline-block;
+    transition: var(--taics-transition);
+}
+
+.taics-tab-button:hover .taics-tab-icon {
+    transform: scale(1.1);
+}
+
+.taics-tab-button.active .taics-tab-icon {
+    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.5));
+}
+
+/* Bottom Tab Navigation (v3.5.4) */
+.taics-tabs-nav-bottom {
+    border-top: 2px solid var(--taics-border);
+    margin-top: 0;
+    padding: 12px 0;
     background: var(--taics-bg-secondary);
-    border-bottom-color: var(--taics-primary);
+}
+
+.taics-tabs-nav-bottom .taics-tab-button {
+    padding: 12px 20px;
+    font-size: 13px;
+    border-bottom: none;
+    border-top: 3px solid transparent;
+    color: var(--taics-text-secondary);
+    transition: var(--taics-transition);
+}
+
+.taics-tabs-nav-bottom .taics-tab-button:hover {
+    color: var(--taics-primary);
+    background: rgba(102, 126, 234, 0.08);
+    border-top-color: transparent;
+}
+
+.taics-tabs-nav-bottom .taics-tab-button.active {
+    color: white;
+    background: linear-gradient(135deg, #667eea 0%, #5b73e8 100%);
+    border-top-color: transparent;
+    box-shadow: 0 -4px 12px rgba(102, 126, 234, 0.3);
 }
 
 /* REMOVED: All FontAwesome tab button icons - tabs use text only now */
@@ -150,6 +199,7 @@ body.taics-dark-mode #taics-default-tone.taics-field-locked {
 .taics-tab-panel {
     display: none;
     padding: 30px;
+    margin-bottom: 0;
 }
     
 .taics-tab-panel.active {
