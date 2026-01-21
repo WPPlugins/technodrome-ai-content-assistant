@@ -1,5 +1,27 @@
 # Changelog - Technodrome AI Content Assistant
 
+## Version 4.0.3 - 2026-01-21
+
+### BUG FIXES
+- **Structure Name Not Persisting:** CRITICAL FIX - Structure Name field now properly saves and loads
+  - structure_name was missing from collectCompleteProfileData() - FIXED (added to line 540, 751)
+  - Now included in content_rules when autosave collects profile data
+  - Structure Name properly persists across profile switches
+  - Fixed 3000ms debounce delay - reduced to standard 500ms for faster saves (line 54-59)
+  - Fixed save_profile() treating update_user_meta false return as error - was blocking save when data identical
+
+- **Default Tone AutoSave:** Fixed Default Tone field not saving to profile
+  - Added missing AutoSave event listener for default tone changes
+  - Default Tone now persists correctly across profile switches
+  - AutoSave notification displays when default tone is changed
+
+### IMPROVEMENTS
+- Enhanced field change detection in AutoSave system
+- Better profile data persistence for all fields
+- Faster AutoSave debounce timing for Structure Name field (500ms instead of 3000ms)
+
+---
+
 ## Version 4.0.2 - 2026-01-21
 
 ### NEW FEATURES

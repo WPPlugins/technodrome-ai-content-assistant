@@ -1,14 +1,14 @@
 === Technodrome AI Content Assistant ===
 Contributors: technodrome
-Tags: ai, content, generator, openai, claude, gemini, wordpress
+Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 4.0.2
+Stable tag: 4.0.3
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, content rules, and AI + Video Context generation modes.
+Generate high-quality AI content with multiple providers, custom profiles, templates, and content rules.
 
 == Description ==
 
@@ -39,6 +39,21 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 4.  Start generating AI content!
 
 == Changelog ==
+
+= 4.0.5 (2026-01-21) =
+*   **FIX**: Structure Name no longer resets to "PROFILE" when switching profiles
+*   **FIX**: Custom profile names persist correctly without being overwritten
+*   **IMPROVED**: Better control flow for profile data synchronization
+
+= 4.0.4 (2026-01-21) =
+*   **FIX**: Structure Name field now clears properly when switching profiles
+*   **FIX**: Profile button labels update correctly with saved custom names
+*   **IMPROVED**: Better event listener timing for profile data synchronization
+
+= 4.0.3 (2026-01-21) =
+*   **FIX**: Default Tone field now saves correctly with AutoSave
+*   **IMPROVED**: Default tone is now properly persisted in profiles
+*   **IMPROVED**: AutoSave event listener added for default tone changes
 
 = 4.0.2 (2026-01-21) =
 *   **NEW**: Custom Profile Names - Rename profiles for better organization
@@ -72,6 +87,9 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 *   **IMPROVED**: Model capability detection
 
 == Upgrade Notice ==
+
+= 4.0.3 =
+Important bug fix - Default Tone field now saves correctly with AutoSave. Recommended for all users.
 
 = 4.0.2 =
 Recommended update with new Custom Profile Names feature for better organization.

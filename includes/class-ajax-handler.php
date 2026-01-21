@@ -1541,26 +1541,28 @@ class TAICS_Ajax_Handler {
                 exit;
             }
 
-            // Limit to 7 characters and uppercase
-            $profile_name = strtoupper(substr($profile_name, 0, 7));
-
-            // Save to user_meta
             $user_id = get_current_user_id();
-            $meta_key = 'taics_profile_' . $profile_number . '_name';
+            $profile_manager = new TAICS_Profile_Manager();
+            $profile_data = $profile_manager->get_profile($profile_number);
 
-            if ($profile_name === '' || $profile_name === 'PROFILE') {
-                // Delete the meta if it's being reset to empty/default
-                delete_user_meta($user_id, $meta_key);
-            } else {
-                // Save the custom name
-                update_user_meta($user_id, $meta_key, $profile_name);
+            // Update structure_name in content_rules
+            if (!isset($profile_data['content_rules'])) {
+                $profile_data['content_rules'] = array();
             }
+            $profile_data['content_rules']['structure_name'] = $profile_name;
 
-            wp_send_json_success([
-                'message' => esc_html__('Profile name saved successfully', 'technodrome-ai-content-assistant'),
-                'profile_number' => $profile_number,
-                'profile_name' => $profile_name
-            ]);
+            // Save the updated profile
+            $result = $profile_manager->save_profile($profile_number, $profile_data);
+
+            if ($result) {
+                wp_send_json_success([
+                    'message' => esc_html__('Profile name saved successfully', 'technodrome-ai-content-assistant'),
+                    'profile_number' => $profile_number,
+                    'profile_name' => $profile_name
+                ]);
+            } else {
+                wp_send_json_error(esc_html__('Failed to save profile name', 'technodrome-ai-content-assistant'));
+            }
         } catch (Exception $e) {
             wp_send_json_error(esc_html__('Failed to save profile name', 'technodrome-ai-content-assistant'));
         }

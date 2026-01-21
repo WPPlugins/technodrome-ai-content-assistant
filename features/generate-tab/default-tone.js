@@ -32,11 +32,8 @@
          */
         init: function() {
             if (this.state.initialized) {
-                console.log('TAICS Default Tone already initialized');
                 return;
             }
-
-            console.log('Initializing TAICS Default Tone v3.4.0 (AutoSave REVOLUCIJA)');
 
             // Bind events
             this.bindEvents();
@@ -45,7 +42,6 @@
             this.updateFieldState();
 
             this.state.initialized = true;
-            console.log('TAICS Default Tone initialized successfully');
         },
 
         /**
@@ -54,8 +50,8 @@
         bindEvents: function() {
             const self = this;
 
-            // Handle tone selection change - trigger AutoSave
-            $(this.config.fieldId).on('change.taics-default-tone', function() {
+            // Handle tone selection change - uses .autosave namespace so profile-buttons.js detects it
+            $(this.config.fieldId).on('change.autosave', function() {
                 const selectedValue = $(this).val();
                 self.handleToneChange(selectedValue);
             });
@@ -66,8 +62,9 @@
             });
 
             // Listen for profile loaded events
-            $(document).on('taics_profile_loaded.default-tone', function(e, data) {
-                self.handleProfileLoaded(data);
+            // v4.0.3 FIX: Event now passes (profileNumber, profileData) as parameters
+            $(document).on('taics_profile_loaded.default-tone', function(e, profileNumber, profileData) {
+                self.handleProfileLoaded(profileData);
             });
 
             // Listen for field lock/unlock events
@@ -86,23 +83,19 @@
          */
         handleToneChange: function(selectedValue) {
             if (this.state.isLocked) {
-                console.log('Default tone field is locked, change ignored');
                 return;
             }
 
             this.state.currentValue = selectedValue;
 
-            // Trigger AutoSave event - profile-buttons.js will save to profile
-            $(document).trigger('taics_field_changed.autosave', ['default_tone', selectedValue]);
-
-            console.log('Default tone changed to:', selectedValue);
+            // Event is already triggered by the dropdown change - no need to trigger again!
+            // profile-buttons.js will catch the change.autosave event automatically
         },
 
         /**
          * Handle profile switch
          */
-        handleProfileSwitch: function(profileId) {
-            console.log('Profile switched to:', profileId);
+        handleProfileSwitch: function() {
             // Profile data will be loaded via profile_loaded event
         },
 
@@ -113,7 +106,6 @@
         handleProfileLoaded: function(data) {
             if (data && data.default_tone) {
                 this.setValue(data.default_tone);
-                console.log('Default tone loaded from profile:', data.default_tone);
             } else {
                 this.setValue(this.config.defaultValue);
             }
@@ -163,7 +155,6 @@
             const $field = $(this.config.fieldId);
             $field.prop('disabled', true).addClass('taics-field-locked');
             this.state.isLocked = true;
-            console.log('Default tone field locked');
         },
 
         /**
@@ -173,7 +164,6 @@
             const $field = $(this.config.fieldId);
             $field.prop('disabled', false).removeClass('taics-field-locked');
             this.state.isLocked = false;
-            console.log('Default tone field unlocked');
         },
 
         /**
@@ -183,7 +173,6 @@
             $(this.config.fieldId).off('.taics-default-tone');
             $(document).off('.default-tone');
             this.state.initialized = false;
-            console.log('TAICS Default Tone cleaned up');
         }
     };
 

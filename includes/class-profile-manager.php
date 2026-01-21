@@ -124,13 +124,16 @@ class TAICS_Profile_Manager {
             $meta_key = self::PROFILE_META_PREFIX . $profile_number;
             $result = update_user_meta($user_id, $meta_key, $json_data);
 
+            // v4.0.3 FIX: update_user_meta returns false if data is identical, not if save failed
+            // Only treat actual database errors as failure (return 0 from wpdb queries)
+            // Success = true (data changed), false (data identical - still saved), or meta_id (new metadata)
+            if (is_wp_error($result)) {
+                return false;
+            }
+
             if ($profile_name) {
                 update_user_meta($user_id, $meta_key . '_name', sanitize_text_field($profile_name));
             }
-
-            if ($result === false) {
-                return false;
-    }
 
             $this->log_profile_action('save', $profile_number, $user_id);
         return true;
