@@ -7,7 +7,6 @@
             if (this.$languageSelect.length === 0) return; // No element
 
             this.bindEvents();
-            console.log('TAICS Language Select module initialized');
         },
 
         bindEvents: function() {
@@ -20,7 +19,6 @@
             const selectedLanguage = this.$languageSelect.val();
             // Trigger custom event for other modules
             $(document).trigger('taics_language_changed', [selectedLanguage]);
-            console.log('Language changed to:', selectedLanguage);
         },
 
         // Public method to get current value
@@ -33,14 +31,12 @@
             this.$languageSelect.val(languageCode);
             // Trigger change event to ensure other modules react
             $(document).trigger('taics_language_changed', [languageCode]);
-            console.log('Language set to:', languageCode);
         },
 
         cleanup: function() {
             if(this.$languageSelect) {
                 this.$languageSelect.off('.taics-language-select');
             }
-            console.log('TAICS Language Select module cleaned up');
         }
     };
 

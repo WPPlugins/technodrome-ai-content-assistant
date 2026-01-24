@@ -101,7 +101,6 @@
                     // AUTOSAVE REVOLUCIJA: Triggeruj autosave umesto direktnog čuvanja
                     $(document).trigger('taics_photo_link_changed.autosave', [position, this.getValue()]);
                 } else {
-                    console.warn('Invalid URL format:', finalUrl);
                 }
             }
         },
@@ -193,7 +192,6 @@
             if (window.TAICS_Dashboard && typeof window.TAICS_Dashboard.showNotification === 'function') {
                 window.TAICS_Dashboard.showNotification(message, type);
             } else {
-                console.warn(`[${type.toUpperCase()}] ${message}`);
             }
         },
 
@@ -226,7 +224,6 @@
 
             // If no selected photos and no profile photos loaded yet, try to load from user_meta
             if (Object.keys(this.selectedPhotos).length === 0) {
-                console.log('TAICS Photo Positions: No photos selected, loading from user_meta...');
                 this.loadPhotosFromUserMeta();
             }
 

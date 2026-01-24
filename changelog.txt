@@ -2,23 +2,19 @@
 
 ## Version 4.0.3 - 2026-01-21
 
-### BUG FIXES
-- **Structure Name Not Persisting:** CRITICAL FIX - Structure Name field now properly saves and loads
-  - structure_name was missing from collectCompleteProfileData() - FIXED (added to line 540, 751)
-  - Now included in content_rules when autosave collects profile data
-  - Structure Name properly persists across profile switches
-  - Fixed 3000ms debounce delay - reduced to standard 500ms for faster saves (line 54-59)
-  - Fixed save_profile() treating update_user_meta false return as error - was blocking save when data identical
+### CRITICAL BUG FIXES
+- **Structure Name Not Persisting + Profile Button Not Updating:** CRITICAL FIX - Structure Name now saves and updates profile button names
+  - Problem: structure_name was collected and saved but profile buttons weren't being updated with the value
+  - Root Cause: updateProfileButtonsStatus() didn't ažurirati button text; switchProfile() wasn't calling it
+  - FIX #1: Enhanced updateProfileButtonsStatus() to extract structure_name from profile and display on button (max 7 chars, uppercase)
+  - FIX #2: Added updateProfileButtonsStatus() call in switchProfile() to update button when profile changes
+  - FIX #3: Fixed 500ms debounce for structure_name changes (was 3000ms) for faster response
+  - FIX #4: Fixed save_profile() to properly handle update_user_meta false return (false = data identical, not an error)
+  - Result: Structure Name now serves as profile nickname - type "SPORT" and button shows "SPORT" instead of "Profile 1"
 
 - **Default Tone AutoSave:** Fixed Default Tone field not saving to profile
-  - Added missing AutoSave event listener for default tone changes
+  - Added missing DefaultTone sync in loadCompleteProfileData()
   - Default Tone now persists correctly across profile switches
-  - AutoSave notification displays when default tone is changed
-
-### IMPROVEMENTS
-- Enhanced field change detection in AutoSave system
-- Better profile data persistence for all fields
-- Faster AutoSave debounce timing for Structure Name field (500ms instead of 3000ms)
 
 ---
 

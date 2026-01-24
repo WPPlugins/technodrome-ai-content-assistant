@@ -21,7 +21,6 @@
                     return;
             }
 
-            console.log('TAICS AI Provider Select: INITIALIZING v3.5.1');
             this.isInitializing = true;
 
             // v3.5.1 FIX: Always load hardcoded models first
@@ -30,7 +29,6 @@
 
             // Check if already initialized - don't reset provider on tab switch
             if (this.currentProvider && this.currentProvider !== 'google' && $('#taics-ai-provider').length) {
-                console.log('TAICS AI Provider Select: Already initialized with provider:', this.currentProvider);
                 // v3.5.1: Update model options with newly loaded models
                 this.updateModelOptions();
                 this.bindEvents(); // Just rebind events on tab switch
@@ -177,7 +175,6 @@
         // --- START MODIFICATION ---
         // Removed loadSavedSettings() - no longer needed as settings come from profile
         loadSavedSettings: function() {
-            console.log('TAICS AI Provider Select: loadSavedSettings is deprecated. Using profile data.');
             // This function is no longer active. All settings should come from profile data.
         },
         // --- END MODIFICATION ---
@@ -270,7 +267,6 @@
             // Ažuriraj info provajdera za demo
             this.updateProviderInfo();
             
-            console.log('Demo mode activated - API fields hidden');
         },
         
         showApiMode: function() {
@@ -282,7 +278,6 @@
             // Sakrij demo info
             $('.taics-demo-info').hide();
             
-            console.log('API mode activated - API fields shown');
         },
         
         updateModelOptions: function(selectedModelId = null) {
@@ -411,18 +406,15 @@
         
         validateApiKey: function() {
             if (this.currentProvider === 'demo') {
-                console.log('TAICS: Demo mode, API key not required for validation.');
                 return true;
             }
 
             const apiKey = this.getApiKey();
             if (!apiKey) {
-                console.log('TAICS: No API key provided for validation.');
                 return false;
             }
 
             const isValid = this.isValidApiKeyFormat(apiKey);
-            console.log('TAICS: API key validation result:', isValid ? 'Valid' : 'Invalid format');
             return isValid;
         },
 
@@ -463,16 +455,13 @@
                         self.updateModelOptions();
                         const cacheMsg = response.data.cached ? ' (cached)' : ' (fresh)';
                         self.showNotification('Updated model list from ' + provider + cacheMsg, 'success');
-                        console.log('TAICS: Using API models for ' + provider + ', count: ' + response.data.models.length);
                     } else {
                         // Keep hardcoded models only on actual API error/failure
-                        console.log('TAICS: API returned no models for ' + provider + ', using built-in models');
                         self.showNotification('Using built-in model list for ' + provider, 'info');
                     }
                 },
                 error: function() {
                     // Fallback to hardcoded models on AJAX error only
-                    console.log('TAICS: API error for ' + provider + ', using built-in models');
                     self.showNotification('Using built-in model list for ' + provider, 'info');
                 }
             });
@@ -605,7 +594,6 @@
                 apiKey: currentApiKey
             });
 
-            console.log('TAICS AI Provider Select: Internal settings updated.', {provider: this.currentProvider, model: currentModelFromDOM});
         },
         // --- END MODIFICATION ---
         
@@ -613,7 +601,6 @@
             if (window.TAICS_Dashboard && typeof window.TAICS_Dashboard.showNotification === 'function') {
                 window.TAICS_Dashboard.showNotification(message, type);
             } else {
-                console.log(`${type.toUpperCase()}: ${message}`);
             }
         },
 
@@ -708,6 +695,7 @@
 
         syncWithProfileData: function(profileData) {
             if (!profileData) {
+                console.log('TAICS: syncWithProfileData - no profile data provided');
                 return;
             }
 
@@ -720,7 +708,10 @@
             const provider = aiSettings.ai_provider || 'google'; // Default to google if not set
             const model = aiSettings.ai_model || '';
             const apiKey = aiSettings.api_key || '';
-
+            
+            // DVT v4.0.5.2: Log API key loading for debugging
+            console.log('TAICS: syncWithProfileData - API Key from profile: ' + (apiKey ? apiKey.substring(0, 10) + '...' : 'EMPTY'));
+            
             this.updateProviderAndModel(provider, model, apiKey);
 
             // Fetch models from API if API key is available (dynamic model loading)
@@ -811,7 +802,6 @@
                     window.TAICS_AI_Image_Toggle.enableToggle();
                 }
 
-                console.log('TAICS: AI Image enabled for', this.currentProvider, ':', selectedModel);
             } else {
                 // Disable toggle
                 $toggle.prop('disabled', true);
@@ -834,7 +824,6 @@
                     window.TAICS_AI_Image_Toggle.disableToggle();
                 }
 
-                console.log('TAICS: AI Image disabled for', this.currentProvider, ':', selectedModel);
             }
         },
 

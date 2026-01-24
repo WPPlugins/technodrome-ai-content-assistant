@@ -5,93 +5,144 @@
         activeProfile: 1,
         isSaving: false,
         syncTimeout: null,
+        isLoading: false, // FIX: Use this flag instead of checking non-existent flag
 
         init: function() {
             this.bindEvents();
-            this.loadCurrentProfileName();
         },
 
         bindEvents: function() {
-            // Listen for profile changes to load the Structure Name from profile data
+            // DVT v4.0.5.2: Listen for ALL profiles loaded event - updates ALL button labels
+            $(document).off('taics_all_profiles_loaded.profile-name');
+            $(document).on('taics_all_profiles_loaded.profile-name', (e, profiles) => {
+                this.updateAllProfileButtonLabels();
+            });
+
+            // DVT v4.0.5.2: Listen for ALL profile loads (both initial and changes)
+            $(document).off('taics_profile_loaded.taics-all-profiles');
+            $(document).on('taics_profile_loaded.taics-all-profiles', (e) => {
+                // After any profile load, update ALL profile button labels
+                this.updateAllProfileButtonLabels();
+            });
+
+            // Listen for FIRST profile load to load the Structure Name from profile data
             $(document).off('taics_profile_loaded.profile-name');
             $(document).on('taics_profile_loaded.profile-name', (e, profileNumber, profileData) => {
+                this.isLoading = true;
                 this.activeProfile = profileNumber;
-                // Load structure_name from profile data, not from button label
                 this.loadStructureNameFromProfile(profileData);
+                setTimeout(() => { this.isLoading = false; }, 50);
+            });
+
+            // DVT v4.0.5.2: Listen for PROFILE CHANGES to load the Structure Name from profile data
+            $(document).off('taics_profile_changed.profile-name');
+            $(document).on('taics_profile_changed.profile-name', (e, profileNumber) => {
+                this.isLoading = true;
+                this.activeProfile = profileNumber;
+                
+                // Get profile data from TAICS_Profile_Buttons
+                let actualProfileData = null;
+                if (window.TAICS_Profile_Buttons && window.TAICS_Profile_Buttons.profiles) {
+                    actualProfileData = window.TAICS_Profile_Buttons.profiles[profileNumber];
+                }
+                
+                this.loadStructureNameFromProfile(actualProfileData);
+                setTimeout(() => { this.isLoading = false; }, 50);
             });
 
             // Listen for Structure Name changes and sync to profile button
             $('#taics-structure-name').off('input.profile-name blur.profile-name');
             $('#taics-structure-name').on('input.profile-name blur.profile-name', () => {
                 // Only sync if NOT currently loading profile data
-                // Check flag from profile-buttons.js
-                const isLoading = window.TAICS_Profile_Buttons && window.TAICS_Profile_Buttons.isLoadingProfileData;
-                if (!isLoading) {
+                if (!this.isLoading) {
                     this.syncProfileName();
                 }
             });
         },
 
+        // DVT v4.0.5.2: Update ALL profile button labels based on their Structure Names
+        updateAllProfileButtonLabels: function() {
+            if (!window.TAICS_Profile_Buttons || !window.TAICS_Profile_Buttons.profiles) {
+                console.log('TAICS: profiles not loaded yet, skipping');
+                return;
+            }
+            
+            const profiles = window.TAICS_Profile_Buttons.profiles;
+            for (const profileNum in profiles) {
+                if (profiles.hasOwnProperty(profileNum)) {
+                    const profileData = profiles[profileNum];
+                    const structureName = profileData.content_rules?.structure_name || '';
+                    this.updateButtonLabelForProfile(profileNum, structureName);
+                }
+            }
+        },
+        
+        updateButtonLabelForProfile: function(profileNumber, customName) {
+            // DVT v4.0.5.2: Add defensive check - ensure button element exists
+            const $profileBtn = $(`.taics-profile-btn-wide[data-profile="${profileNumber}"]`);
+            if ($profileBtn.length === 0) {
+                console.log('TAICS: Button for profile ' + profileNumber + ' does not exist yet, skipping label update');
+                return;
+            }
+            
+            let displayLabel = customName.substring(0, 7).toUpperCase();
+            displayLabel = displayLabel || 'PROFILE';
+
+            // DVT v4.0.5.2: Direct DOM manipulation to ensure label updates
+            const $profileLabel = $profileBtn.find('.taics-profile-text');
+            if ($profileLabel.length === 0) {
+                return;
+            }
+            
+            // Force text update - using both jQuery and native DOM methods
+            $profileLabel.text(displayLabel);
+            $profileLabel[0].textContent = displayLabel; // Native DOM update
+
+            const titleText = `Profile ${profileNumber} (${displayLabel})`;
+            $profileBtn.attr('title', titleText);
+            $profileBtn[0].title = titleText; // Native DOM update
+        },
+
         loadStructureNameFromProfile: function(profileData) {
-            // Load structure_name from profile data
             if (profileData && profileData.content_rules && profileData.content_rules.structure_name) {
-                // Profile has a custom structure name - use it
                 const structureName = profileData.content_rules.structure_name;
                 $('#taics-structure-name').val(structureName);
-                // Update button label to match loaded name
                 this.updateButtonLabel(structureName);
             } else {
-                // Profile doesn't have structure name - clear the field
                 $('#taics-structure-name').val('');
-                // Restore default button label
                 this.updateButtonLabel('');
             }
         },
 
         updateButtonLabel: function(customName) {
-            // Apply 7-character limit and UPPERCASE conversion
             let displayLabel = customName.substring(0, 7).toUpperCase();
-            // If empty, use "PROFILE" as fallback
             displayLabel = displayLabel || 'PROFILE';
 
-            // Update the profile button label
             const $profileBtn = $(`.taics-profile-btn-wide[data-profile="${this.activeProfile}"]`);
             const $profileLabel = $profileBtn.find('.taics-profile-text');
             $profileLabel.text(displayLabel);
 
-            // Update the title attribute
             const titleText = `Profile ${this.activeProfile} (${displayLabel})`;
             $profileBtn.attr('title', titleText);
-        },
-
-        loadCurrentProfileName: function() {
-            // This method is no longer used - kept for backward compatibility
         },
 
         syncProfileName: function() {
-            // Get the value from Structure Name field
             let value = $('#taics-structure-name').val().trim();
-
-            // Apply 7-character limit and UPPERCASE conversion
             value = value.substring(0, 7).toUpperCase();
-
-            // If empty, use "PROFILE" as fallback
             const displayLabel = value || 'PROFILE';
 
-            // Update the profile button label in real-time
             const $profileBtn = $(`.taics-profile-btn-wide[data-profile="${this.activeProfile}"]`);
             const $profileLabel = $profileBtn.find('.taics-profile-text');
             $profileLabel.text(displayLabel);
 
-            // Update the title attribute
             const titleText = `Profile ${this.activeProfile} (${displayLabel})`;
             $profileBtn.attr('title', titleText);
 
-            // Debounce the save to server (wait 1 second after user stops typing)
+            // Simple debounced save
             clearTimeout(this.syncTimeout);
             this.syncTimeout = setTimeout(() => {
                 this.saveProfileNameToServer(value);
-            }, 1000);
+            }, 500); // Reduced delay
         },
 
         saveProfileNameToServer: function(customName) {
@@ -121,7 +172,6 @@
                 },
                 success: (response) => {
                     if (response.success) {
-                        // Show notification
                         if (window.TAICS_Notifications && typeof window.TAICS_Notifications.show === 'function') {
                             const displayName = customName || 'PROFILE';
                             window.TAICS_Notifications.show(
@@ -153,11 +203,8 @@
     };
 
     $(document).ready(function() {
-        // Wait 200ms to ensure profile-buttons.js initializes first (it uses 100ms)
-        setTimeout(() => {
-            TAICS_Profile_Name_Sync.init();
-            window.TAICS_Profile_Name_Sync = TAICS_Profile_Name_Sync;
-        }, 200);
+        TAICS_Profile_Name_Sync.init();
+        window.TAICS_Profile_Name_Sync = TAICS_Profile_Name_Sync;
     });
 
     window.TAICS_Profile_Name_Sync = TAICS_Profile_Name_Sync;

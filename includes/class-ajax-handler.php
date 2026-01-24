@@ -402,45 +402,25 @@ class TAICS_Ajax_Handler {
                 if (is_array($decoded)) {
                     $input_data = $decoded;
                 } else {
-                    if (defined('WP_DEBUG') && WP_DEBUG) {
-                        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                        error_log('TAICS AutoSave - JSON decode failed: ' . json_last_error_msg());
-                    }
                     wp_send_json_error(array(
                         'message' => 'Invalid profile data format'
                     ));
                     return;
                 }
             } else {
-                if (defined('WP_DEBUG') && WP_DEBUG) {
-                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                    error_log('TAICS AutoSave - profile_data missing from POST');
-                }
                 wp_send_json_error(array('message' => 'Profile data missing'));
                 return;
             }
 
             // Nonce verification - iz $_POST jer je FormData
             if (empty($_POST['nonce'])) {
-                if (defined('WP_DEBUG') && WP_DEBUG) {
-                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                    error_log('TAICS AutoSave - Nonce missing from POST');
-                }
                 wp_send_json_error(array('message' => 'Nonce missing'));
                 return;
             }
 
             $nonce_result = wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'taics_ajax_nonce');
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS AutoSave - Nonce verification result: ' . $nonce_result);
-            }
 
             if (!$nonce_result) {
-                if (defined('WP_DEBUG') && WP_DEBUG) {
-                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                    error_log('TAICS AutoSave - Nonce verification FAILED');
-                }
                 wp_send_json_error(array('message' => 'Security verification failed'));
                 return;
             }
@@ -799,9 +779,9 @@ class TAICS_Ajax_Handler {
         try {
             $profile_manager = new TAICS_Profile_Manager();
             $profiles = $profile_manager->get_all_profiles();
-            
+
             wp_send_json_success($profiles);
-            
+
         } catch (Exception $e) {
             wp_send_json_error(esc_html__('Failed to load profiles', 'technodrome-ai-content-assistant'));
         }

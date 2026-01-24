@@ -15,7 +15,6 @@
             this.bindEvents();
             this.updateCharCount();
             this.updateMaxLengthAttribute();
-            console.log('TAICS Content Title v2.0.0 initialized (max chars: ' + this.maxChars + ')');
         },
 
         bindEvents: function() {
@@ -104,7 +103,6 @@
             if (window.TAICS_Dashboard && typeof window.TAICS_Dashboard.showNotification === 'function') {
                 window.TAICS_Dashboard.showNotification(message, type, 2000);
             } else {
-                console.log(`${type.toUpperCase()}: ${message}`);
             }
         },
 
@@ -138,7 +136,6 @@
 
         cleanup: function() {
             $('#taics-topic').off('input paste keydown');
-            console.log('TAICS Content Title cleaned up');
         }
     };
 

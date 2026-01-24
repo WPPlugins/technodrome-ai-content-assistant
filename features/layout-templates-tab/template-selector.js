@@ -17,7 +17,6 @@
 
             this.bindEvents();
             this.loadInitialState();
-            console.log('TAICS Template Selector module initialized');
         },
 
         bindEvents: function() {
@@ -43,7 +42,6 @@
             const $selectedCard = this.$container.find(`[data-template="${templateId}"]`);
             $selectedCard.addClass('selected');
 
-            console.log(`Template changed to: ${templateId}`);
             $(document).trigger('taics_template_changed', [templateId]);
 
             // Update usage guide
@@ -120,7 +118,6 @@
             if (this.$container) {
                 this.$container.off('.taics-template-selector');
             }
-            console.log('TAICS Template Selector module cleaned up');
         }
     };
 

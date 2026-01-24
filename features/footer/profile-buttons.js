@@ -8,12 +8,28 @@
         currentProvider: 'google',
         apiKeys: {},
         isInitializing: false,
-        isFirstProfileLoad: true,
-        isLoadingProfileData: false,
+        isFirstProfileLoad: true, // Track if this is the first profile load (on page init)
+        isLoadingProfileData: false, // FIX: Flag for profile-name-sync.js compatibility
+
+        // AutoSave Revolution v3.4.0 - Properties
         autoSaveTimeout: null,
         autoSaveInProgress: false,
-        lastChangedField: null,
-        structureNameTimeout: null,
+        lastChangedField: null,  // Za specifičnu notifikaciju
+
+        // v4.0.5 KRITIČNO FIX: Flag da sprečimo AutoSave pri promeni profila
+        // Bez ovoga, AutoSave može biti triggeran sa starim podacima pre nego što se novi profil učita
+        isProfileSwitching: false,
+
+        /**
+         * v4.0.4 KRITIČNO: Deep copy profila za sprečavanje dijeljenja referenci između profila
+         * Bez ovoga, izmjena u jedan profil može utjecati na drugi profil
+         */
+        deepCopyProfile: function(profile) {
+            if (!profile || typeof profile !== 'object') {
+                return profile;
+            }
+            return JSON.parse(JSON.stringify(profile));
+        },
 
         init: function() {
             if (this.isInitialized) {
@@ -24,13 +40,22 @@
             this.loadSavedSettings();
             this.loadProfiles();
             this.setDefaultActiveProfile();
+            console.log('TAICS Profile Buttons initialized successfully');
         },
-        
+
         bindEvents: function() {
             $('.taics-profile-btn-wide').off('click.taics-profile');
             $('.taics-profile-btn-wide').on('click.taics-profile', this.handleProfileClick.bind(this));
 
-            // AutoSave event listeners na svim poljima
+            // AUTOSAVE REVOLUCIJA: Save dugme je uklonjeno - AutoSave sistem je aktivan
+            // Komentarišem event listener jer više nije potreban
+            // Sve izmene se automatski čuvaju u profil kroz AutoSave sistem
+            /*
+            $('#taics-save-profile-btn').off('click.taics-save-profile');
+            $('#taics-save-profile-btn').on('click.taics-save-profile', this.handleSaveProfileClick.bind(this));
+            */
+
+            // AutoSave Revolution v3.4.0 - Event listeners na svim poljima
             $('#taics-ai-provider').on('change.autosave', () => this.autoSaveField('ai_settings.ai_provider'));
             $('#taics-ai-model').on('change.autosave', () => this.autoSaveField('ai_settings.ai_model'));
             $('#taics-api-key').on('input.autosave blur.autosave', () => this.autoSaveField('ai_settings.api_key'));
@@ -49,20 +74,19 @@
             $(document).on('taics_ai_image_toggled.autosave', () => this.autoSaveField('ai_image.enabled'));
             $(document).on('taics_headings_changed.autosave', () => this.autoSaveField('content_rules.headings'));
 
-            // Content Rules fields - Structure Name with auto-sync to autosave
+            // v3.4.0: Content Rules fields - Structure Name with 3s debounce
+            let structureNameTimeout;
             $('#taics-structure-name').on('input.autosave', () => {
-                // v4.0.3 FIX: Use consistent 500ms debounce with main autosave system
-                // This ensures structure_name is saved immediately when user stops typing
-                clearTimeout(this.structureNameTimeout);
-                this.structureNameTimeout = setTimeout(() => {
+                clearTimeout(structureNameTimeout);
+                structureNameTimeout = setTimeout(() => {
                     this.autoSaveField('content_rules.structure_name');
-                }, 500);
+                }, 3000);
             });
             $(document).on('taics_guidelines_changed.autosave', () => this.autoSaveField('content_rules.guidelines'));
             $(document).on('taics_websources_changed.autosave', () => this.autoSaveField('content_rules.web_sources'));
             $(document).on('taics_canvas_changed.autosave', () => this.autoSaveField('layout_template.advanced_template_canvas'));
         },
-        
+
         setDefaultActiveProfile: function() {
             const activeBtn = $('.taics-profile-btn-wide.active');
             if (activeBtn.length === 0) {
@@ -71,8 +95,10 @@
             const profileNum = $('.taics-profile-btn-wide.active').data('profile') || 1;
             this.activeProfile = profileNum;
             this.updateProfileStatus();
+            // NOTE: We don't update button label here because profiles aren't loaded yet
+            // The label will be updated after profiles load in loadProfiles() AJAX callback
         },
-        
+
         loadSavedSettings: function() {
             // Delegirano na TAICS_AI_Provider_Select
         },
@@ -100,15 +126,15 @@
                 }
             }
         },
-        
+
         getNonce: function() {
             return (window.taicsData && window.taicsData.nonce) ? window.taicsData.nonce : '';
         },
-        
+
         getAjaxUrl: function() {
             return (window.taicsData && window.taicsData.ajax_url) ? window.taicsData.ajax_url : ajaxurl || '/wp-admin/admin-ajax.php';
         },
-        
+
         loadProfiles: function() {
             const nonce = this.getNonce();
             $.ajax({
@@ -120,29 +146,31 @@
                 },
                 success: (response) => {
                     if (response.success) {
-                        this.profiles = response.data || {};
+                        // v4.0.4 KRITIČNO FIX: Napravi deep copy svakog profila iz odgovora servera
+                        const rawProfiles = response.data || {};
+                        this.profiles = {};
+                        for (const profileNum in rawProfiles) {
+                            if (rawProfiles.hasOwnProperty(profileNum)) {
+                                this.profiles[profileNum] = this.deepCopyProfile(rawProfiles[profileNum]);
+                            }
+                        }
                         this.updateProfileButtonsStatus();
 
-                        // CRITICAL FIX: Only load profile data on FIRST page load (during init)
-                        // Don't reload on subsequent calls (e.g., when returning to Generate tab)
-                        // This prevents resetting user's in-session provider/model changes
                         if (this.isFirstProfileLoad) {
                             this.loadCompleteProfileData(this.activeProfile);
-                            this.isFirstProfileLoad = false; // Mark that initial load is done
-                            
-                            // FIX: Trigger profile_loaded event for first profile load
-                            // This ensures video-context-mode.js and video-slot-transformation.js initialize properly
+                            this.isFirstProfileLoad = false;
+
                             setTimeout(() => {
-                                const profileData = this.profiles[this.activeProfile] || {};
-                                $(document).trigger('taics_profile_loaded', [this.activeProfile, profileData]);
+                                $(document).trigger('taics_profile_loaded', [this.activeProfile]);
                             }, 100);
                         }
 
-                        // Show notification about profiles loaded
                         this.showNotification(
                             `Profiles loaded - ${Object.keys(this.profiles).length} saved profiles found`,
                             'info'
                         );
+                        
+                        $(document).trigger('taics_all_profiles_loaded', [this.profiles]);
                     } else {
                         console.error('Failed to load profiles:', response.data);
                         this.showNotification('Failed to load profiles', 'error');
@@ -154,33 +182,47 @@
                 }
             });
         },
-        
+
         handleProfilesLoaded: function(response) {
             if (response.success) {
-                this.profiles = response.data || {};
+                // v4.0.4 KRITIČNO FIX: Napravi deep copy svakog profila iz odgovora servera
+                const rawProfiles = response.data || {};
+                this.profiles = {};
+                for (const profileNum in rawProfiles) {
+                    if (rawProfiles.hasOwnProperty(profileNum)) {
+                        this.profiles[profileNum] = this.deepCopyProfile(rawProfiles[profileNum]);
+                    }
+                }
                 this.updateProfileButtonsStatus();
                 this.loadCompleteProfileData(this.activeProfile);
             }
         },
-        
+
         handleLoadError: function(_xhr, _status, _error) {
             console.error('Failed to load profiles:', _error);
         },
-        
+
         updateProfileButtonsStatus: function() {
             $('.taics-profile-btn-wide').each((_index, button) => {
                 const $button = $(button);
                 const profileNumber = $button.data('profile');
-                const hasProfileData = this.profiles[profileNumber] && 
+                const hasProfileData = this.profiles[profileNumber] &&
                     Object.keys(this.profiles[profileNumber]).length > 0;
                 $button.toggleClass('taics-profile-has-data', hasProfileData);
             });
         },
-        
+
         handleProfileClick: function(e) {
             e.preventDefault();
             const $button = $(e.currentTarget);
             const profileNumber = parseInt($button.data('profile'));
+            
+            // KRITIČNO: Spreči brzu promenu profila ako je prethodna promena još uvek u toku
+            if (this.isProfileSwitching) {
+                console.log('TAICS: Profile switch ignored - switching already in progress');
+                return;
+            }
+            
             if (profileNumber === this.activeProfile) {
                 return;
             }
@@ -188,41 +230,47 @@
         },
 
         switchProfile: function(profileNumber) {
-            // 🔥 v4.0.4 FIX: Set flag to prevent autosave while loading profile data
-            this.isLoadingProfileData = true;
+            if (this.autoSaveTimeout) {
+                clearTimeout(this.autoSaveTimeout);
+                this.autoSaveTimeout = null;
+            }
 
+            this.isProfileSwitching = true;
+            this.isLoadingProfileData = true;
+            
             $('.taics-profile-btn-wide').removeClass('active');
             $(`.taics-profile-btn-wide[data-profile="${profileNumber}"]`).addClass('active');
             this.activeProfile = profileNumber;
 
-            const profileData = this.profiles[profileNumber];
+            const profileData = this.deepCopyProfile(this.profiles[profileNumber]);
 
             if (profileData && Object.keys(profileData).length > 0) {
                 this.loadCompleteProfileDataFromObject(profileData);
 
-                // Show detailed profile loaded notification
-                this.showProfileLoadedNotification(profileNumber, profileData);
+                setTimeout(() => {
+                    this.showProfileLoadedNotification(profileNumber, profileData);
+                    this.updateProfileStatus();
+                    $(document).trigger('taics_profile_changed', [profileNumber]);
+
+                    this.isProfileSwitching = false;
+                    this.isLoadingProfileData = false;
+                }, 500);
             } else {
                 this.loadCompleteProfileData(profileNumber);
 
-                // Show empty profile notification
                 this.showNotification(
                     `Profile ${profileNumber} loaded (empty profile)`,
                     'info'
                 );
+
+                setTimeout(() => {
+                    this.updateProfileStatus();
+                    $(document).trigger('taics_profile_changed', [profileNumber]);
+
+                    this.isProfileSwitching = false;
+                    this.isLoadingProfileData = false;
+                }, 500);
             }
-
-            this.updateProfileStatus();
-            $(document).trigger('taics_profile_changed', [profileNumber]);
-
-            // 🔥 FIX v4.0.3: Trigger taics_profile_loaded BEFORE clearing flag
-            // This ensures profile-name-sync.js receives the flag as true during load
-            const switchProfileData = profileData || {};
-            $(document).trigger('taics_profile_loaded', [profileNumber, switchProfileData]);
-
-            // 🔥 v4.0.4 FIX: Clear flag after profile data loading completes
-            // This allows autosave to work again for user changes
-            this.isLoadingProfileData = false;
         },
 
         showProfileLoadedNotification: function(profileNumber, profileData) {
@@ -231,12 +279,12 @@
             const contentLength = profileData.content_length || 'medium';
             const language = profileData.language || 'en-US';
             const templateId = profileData.layout_template?.template_id || '1';
-            
+
             // Show main notification
             if (window.TAICS_Notifications && typeof window.TAICS_Notifications.showProfileLoaded === 'function') {
                 window.TAICS_Notifications.showProfileLoaded(profileNumber);
             }
-            
+
             // Show detailed settings in a batch notification (slight delay for better UX)
             setTimeout(() => {
                 const details = [
@@ -245,7 +293,7 @@
                     `Language: ${language}`,
                     `Template: ${templateId}`
                 ];
-                
+
                 if (window.TAICS_Notifications && typeof window.TAICS_Notifications.showBatchNotification === 'function') {
                     window.TAICS_Notifications.showBatchNotification(details, 'info', 4000);
                 }
@@ -261,15 +309,15 @@
             if (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.syncWithProfileData === 'function') {
                 window.TAICS_AI_Provider_Select.syncWithProfileData(profileData);
             }
-            
+
             // FIX: Also sync Default Tone module with profile data
             if (window.TAICS_Default_Tone && typeof window.TAICS_Default_Tone.setValue === 'function') {
                 window.TAICS_Default_Tone.setValue(profileData.default_tone || 'article-specific');
             }
         },
-        
+
         loadCompleteProfileData: function(profileNumber) {
-            const profileData = this.profiles[profileNumber] || {};
+            const profileData = this.deepCopyProfile(this.profiles[profileNumber]) || {};
             if (Object.keys(profileData).length === 0) {
                 this.resetAllFields();
                 return;
@@ -282,8 +330,30 @@
             if (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.syncWithProfileData === 'function') {
                 window.TAICS_AI_Provider_Select.syncWithProfileData(profileData);
             }
+            
+            // DVT v4.0.5.2: DIRECT DOM UPDATE - Update Profile 1 button label directly
+            // This is a fallback that bypasses TAICS_Profile_Name_Sync to ensure it works on first load
+            if (profileNumber === 1 && profileData.content_rules && profileData.content_rules.structure_name) {
+                const structureName = profileData.content_rules.structure_name;
+                const displayLabel = structureName.substring(0, 7).toUpperCase() || 'PROFILE';
+                const $profileBtn = $('.taics-profile-btn-wide[data-profile="1"]');
+                const $profileLabel = $profileBtn.find('.taics-profile-text');
+                if ($profileLabel.length > 0) {
+                    $profileLabel.text(displayLabel);
+                    $profileLabel[0].textContent = displayLabel; // Native DOM update
+                    $profileBtn.attr('title', 'Profile 1 (' + displayLabel + ')');
+                    $profileBtn[0].title = 'Profile 1 (' + displayLabel + ')'; // Native DOM update
+                }
+            }
         },
-        
+
+        updateProfileButtonLabel: function(profileNumber, structureName) {
+            if (!window.TAICS_Profile_Name_Sync) {
+                return;
+            }
+            window.TAICS_Profile_Name_Sync.updateButtonLabelForProfile(profileNumber, structureName);
+        },
+
         loadGenerateTabData: function(profileData) {
             const aiSettings = profileData.ai_settings || {};
 
@@ -323,18 +393,10 @@
                 $('#taics-api-key').val(savedApiKey);
             }
         },
-        
+
         loadContentRulesData: function(contentRules) {
             // Load Structure Name
-            const structureName = contentRules.structure_name || '';
-            $('#taics-structure-name').val(structureName);
-
-            // 🔥 v4.0.4 FIX: Only trigger input if NOT currently loading profile data
-            // This allows profile-name-sync to detect the new value without triggering autosave
-            // when the field is being loaded from profile (not user-changed)
-            if (!this.isLoadingProfileData) {
-                $('#taics-structure-name').trigger('input.autosave');
-            }
+            $('#taics-structure-name').val(contentRules.structure_name || '');
 
             if (window.TAICS_Headings_Editor && typeof window.TAICS_Headings_Editor.setValue === 'function') {
                 window.TAICS_Headings_Editor.setValue(contentRules.headings || '');
@@ -424,7 +486,7 @@
                 $('#taics-bulk-interval').val(extras.bulk_settings.bulk_interval || 60);
             }
         },
-        
+
         resetAllFields: function() {
             $('#taics-topic').val('');
             $('#taics-structure-name').val('');
@@ -458,7 +520,8 @@
             // Reset AI settings from profile - don't use localStorage
             if (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.updateProviderAndModel === 'function') {
                 // Note: Profile data should be loaded already, this just resets UI to defaults
-                const profileData = this.profiles[this.activeProfile];
+                // v4.0.4 FIX: Koristi deep copy za sigurnost
+                const profileData = this.deepCopyProfile(this.profiles[this.activeProfile]);
                 if (profileData && profileData.ai_settings) {
                     window.TAICS_AI_Provider_Select.updateProviderAndModel(
                         profileData.ai_settings.ai_provider || 'google',
@@ -548,6 +611,7 @@
                 default_tone: (window.TAICS_Default_Tone && typeof window.TAICS_Default_Tone.getValue === 'function') ?
                               window.TAICS_Default_Tone.getValue() : 'article-specific',
                 content_rules: {
+                    // v4.0.4 KRITIČNO: Dodaj structure_name u prikupljanje podataka
                     structure_name: $('#taics-structure-name').val() || '',
                     headings: (window.TAICS_Headings_Editor && typeof window.TAICS_Headings_Editor.getValue === 'function') ?
                               window.TAICS_Headings_Editor.getValue() : $('#taics-headings-editor').val() || '',
@@ -578,12 +642,13 @@
                         } else {
                             this.showNotification('Profile saved successfully', 'success');
                         }
-                        
-                        this.profiles[profileNumber] = profileData;
+
+                        // v4.0.4 KRITIČNO FIX: Koristi deep copy za cache update
+                        this.profiles[profileNumber] = this.deepCopyProfile(profileData);
                         this.updateProfileButtonsStatus();
                         this.updateProfileStatus();
                         $(document).trigger('taics_profile_saved', [profileNumber, profileData]);
-                        
+
                         // Show additional details about what was saved
                         setTimeout(() => {
                             const savedDetails = [
@@ -592,7 +657,7 @@
                                 `Length: ${profileData.content_length}`,
                                 `Mode: ${profileData.generation_mode}`
                             ];
-                            
+
                             if (window.TAICS_Notifications && typeof window.TAICS_Notifications.showBatchNotification === 'function') {
                                 window.TAICS_Notifications.showBatchNotification(savedDetails, 'info', 3000);
                             }
@@ -632,7 +697,7 @@
             });
             return sources;
         },
-        
+
         collectLayoutTemplateData: function() {
             // Get template ID from TAICS_Template_Selector module
             const templateId = window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function'
@@ -685,7 +750,7 @@
         collectLayoutTemplateDataDirectly: function() {
             const templateId = $('input[name="taics-template"]:checked').val() || '1';
             const photos = [];
-            
+
             $('.taics-photo-upload-slot.has-photo').each(function() {
                 const $slot = $(this);
                 const slotData = {
@@ -704,7 +769,7 @@
                 photos: photos
             };
         },
-        
+
         collectExtrasData: function() {
             return {
                 schedule_publishing: $('#taics-schedule-picker').val() || '',
@@ -760,6 +825,7 @@
                 default_tone: (window.TAICS_Default_Tone && typeof window.TAICS_Default_Tone.getValue === 'function') ?
                               window.TAICS_Default_Tone.getValue() : 'article-specific',
                 content_rules: {
+                    // v4.0.4 KRITIČNO: Dodaj structure_name u prikupljanje podataka
                     structure_name: $('#taics-structure-name').val() || '',
                     headings: (window.TAICS_Headings_Editor && typeof window.TAICS_Headings_Editor.getValue === 'function') ?
                               window.TAICS_Headings_Editor.getValue() : $('#taics-headings-editor').val() || '',
@@ -779,7 +845,7 @@
                 window.TAICS_AI_Provider_Select.updateProviderAndModel(provider, model, apiKey);
             }
         },
-        
+
         saveCurrentSettings: function() {
             if (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.saveCurrentSettings === 'function') {
                 window.TAICS_AI_Provider_Select.saveCurrentSettings();
@@ -801,6 +867,20 @@
         // ========================
 
         autoSaveField: function(fieldPath) {
+            // DVT v4.0.5.1: EXTRA SAFETY - Double check profile switching flag
+            // Even if isProfileSwitching is somehow not set, this provides additional protection
+            if (this.isProfileSwitching) {
+                console.log('TAICS: AutoSave BLOCKED - profile switching in progress (' + fieldPath + ')');
+                return;
+            }
+            
+            // v4.0.5 KRITIČNO FIX: Preskoči AutoSave ako se trenutno menja profil
+            // Bez ovoga, AutoSave će biti triggeran sa starim podacima pre nego što se novi profil učita
+            if (this.isProfileSwitching) {
+                console.log('TAICS: AutoSave skipped - profile switching in progress');
+                return;
+            }
+
             // Sačuvaj koje polje je izmenjeno (za specifičnu notifikaciju)
             this.lastChangedField = fieldPath;
 
@@ -861,8 +941,9 @@
                         // Show success toast notification
                         this.showNotification(message, 'success');
 
-                        // Ažuriraj lokalni cache
-                        this.profiles[this.activeProfile] = profileData;
+                        // v4.0.4 KRITIČNO FIX: Ažuriraj lokalni cache sa deep copy profila
+                        // Bez ovoga, lokalni cache može biti kontaminiran jer dijeli iste reference
+                        this.profiles[this.activeProfile] = this.deepCopyProfile(profileData);
                         this.updateProfileButtonsStatus();
                     } else {
                         console.warn('TAICS: AutoSave failed:', response.data);
@@ -934,7 +1015,7 @@
             }
         }, 200);
     });
-    
+
     window.TAICS_Profile_Buttons = TAICS_Profile_Buttons;
 
 })(jQuery);

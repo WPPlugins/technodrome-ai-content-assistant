@@ -17,7 +17,6 @@
 
     // Wait for DOM to be ready
     $(document).ready(function() {
-        console.log('[VIDEO CONTEXT] Initializing video context mode handler...');
         
         // Generation mode dropdown
         var $generationMode = $('#taics-generation-mode');
@@ -56,11 +55,10 @@
          * Activate video context mode - shows placeholder inside title field
          */
         function activateVideoContextMode(mode) {
-            console.log('[VIDEO CONTEXT] Activating video context mode:', mode);
-            
+
             // Lock the input
             $topicInput.prop('disabled', true);
-            
+
             // Style the input to indicate it's locked - BIGGER FONT FOR VISIBILITY
             $topicInput.css({
                 'background-color': 'rgba(102, 126, 234, 0.15)',
@@ -102,45 +100,40 @@
          * Deactivate video context mode - restore normal behavior
          */
         function deactivateVideoContextMode() {
-            console.log('[VIDEO CONTEXT] Deactivating video context mode');
-            
+
             // Unlock the input
             $topicInput.prop('disabled', false);
-            
-            // Restore normal styling
-            $topicInput.css({
-                'background-color': '',
-                'color': '',
-                'opacity': '',
-                'font-weight': '',
-                'font-size': ''
-            });
-            
+
+            // Restore normal styling - important to clear ALL inline styles
+            $topicInput.removeAttr('style');
+
             // Remove dynamic placeholder styles
             var topicId = $topicInput.attr('id');
             var placeholderStyleId = 'taics-video-context-style-' + topicId;
-            $('#' + placeholderStyleId).remove();
-            
+            var styleElement = $('#' + placeholderStyleId);
+            if (styleElement.length) {
+                styleElement.remove();
+            }
+
             // Restore default placeholder
             $topicInput.attr('placeholder', defaultPlaceholder);
-            
+
             // v4.0.1: Show video URL input for other modes (container may not exist)
             if ($videoUrlContainer.length) {
                 $videoUrlContainer.show();
             }
-            
+
             // Trigger event to reset video slots
             $(document).trigger('taics:videoContextModeChanged', [null]);
             $(document).trigger('taics_videoContextModeChanged', [null]);
         }
-        
+
         /**
          * Handle generation mode change
          */
         function handleGenerationModeChange() {
             var selectedMode = $generationMode.val();
-            console.log('[VIDEO CONTEXT] Generation mode changed to:', selectedMode);
-            
+
             if (isVideoContextMode(selectedMode)) {
                 activateVideoContextMode(selectedMode);
             } else {
@@ -153,24 +146,59 @@
          */
         function initializeVideoContextMode() {
             var currentMode = $generationMode.val();
-            console.log('[VIDEO CONTEXT] Initializing with mode:', currentMode);
-            
+
             if (isVideoContextMode(currentMode)) {
                 activateVideoContextMode(currentMode);
+            } else {
+                deactivateVideoContextMode();
             }
         }
         
         // Bind change event to generation mode dropdown
         $generationMode.on('change', handleGenerationModeChange);
+
+        // v4.0.4 FIX: Also listen for programmatic mode changes via custom event
+        // This ensures title field unlock/lock works when mode is changed programmatically
+        $(document).on('taics_generation_mode_changed', function(e, mode) {
+            // v4.0.4 KRITIČNO: Proveri mode ODMAH, zatim sa delay za sigurnost
+            var currentMode = $generationMode.val();
+
+            // Immediate check (mode je možda već ažuriran)
+            if (isVideoContextMode(currentMode)) {
+                activateVideoContextMode(currentMode);
+            } else {
+                deactivateVideoContextMode();
+            }
+
+            // Secondary check after small delay to ensure value is fully updated
+            setTimeout(function() {
+                var updatedMode = $generationMode.val();
+                if (isVideoContextMode(updatedMode)) {
+                    activateVideoContextMode(updatedMode);
+                } else {
+                    deactivateVideoContextMode();
+                }
+            }, 50);
+        });
         
         // Listen for profile loaded event to re-initialize video context mode
         $(document).on('taics_profile_loaded taics_profile_changed', function(e, profileNumber) {
-            console.log('[VIDEO CONTEXT] Profile loaded/changed:', profileNumber);
-            
-            // Small delay to allow generation mode to be set from profile data
+
+            // v4.0.4 FIX: Trebam izvršiti sa razlicitim delay vrijednostima za sigurnost
+            // Prvo nakon 50ms
             setTimeout(function() {
                 initializeVideoContextMode();
-            }, 100);
+            }, 50);
+
+            // Ponovi nakon 150ms (kada se generation-mode.js triggeruje event)
+            setTimeout(function() {
+                initializeVideoContextMode();
+            }, 150);
+
+            // Finalno nakon 250ms za sigurnost
+            setTimeout(function() {
+                initializeVideoContextMode();
+            }, 250);
         });
         
         // Also listen for autosave events that might change generation mode
@@ -211,7 +239,6 @@
             return isVideoContextMode($generationMode.val());
         };
         
-        console.log('[VIDEO CONTEXT] Video context mode handler initialized');
     });
 
 })(jQuery);

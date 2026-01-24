@@ -77,21 +77,17 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
                 <?php for ($taics_i = 1; $taics_i <= 6; $taics_i++):
                     $taics_color = taics_get_profile_color($taics_i);
                     $taics_is_active = ($taics_i == $taics_active_profile);
-                    // v4.0.2: Get custom profile name from user_meta, fallback to "PROFILE"
-                    $taics_custom_name = get_user_meta($taics_user_id, 'taics_profile_' . $taics_i . '_name', true);
-                    $taics_profile_label = !empty($taics_custom_name) ? strtoupper(substr($taics_custom_name, 0, 7)) : 'PROFILE';
                     /* translators: %d is the index number of the profile button */
-                    $taics_title_text = sprintf(esc_attr__('Profile %d (%s)', 'technodrome-ai-content-assistant'), $taics_i, $taics_profile_label);
+                    $taics_title_text = sprintf(esc_attr__('Profile %d', 'technodrome-ai-content-assistant'), $taics_i);
                 ?>
                 <button
                     class="taics-profile-btn-wide <?php echo $taics_is_active ? 'active' : ''; ?>"
                     data-profile="<?php echo esc_attr($taics_i); ?>"
                     data-color="<?php echo esc_attr($taics_color); ?>"
                     data-user-plan="<?php echo esc_attr($taics_user_plan); ?>"
-                    title="<?php echo esc_attr($taics_title_text); ?>"
-                    id="taics-profile-btn-<?php echo esc_attr($taics_i); ?>">
+                    title="<?php echo esc_attr($taics_title_text); ?>">
                     <span class="taics-profile-number taics-profile-number-<?php echo esc_attr($taics_color); ?>"><?php echo esc_html($taics_i); ?></span>
-                    <span class="taics-profile-text" id="taics-profile-label-<?php echo esc_attr($taics_i); ?>"><?php echo esc_html($taics_profile_label); ?></span>
+                    <span class="taics-profile-text">PROFILE</span>
                 </button>
                 <?php endfor; ?>
             </div>

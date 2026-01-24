@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 4.0.3
+Stable tag: 4.0.4
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,10 +45,12 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 *   **FIX**: Custom profile names persist correctly without being overwritten
 *   **IMPROVED**: Better control flow for profile data synchronization
 
-= 4.0.4 (2026-01-21) =
-*   **FIX**: Structure Name field now clears properly when switching profiles
-*   **FIX**: Profile button labels update correctly with saved custom names
-*   **IMPROVED**: Better event listener timing for profile data synchronization
+= 4.0.4 (2026-01-22) =
+*   **NEW**: Video slot renamed to "GENERATE AI CONTENT FROM VIDEO URL" in AI + Video URL mode
+*   **NEW**: Video slot renamed to "GENERATE AI CONTENT FROM VIDEO CHANNEL" in AI + Video Channel mode
+*   **NEW**: UNDER CONSTRUCTION overlay on Slot 2 when in Video URL mode (channel not yet implemented)
+*   **NEW**: UNDER CONSTRUCTION overlay on Slot 2 when in Video Channel mode
+*   **IMPROVED**: Video slot transformation only applies in video context modes
 
 = 4.0.3 (2026-01-21) =
 *   **FIX**: Default Tone field now saves correctly with AutoSave
@@ -88,8 +90,8 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 
 == Upgrade Notice ==
 
-= 4.0.3 =
-Important bug fix - Default Tone field now saves correctly with AutoSave. Recommended for all users.
+= 4.0.4 =
+Video slot renaming and UNDER CONSTRUCTION overlay for video context modes.
 
 = 4.0.2 =
 Recommended update with new Custom Profile Names feature for better organization.

@@ -311,7 +311,6 @@
             const self = this;
 
             $(document).on('taics_template_changed.advanced-builder', function(_, templateId) {
-                console.log('🔄 Template changed to:', templateId);
 
                 // Always show builder buttons (MAJOR FIX: Always visible in Layout Tab)
                 if (self.$builderSection.length > 0) {
@@ -598,7 +597,6 @@
             });
 
             this.showNotification('Element removed', 'info');
-            console.log('Element removed:', elementType);
         },
 
         moveElementUp: function($element) {
@@ -630,7 +628,6 @@
                 this.$canvas.html('<p class="taics-canvas-placeholder">Drag elements here to build your custom layout</p>');
                 this.canvasData = [];
                 this.showNotification('Canvas cleared', 'success');
-                console.log('Canvas cleared');
             }
         },
 
@@ -841,14 +838,12 @@
                 }
             });
 
-            console.log('Preview shown');
         },
 
         showNotification: function(message, type) {
             if (window.TAICS_Dashboard && typeof window.TAICS_Dashboard.showNotification === 'function') {
                 window.TAICS_Dashboard.showNotification(message, type);
             } else {
-                console.log('[' + type.toUpperCase() + '] ' + message);
             }
         },
 

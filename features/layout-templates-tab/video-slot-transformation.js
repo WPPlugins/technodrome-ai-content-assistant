@@ -20,7 +20,6 @@
     var VIDEO_CHANNEL_CONTEXT_MODE = 'ai_with_video_channel_context';
 
     $(document).ready(function() {
-        console.log('[VIDEO TRANSFORM] Initializing video slot transformation...');
 
         var $generationMode = $('#taics-generation-mode');
         
@@ -45,7 +44,6 @@
          * Transform slots for Video URL Context mode (Slot 1 active, Slot 2 locked)
          */
         function transformForVideoUrlContext() {
-            console.log('[VIDEO TRANSFORM] Applying Video URL Context transformation');
 
             // Slot 1 - ACTIVE with new name
             $slot1.removeClass('disabled locked');
@@ -86,14 +84,12 @@
                 '</div>'
             );
 
-            console.log('[VIDEO TRANSFORM] Video URL Context transformation complete');
         }
 
         /**
          * Transform slots for Video Channel Context mode (Slot 2 active, Slot 1 locked)
          */
         function transformForVideoChannelContext() {
-            console.log('[VIDEO TRANSFORM] Applying Video Channel Context transformation');
 
             // Slot 1 - LOCKED with info
             $slot1.addClass('disabled locked');
@@ -131,14 +127,12 @@
                 $slot2.addClass('taics-under-construction');
             }
 
-            console.log('[VIDEO TRANSFORM] Video Channel Context transformation complete');
         }
 
         /**
          * Reset slots to normal mode (both active)
          */
         function resetSlotsToNormal() {
-            console.log('[VIDEO TRANSFORM] Resetting slots to normal mode');
 
             // Remove any UNDER CONSTRUCTION overlays
             $slot1.find('.taics-under-construction-overlay').remove();
@@ -162,7 +156,6 @@
             $slot2TitleField.hide();
             $slot2.find('.taics-locked-info').remove();
 
-            console.log('[VIDEO TRANSFORM] Slots reset to normal mode');
         }
 
         /**
@@ -170,7 +163,6 @@
          */
         function applyTransformation() {
             var currentMode = $generationMode.val();
-            console.log('[VIDEO TRANSFORM] Current generation mode:', currentMode);
 
             if (currentMode === VIDEO_URL_CONTEXT_MODE) {
                 transformForVideoUrlContext();
@@ -190,7 +182,6 @@
          * Initialize transformation on page load
          */
         function initializeTransformation() {
-            console.log('[VIDEO TRANSFORM] Initializing transformation...');
             applyTransformation();
         }
 
@@ -201,7 +192,6 @@
 
         // Listen for profile loaded/changed events
         $(document).on('taics_profile_loaded taics_profile_changed', function(e, profileNumber) {
-            console.log('[VIDEO TRANSFORM] Profile loaded/changed:', profileNumber);
             // Small delay to ensure generation mode is set from profile
             setTimeout(function() {
                 applyTransformation();
@@ -210,7 +200,6 @@
 
         // Listen for video context mode changed events from video-context-mode.js
         $(document).on('taics:videoContextModeChanged taics_videoContextModeChanged', function(e, mode) {
-            console.log('[VIDEO TRANSFORM] Video context mode changed event:', mode);
             if (mode) {
                 // Mode was set, apply transformation
                 if (mode === VIDEO_URL_CONTEXT_MODE) {
@@ -242,7 +231,6 @@
 
         // Handle window load event
         $(window).on('load', function() {
-            console.log('[VIDEO TRANSFORM] Window loaded, re-applying transformation');
             applyTransformation();
         });
 
@@ -251,7 +239,6 @@
             applyTransformation();
         };
 
-        console.log('[VIDEO TRANSFORM] Video slot transformation initialized successfully');
     });
 
 })(jQuery);

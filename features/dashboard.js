@@ -12,7 +12,6 @@
         if (window.TAICS_Notifications && typeof window.TAICS_Notifications.showNotification === 'function') {
             window.TAICS_Notifications.showNotification(message, type);
         } else {
-            console.log(`📢 ${type.toUpperCase()}: ${message}`);
         }
     }
 
@@ -26,14 +25,12 @@
         init: function() {
             if (this.isInitialized) return;
             
-            console.log('TAICS Dashboard v2.0.1 initializing...');
             
             this.bindCoreEvents();
             this.loadCoreModules();
             this.initCurrentTab();
             this.isInitialized = true;
             
-            console.log('TAICS Dashboard v2.0.1 initialized successfully');
 
             // Inicijalizuj licencno ograničavanje
             this.setupLicenseBasedAccessControl();
@@ -50,7 +47,6 @@
         fetchLicenseRestrictions: function(callback) {
             // Proverava da li postoje potrebni podaci za AJAX
             if (!window.taicsData || !window.taicsData.ajax_url) {
-                console.warn('TAICS: Missing AJAX data, using fallback restrictions');
                 callback(this.getFallbackRestrictions());
                 return;
             }
@@ -64,7 +60,6 @@
                 },
                 success: function(response) {
                     if (response.success) {
-                        console.log('License restrictions fetched successfully:', response.data);
                         // CRITICAL FIX: Update the global state so all modules have the correct plan.
                         if (window.taicsData && window.taicsData.user) {
                             window.taicsData.user.plan = response.data.plan;
@@ -109,10 +104,8 @@
         },
 
         applyRestrictions: function(restrictions) {
-            console.log('Applying license restrictions:', restrictions);
 
             // Log web sources status specifically
-            console.log('TAICS: Web sources locked status:', restrictions.features_locked.web_sources);
 
             // Ensure core fields are always enabled regardless of plan
             const alwaysEnabledFields = [
@@ -224,7 +217,6 @@
                 }
             }, 100);
 
-            console.log(`TAICS: Switched to tab ${tabId}`);
 
             // v3.5.4: Scroll to top tab navigation smoothly
             setTimeout(() => {
@@ -252,7 +244,6 @@
                     break;
                     
                 case 'tab-content-rules':
-                    console.log('🔀 TAICS: Switching to content-rules tab, initializing modules...');
 
                     // ENHANCED: Apply license restrictions first, then initialize modules
                     if (this.licenseRestrictions) {
@@ -264,7 +255,6 @@
 
                     // ENHANCED: Web sources initialization with delay to ensure DOM is ready
                     setTimeout(() => {
-                        console.log('🔄 TAICS: Web sources delayed initialization...');
                         this.initModule('TAICS_Websources_Input');
                     }, 200);
                     break;
@@ -313,8 +303,6 @@
                     window[moduleName].init();
                     this.activeModules[moduleName] = true;
                 } else {
-                    console.warn(`❌ TAICS: Module ${moduleName} not found or missing init method`);
-                    console.warn(`📋 TAICS: Available modules:`, Object.keys(window).filter(key => key.startsWith('TAICS_')));
                 }
             } catch (error) {
                 console.error(`💥 TAICS: Error initializing ${moduleName}:`, error);
@@ -331,7 +319,6 @@
                     try {
                         window[moduleName].cleanup();
                         this.activeModules[moduleName] = false;
-                        console.log(`TAICS: Cleaned up ${moduleName}`);
                     } catch (error) {
                         console.error(`TAICS: Error cleaning up ${moduleName}:`, error);
                     }
@@ -470,10 +457,8 @@
             // Force initialization of web sources after dashboard is ready
             setTimeout(function() {
                 if (window.TAICS_Websources_Input && typeof window.TAICS_Websources_Input.init === 'function') {
-                    console.log('TAICS: Forcing web sources initialization...');
                     window.TAICS_Websources_Input.init();
                 } else {
-                    console.log('TAICS: Web sources module not available for forced initialization');
                 }
             }, 500);
         }, 100);

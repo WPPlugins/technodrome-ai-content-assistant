@@ -13,7 +13,6 @@
         
         init: function() {
             this.bindEvents();
-            console.log('TAICS Save Button initialized - no edit mode');
         },
         
         bindEvents: function() {
@@ -25,22 +24,18 @@
             e.preventDefault();
 
             if (this.isProcessing) {
-                console.log('TAICS: Save processing in progress, ignoring click');
                 return;
             }
             
             this.isProcessing = true;
-            console.log('TAICS: Save clicked');
 
             // CRITICAL FIX: Save video data explicitly if Video Manager exists
             if (window.taicsVideoManager && typeof window.taicsVideoManager.saveVideoData === 'function') {
-                console.log('TAICS: Triggering explicit video data save');
                 window.taicsVideoManager.saveVideoData();
             }
 
             this.saveProfile()
                 .then((response) => {
-                    console.log('TAICS: Save promise resolved:', response);
                     if (response && response.success) {
                         this.showNotification('Profile saved successfully', 'success');
                         if (window.TAICS_Profile_Buttons && typeof window.TAICS_Profile_Buttons.loadProfiles === 'function') {
@@ -64,7 +59,6 @@
             return new Promise((resolve, reject) => {
                 const profileData = this.collectProfileData();
                 const activeProfile = this.getActiveProfile();
-                console.log('TAICS Save: Preparing to send profile data:', profileData, 'for profile:', activeProfile);
                 
                 if (!window.taicsData || !window.taicsData.ajax_url || !window.taicsData.nonce) {
                     console.error('TAICS: Missing AJAX config');
@@ -84,9 +78,7 @@
                         profile_data: profileData
                     },
                     success: (response) => {
-                        console.log('TAICS Save: AJAX response:', response);
                         if (response.success) {
-                            console.log('TAICS: Profile saved, refreshing profiles cache');
                             if (window.TAICS_Profile_Buttons) {
                                 window.TAICS_Profile_Buttons.loadProfiles();
                             }
@@ -196,16 +188,10 @@
             let advancedTemplateData = [];
             if (parseInt(templateId) === 6 && window.TAICS_Advanced_Template && typeof window.TAICS_Advanced_Template.getValue === 'function') {
                 advancedTemplateData = window.TAICS_Advanced_Template.getValue();
-                console.log('Advanced Template canvas data:', advancedTemplateData);
             }
 
             // IMPORTANT: Photos are NOT saved in profile - they are global and persist in user_meta
             // Photos and their links remain visible across all profiles until manually removed
-
-            console.log('Layout template data collected (save-button):', {
-                template_id: parseInt(templateId),
-                advanced_template_canvas: advancedTemplateData
-            });
 
             return {
                 template_id: parseInt(templateId),
@@ -241,17 +227,12 @@
         },
 
         showNotification: function(message, type) {
-            console.log('TAICS: Attempting to show notification:', message, type);
             
             if (window.TAICS_Notifications && typeof window.TAICS_Notifications.showNotification === 'function') {
-                console.log('TAICS: Using TAICS_Notifications');
                 window.TAICS_Notifications.showNotification(message, type);
             } else if (window.TAICS_Dashboard && typeof window.TAICS_Dashboard.showNotification === 'function') {
-                console.log('TAICS: Using TAICS_Dashboard notifications');
                 window.TAICS_Dashboard.showNotification(message, type);
             } else {
-                console.log('TAICS: No notification system found, using console');
-                console.log(`${type.toUpperCase()}: ${message}`);
                 
                 // Fallback: show alert for critical messages
                 if (type === 'success') {

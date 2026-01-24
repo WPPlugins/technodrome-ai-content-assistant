@@ -19,7 +19,6 @@
         isSaving: false,
 
         init: function() {
-            console.log('Initializing credit toggle module');
             this.loadInitialState();
             this.bindEvents();
         },
@@ -56,7 +55,6 @@
             this.updateToggleUI();
             this.saveCreditPreference();
 
-            console.log('Credits toggled:', this.isCreditsEnabled ? 'ON' : 'OFF');
         },
 
         updateToggleUI: function() {
@@ -108,13 +106,10 @@
                 },
                 success: (response) => {
                     if (response.success) {
-                        console.log('Credit preference saved successfully');
                     } else {
-                        console.warn('Failed to save credit preference:', response.data);
                     }
                 },
                 error: (xhr, status, error) => {
-                    console.warn('AJAX error saving credit preference:', error);
                 },
                 complete: () => {
                     this.isSaving = false;

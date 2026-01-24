@@ -12,7 +12,6 @@
         isDarkModeEnabled: false,
         
         init: function() {
-            console.log('Initializing dark mode toggle module');
             this.loadInitialState();
             this.bindEvents();
         },
@@ -40,7 +39,6 @@
             this.applyDarkMode();
             this.saveDarkModePreference();
             
-            console.log('Dark mode toggled:', this.isDarkModeEnabled ? 'ON' : 'OFF');
         },
 
         updateToggleUI: function() {
@@ -101,13 +99,10 @@
                 },
                 success: (response) => {
                     if (response.success) {
-                        console.log('Dark mode preference saved successfully');
                     } else {
-                        console.warn('Failed to save dark mode preference:', response.data);
                     }
                 },
                 error: (xhr, status, error) => {
-                    console.warn('AJAX error saving dark mode preference:', error);
                 }
             });
         },

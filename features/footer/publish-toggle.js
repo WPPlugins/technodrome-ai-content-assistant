@@ -5,7 +5,6 @@
         isPublishEnabled: false,
         
         init: function() {
-            console.log('Initializing publish toggle module');
             this.loadInitialState();
             this.bindEvents();
         },
@@ -34,7 +33,6 @@
             // Trigger custom event for other modules
             $(document).trigger('taics_publish_toggle_changed', [this.isPublishEnabled]);
             
-            console.log('Auto-publish toggled:', this.isPublishEnabled ? 'ON' : 'OFF');
         },
         
         updateToggleUI: function() {
@@ -84,13 +82,10 @@
                 },
                 success: (response) => {
                     if (response.success) {
-                        console.log('Auto-publish preference saved successfully');
                     } else {
-                        console.warn('Failed to save auto-publish preference:', response.data);
                     }
                 },
                 error: (xhr, status, error) => {
-                    console.warn('AJAX error saving auto-publish preference:', error);
                 }
             });
         },

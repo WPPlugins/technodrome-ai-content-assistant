@@ -113,7 +113,6 @@
                 // Default to OFF if no profile data
                 this.isImageEnabled = false;
                 this.updateToggleUI();
-                console.log('TAICS AI Image: Loaded from profile (default OFF)');
                 return;
             }
 
@@ -121,7 +120,6 @@
             this.isImageEnabled = aiImageEnabled;
             this.updateToggleUI();
 
-            console.log('TAICS AI Image: Loaded from profile:', aiImageEnabled);
         },
 
         /**
@@ -162,7 +160,6 @@
             // But keep for backward compatibility if called from legacy code
             this.isImageEnabled = false;
             this.updateToggleUI();
-            console.log('TAICS AI Image: Reset on profile load (legacy)');
         },
 
         /**

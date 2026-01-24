@@ -11,7 +11,6 @@
     const TAICS_License_Handler = {
         init: function() {
             this.bindEvents();
-            console.log('TAICS License Handler initialized');
         },
 
         bindEvents: function() {
@@ -129,7 +128,6 @@
 
         resetToFree: function() {
             // v3.5.4: Auto-reset to FREE when license key is empty or invalid
-            console.log('Resetting license to FREE tier...');
 
             const $licenseInput = $('#taics-license-key');
             const $validateBtn = $('#taics-validate-license-btn');

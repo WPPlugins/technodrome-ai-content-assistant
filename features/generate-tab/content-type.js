@@ -11,7 +11,6 @@
     const TAICS_Content_Type = {
         
         init: function() {
-            console.log('TAICS Content Type initialized');
             this.bindEvents();
             this.updateDisplay();
         },
@@ -23,7 +22,6 @@
         
         handleContentTypeChange: function(e) {
             const selectedType = $(e.target).val();
-            console.log('TAICS: Content type changed to:', selectedType);
             
             // Update UI based on content type
             this.updateContentTypeDisplay(selectedType);
@@ -71,7 +69,6 @@
         
         cleanup: function() {
             $('#taics-content-type').off('.taics-content-type');
-            console.log('TAICS Content Type cleaned up');
         }
     };
 

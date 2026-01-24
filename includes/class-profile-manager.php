@@ -250,30 +250,35 @@ class TAICS_Profile_Manager {
         if (!$this->is_valid_profile_number($profile_number)) {
             return [];
         }
-        
+
         if (!$user_id) {
             $user_id = get_current_user_id();
         }
         if (!$user_id) {
             return [];
         }
-        
+
         $meta_key = self::PROFILE_META_PREFIX . $profile_number;
         $profile_data = get_user_meta($user_id, $meta_key, true);
         if (!$profile_data) {
-            return self::$default_profile; // FIXED: Return default profile if not found
+            // v4.0.4 KRITIČNO FIX: Vrati KOPIJU default profila, ne referencu!
+            // Bez ovoga, svi profili dijele istu referencu na self::$default_profile
+            // što uzrokuje da promjena u jedan profil utiče na sve ostale
+            return json_decode(json_encode(self::$default_profile), true);
         }
 
         if (is_string($profile_data)) {
             $decoded = json_decode($profile_data, true);
             if (json_last_error() !== JSON_ERROR_NONE) {
-                return self::$default_profile; // FIXED: Return default profile on JSON decode error
+                // v4.0.4 KRITIČNO FIX: Vrati KOPIJU default profila, ne referencu!
+                return json_decode(json_encode(self::$default_profile), true);
             }
             return $decoded;
         } elseif (is_array($profile_data)) {
             return $profile_data;
         } else {
-            return self::$default_profile; // FIXED: Return default profile for unexpected data type
+            // v4.0.4 KRITIČNO FIX: Vrati KOPIJU default profila, ne referencu!
+            return json_decode(json_encode(self::$default_profile), true);
         }
     }
     

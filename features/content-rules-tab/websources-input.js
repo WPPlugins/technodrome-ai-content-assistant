@@ -17,43 +17,31 @@
          * Initialize web sources input
          */
         init: function(forceInit = false) {
-            console.log('🚀 TAICS_Websources_Input: Initializing...');
 
-            console.log('🔍 Step 1: Locating DOM elements...');
 
             this.$container = $('#taics-web-sources-list');
             this.$addButton = $('#taics-add-source');
             this.$counter = $('#taics-sources-counter');
 
             // ENHANCED: Detailed DOM element logging
-            console.log('📦 DOM Elements Check:');
-            console.log('   - Container (#taics-web-sources-list):', this.$container.length > 0 ? 'FOUND' : 'MISSING');
-            console.log('   - Add Button (#taics-add-source):', this.$addButton.length > 0 ? 'FOUND' : 'MISSING');
-            console.log('   - Counter (#taics-sources-counter):', this.$counter.length > 0 ? 'FOUND' : 'MISSING');
 
             if (!this.$container.length) {
-                console.log('❌ TAICS_Websources_Input: Container not found, aborting');
                 return;
             }
 
             this.$list = this.$container;
 
-            console.log('🔍 Step 3: Setting up initial data...');
 
             // Load empty slots if list is empty
             if (this.$list.children().length === 0) {
-                console.log('📝 TAICS_Websources_Input: Loading empty slots...');
                 this.setValue(['', '', '', '', '']);
             }
 
-            console.log('🔍 Step 4: Binding events...');
             this.bindEvents();
 
-            console.log('🔍 Step 5: Updating UI...');
             this.updateCounter();
             this.updateAllStatusLights();
 
-            console.log('✅ TAICS_Websources_Input: Initialized successfully');
 
             // Log final state for debugging
             setTimeout(() => {
@@ -66,11 +54,6 @@
          */
         logFinalState: function() {
             const itemCount = this.$list ? this.$list.find('.taics-web-source-item').length : 0;
-            console.log('📊 Final State:');
-            console.log('   - Total source items:', itemCount);
-            console.log('   - Container exists:', !!this.$container);
-            console.log('   - Add button exists:', !!this.$addButton);
-            console.log('   - Counter exists:', !!this.$counter);
 
             // Log each source item
             if (this.$list && this.$list.children().length > 0) {
@@ -78,7 +61,7 @@
                     const $item = $(element);
                     const $input = $item.find('.taics-web-source-input');
                     const $light = $item.find('.taics-url-status-light');
-                    console.log(`   Item ${index + 1}:`, {
+                    console.log('Source item:', index, {
                         value: $input.val(),
                         status: $light.attr('class'),
                         disabled: $input.prop('disabled')
@@ -91,23 +74,19 @@
          * Bind event listeners
          */
         bindEvents: function() {
-            console.log('TAICS_Websources_Input: Binding events...');
 
             // Add source button
             if (this.$addButton.length) {
                 this.$addButton.on('click.taicsSources', this.handleAddSource.bind(this));
-                console.log('TAICS_Websources_Input: Add source button event bound');
             }
 
             // Check sources button
             if ($('#taics-check-sources').length) {
                 $('#taics-check-sources').on('click.taicsSources', this.handleCheckAllSources.bind(this));
-                console.log('TAICS_Websources_Input: Check sources button event bound');
             }
 
             // Remove source buttons
             $(document).on('click.taicsSources', '.taics-remove-source', this.handleRemoveSource.bind(this));
-            console.log('TAICS_Websources_Input: Remove source events bound');
 
             // Input change - update counter AND real-time validation feedback
             $(document).on('input.taicsSources', '.taics-web-source-input', function(e) {
@@ -131,11 +110,9 @@
                 // v3.4.2: Trigger AutoSave on input change - sources are being edited
                 $(document).trigger('taics_websources_changed.autosave');
             }.bind(this));
-            console.log('TAICS_Websources_Input: Input events bound');
 
             // Enter key to add new source
             $(document).on('keypress.taicsSources', '.taics-web-source-input', this.handleKeyPress.bind(this));
-            console.log('TAICS_Websources_Input: Keypress events bound');
         },
 
         /**
@@ -143,12 +120,10 @@
          */
         handleAddSource: function(e) {
             e.preventDefault();
-            console.log('TAICS_Websources_Input: Add source clicked');
 
             const currentCount = this.getSourcesCount();
 
             if (currentCount >= this.maxSources) {
-                console.log('TAICS_Websources_Input: Maximum sources reached');
                 if (window.TAICS_Notifications) {
                     window.TAICS_Notifications.show('Maximum ' + this.maxSources + ' sources allowed', 'warning');
                 }
@@ -207,10 +182,8 @@
          */
         handleCheckAllSources: function(e) {
             e.preventDefault();
-            console.log('🔍 TAICS_Websources_Input: Check sources clicked');
 
             if (!this.$list || !this.$list.length) {
-                console.log('❌ TAICS_Websources_Input: No sources list found');
                 this.showNotificationWithFallback('No sources found to check', 'warning');
                 return;
             }
@@ -233,17 +206,14 @@
 
                 if (url) {
                     checkedCount++;
-                    console.log(`🔍 TAICS_Websources_Input: Checking URL ${i + 1}/${$sources.length}:`, url);
                     const isValid = this.performSimpleCheck(url);
                     const $light = $item.find('.taics-url-status-light');
 
                     if (isValid) {
                         $light.removeClass('status-typing status-empty').addClass('status-valid');
                         validCount++;
-                        console.log(`✅ TAICS_Websources_Input: Valid URL ${i + 1} found`);
                     } else {
                         $light.removeClass('status-typing status-valid').addClass('status-empty');
-                        console.log(`❌ TAICS_Websources_Input: Invalid URL ${i + 1} found`);
                     }
                 }
             }
@@ -251,23 +221,14 @@
             // Re-enable check button and show notification - IMMEDIATELY
             try {
                 $checkButton.prop('disabled', false).text('🔍 Check the entered websources');
-                console.log('✅ TAICS_Websources_Input: Check completed. Valid domains:', validCount, 'out of', checkedCount, 'checked');
 
                 // Enhanced feedback - log the check process
-                console.log(`📊 Check Results Summary:`);
-                console.log(`   - Total sources found: ${$sources.length}`);
-                console.log(`   - Sources checked: ${checkedCount}`);
-                console.log(`   - Valid domains: ${validCount}`);
-                console.log(`   - Invalid domains: ${checkedCount - validCount}`);
 
                 if (checkedCount === 0) {
-                    console.log('🔍 No URLs entered - showing notification');
                     this.showNotificationWithFallback('No URLs entered to check', 'warning');
                 } else if (validCount > 0) {
-                    console.log('✅ Valid domains found - showing success notification');
                     this.showSaveNotificationSummaryWithFallback(validCount, $sources.length);
                 } else {
-                    console.log('❌ No valid domains - showing error with suggestions');
                     this.showNotificationWithFallback(`No valid domains found. Try: wikipedia.org, google.com, bbc.com`, 'warning');
                 }
 
@@ -337,36 +298,30 @@
          * Improved check function - real domain validation
          */
         performSimpleCheck: function(url) {
-            console.log('🔍 Checking domain:', url);
 
             // Clean URL (remove http://, https://, www.)
             let cleanDomain = url.replace(/^(https?:\/\/)?(www\.)?/, '').replace(/\/.*$/, '');
 
             // Basic format validation - must match domain.tld pattern
             if (!cleanDomain.match(/^[a-z0-9.-]+\.[a-z]{2,}$/i)) {
-                console.log('❌ Invalid domain format:', cleanDomain);
                 return false;
             }
 
             // Enhanced validation checks
             const parts = cleanDomain.split('.');
             if (parts.length < 2) {
-                console.log('❌ Domain too short:', cleanDomain);
                 return false;
             }
 
             // Check each part is valid
             for (let part of parts) {
                 if (part.length === 0 || part.length > 63) {
-                    console.log('❌ Invalid part length:', part);
                     return false;
                 }
                 if (part.startsWith('-') || part.endsWith('-')) {
-                    console.log('❌ Invalid domain part (dash):', part);
                     return false;
                 }
                 if (!/^[a-z0-9-]+$/i.test(part)) {
-                    console.log('❌ Invalid characters in:', part);
                     return false;
                 }
             }
@@ -374,11 +329,9 @@
             // TLD must be at least 2 characters
             const tld = parts[parts.length - 1];
             if (tld.length < 2) {
-                console.log('❌ TLD too short:', tld);
                 return false;
             }
 
-            console.log('✅ Valid domain:', cleanDomain);
             return true;
         },
 
@@ -538,7 +491,6 @@
 
             // v3.4.2: Debug logging for profile-save verification
             if (window.console && window.console.log && window.taicsData && window.taicsData.debug_enabled) {
-                console.log('TAICS Web Sources getValue():', sources);
             }
 
             return sources;
@@ -624,7 +576,6 @@
          * Simple notification with fallback
          */
         showNotificationWithFallback: function(message, type = 'info') {
-            console.log(`🔔 Notification (${type}): ${message}`);
 
             // Try to use notifications system if available
             if (window.TAICS_Notifications && typeof window.TAICS_Notifications.show === 'function') {
@@ -632,7 +583,6 @@
                     window.TAICS_Notifications.show(message, type);
                     return;
                 } catch (e) {
-                    console.log('❌ TAICS_Notifications failed:', e);
                 }
             }
 
@@ -642,18 +592,15 @@
                     window.TAICS_Dashboard.showNotification(message, type);
                     return;
                 } catch (e) {
-                    console.log('❌ Dashboard notification failed:', e);
                 }
             }
 
             // Fallback to browser console
-            console.log(`%cTAICS: ${message}`, `color: ${type === 'success' ? 'green' : type === 'error' ? 'red' : 'blue'}; font-weight: bold;`);
 
             // Last resort - simple alert
             try {
                 alert(message);
             } catch (e) {
-                console.log('❌ All notification methods failed');
             }
         },
 

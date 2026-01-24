@@ -9,15 +9,14 @@
             this.bindEvents();
             this.updateSchedulerData(); // Initial load
             this.schedulerInterval = setInterval(this.updateSchedulerData.bind(this), 20000); // Refresh every 20 seconds
-            console.log('TAICS Schedule Picker Initialized');
         },
         
         bindEvents: function() {
             $('#taics-add-schedule').on('click', this.handleScheduleClick.bind(this));
             $('#taics-clear-schedule').on('click', this.handleClearForm.bind(this));
         },
-        
-                        handleScheduleClick: function(e) {
+
+        handleScheduleClick: function(e) {
             e.preventDefault();
             const self = this; // Save the correct context
 
@@ -30,7 +29,7 @@
             const activeProfileId = $('.taics-profile-btn-wide.active').data('profile');
 
             // Debug: Log values to console
-            console.log('Schedule Click Debug:', {
+            console.log('Schedule click debug:', {
                 title: title,
                 date: date,
                 time: time,
@@ -145,7 +144,6 @@
             if (this.schedulerInterval) {
                 clearInterval(this.schedulerInterval);
             }
-            console.log('TAICS Schedule Picker Cleaned Up');
         }
     };
 

@@ -20,11 +20,10 @@
             profileKey: 'default_tone'
         },
 
-        // State management
+        // State management - simplified, always unlocked for AutoSave
         state: {
             initialized: false,
-            currentValue: 'article-specific',
-            isLocked: true
+            currentValue: 'article-specific'
         },
 
         /**
@@ -34,13 +33,7 @@
             if (this.state.initialized) {
                 return;
             }
-
-            // Bind events
             this.bindEvents();
-
-            // Set initial field state based on save/edit button
-            this.updateFieldState();
-
             this.state.initialized = true;
         },
 
@@ -56,24 +49,9 @@
                 self.handleToneChange(selectedValue);
             });
 
-            // Listen for profile switches
-            $(document).on('taics_profile_switched.default-tone', function(e, profileId) {
-                self.handleProfileSwitch(profileId);
-            });
-
             // Listen for profile loaded events
-            // v4.0.3 FIX: Event now passes (profileNumber, profileData) as parameters
             $(document).on('taics_profile_loaded.default-tone', function(e, profileNumber, profileData) {
                 self.handleProfileLoaded(profileData);
-            });
-
-            // Listen for field lock/unlock events
-            $(document).on('taics_fields_locked.default-tone', function() {
-                self.lockField();
-            });
-
-            $(document).on('taics_fields_unlocked.default-tone', function() {
-                self.unlockField();
             });
         },
 
@@ -82,21 +60,9 @@
          * Triggers AutoSave to save the change to profile
          */
         handleToneChange: function(selectedValue) {
-            if (this.state.isLocked) {
-                return;
-            }
-
             this.state.currentValue = selectedValue;
-
             // Event is already triggered by the dropdown change - no need to trigger again!
             // profile-buttons.js will catch the change.autosave event automatically
-        },
-
-        /**
-         * Handle profile switch
-         */
-        handleProfileSwitch: function() {
-            // Profile data will be loaded via profile_loaded event
         },
 
         /**
@@ -123,47 +89,10 @@
         },
 
         /**
-         * Get current field value
-         * Used by AutoSave to collect profile data
+         * Get current field value - FIX: Added for AutoSave compatibility
          */
         getValue: function() {
-            const $field = $(this.config.fieldId);
-            return $field.length ? $field.val() : this.config.defaultValue;
-        },
-
-        /**
-         * Update field state based on save/edit button
-         */
-        updateFieldState: function() {
-            if (window.TAICS_Save_Edit_Button && typeof window.TAICS_Save_Edit_Button.isInEditMode === 'function') {
-                const isEditMode = window.TAICS_Save_Edit_Button.isInEditMode();
-                if (isEditMode) {
-                    this.unlockField();
-                } else {
-                    this.lockField();
-                }
-            } else {
-                // Default to locked if save/edit button not available
-                this.lockField();
-            }
-        },
-
-        /**
-         * Lock the field
-         */
-        lockField: function() {
-            const $field = $(this.config.fieldId);
-            $field.prop('disabled', true).addClass('taics-field-locked');
-            this.state.isLocked = true;
-        },
-
-        /**
-         * Unlock the field
-         */
-        unlockField: function() {
-            const $field = $(this.config.fieldId);
-            $field.prop('disabled', false).removeClass('taics-field-locked');
-            this.state.isLocked = false;
+            return this.state.currentValue || this.config.defaultValue;
         },
 
         /**
@@ -181,12 +110,7 @@
 
     // Initialize when document is ready
     $(document).ready(function() {
-        // Small delay to ensure other modules are loaded
-        setTimeout(function() {
-            if (!TAICS_Default_Tone.state.initialized) {
-                TAICS_Default_Tone.init();
-            }
-        }, 150);
+        TAICS_Default_Tone.init();
     });
 
 })(jQuery);

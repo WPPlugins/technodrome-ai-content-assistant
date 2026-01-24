@@ -23,10 +23,8 @@
          * Initialize the Video Manager
          */
         init: function() {
-            console.log('[VIDEO MANAGER] Initializing simplified version...');
             this.bindEvents();
             this.loadVideoData();
-            console.log('[VIDEO MANAGER] Initialized.');
         },
 
         /**
@@ -40,7 +38,6 @@
                 const $input = $(e.target);
                 const slot = $input.data('slot');
                 const url = $input.val();
-                console.log(`[VIDEO MANAGER] URL input changed for slot ${slot}:`, url);
                 self.videoData[`video-url-${slot}`] = url;
             });
 
@@ -48,7 +45,6 @@
                 const $input = $(e.target);
                 const slot = $input.data('slot');
                 const title = $input.val();
-                console.log(`[VIDEO MANAGER] Title input changed for slot ${slot}:`, title);
                 self.videoData[`video-title-${slot}`] = title;
             });
 
@@ -56,7 +52,6 @@
             $(document).on('blur', '.taics-video-url-input, .taics-video-title-input', function(e) {
                 const $input = $(e.target);
                 const slot = $input.data('slot');
-                console.log(`[VIDEO MANAGER] Blur detected on slot ${slot}. Triggering autosave.`);
                 // AUTOSAVE REVOLUCIJA: Triggeruj autosave event umesto direktnog čuvanja
                 $(document).trigger('taics_video_changed.autosave', [slot, self.getValue()]);
             });
@@ -65,11 +60,9 @@
             $(document).on('click', '.taics-btn-remove', function(e) {
                 const $btn = $(e.target);
                 const slot = $btn.data('slot');
-                console.log(`[VIDEO MANAGER] Remove clicked for slot ${slot}.`);
                 self.removeVideo(slot);
             });
 
-            console.log('[VIDEO MANAGER] Events bound.');
         },
 
         /**
@@ -77,7 +70,6 @@
          * Videos are now loaded through profile system, not separate AJAX
          */
         loadVideoData: function() {
-            console.log('[VIDEO MANAGER] v3.4.0: Videos are loaded from profile via AutoSave system');
             // Initialize with empty data - profile will be loaded separately
             this.videoData = {
                 'video-url-1': '',
@@ -93,7 +85,6 @@
          * Videos are now saved through AutoSave system, not separate AJAX
          */
         saveVideoData: function() {
-            console.log('[VIDEO MANAGER] v3.4.0: Videos saved through AutoSave system');
             // Saving is now handled by AutoSave, this method is kept for compatibility
         },
         
@@ -102,7 +93,6 @@
          */
         updateUI: function() {
             const self = this;
-            console.log('[VIDEO MANAGER] Updating UI with data:', self.videoData);
 
             for (let i = 1; i <= 2; i++) {
                 const url = self.videoData[`video-url-${i}`] || '';
@@ -182,7 +172,6 @@
          * Remove video from a specific slot
          */
         removeVideo: function(slot) {
-            console.log(`[VIDEO MANAGER] Removing video from slot ${slot}.`);
             this.videoData[`video-url-${slot}`] = '';
             this.videoData[`video-title-${slot}`] = '';
             this.updateUI();
@@ -279,4 +268,3 @@
     window.TaicsVideoManager = TaicsVideoManager;
 
 })(jQuery);
-            console.log('[VIDEO MANAGER] CRITICAL: Adding high-priority card click handler.');

@@ -12,11 +12,9 @@
 
         init: function() {
             if (this.isInitialized) {
-                console.log('TAICS API Status already initialized, skipping...');
                 return;
             }
             
-            console.log('Initializing API Status module');
             
             // Cache DOM elements
             this.statusElement = $('#taics-status-text');
@@ -29,7 +27,6 @@
             this.startMonitoring();
             
             this.isInitialized = true;
-            console.log('API Status module initialized successfully');
         },
 
         bindEvents: function() {
@@ -101,7 +98,6 @@
                     // Format is valid
                     if (keyChanged && !this.isValidating) {
                         // Only call API validation if key changed and we're not already validating
-                        console.log('TAICS API Status: Key changed, performing API validation');
                         this.lastCheckedApiKey = apiKey;
                         this.validateApiKeyWithAPI(provider, apiKey);
                         return; // Will update status via AJAX callback
@@ -140,11 +136,8 @@
             // Get nonce from global taics_license object (set by header.php)
             const nonce = (window.taics_license && window.taics_license.nonce) ? window.taics_license.nonce : '';
 
-            console.log('TAICS API Status: validateApiKeyWithAPI called for provider:', provider);
-            console.log('TAICS API Status: Nonce available:', !!nonce);
 
             if (!nonce) {
-                console.warn('TAICS API Status: Nonce not available, using format validation only');
                 // Fall back to format validation
                 if (this.validateApiKeyFormat(provider, apiKey)) {
                     this.lastValidStatus = 'connected';
@@ -173,7 +166,6 @@
                     api_key: apiKey
                 },
                 success: function(response) {
-                    console.log('TAICS API Status: AJAX success response:', response);
                     self.isValidating = false; // Mark validation complete
 
                     if (response.success && response.data && response.data.models) {
@@ -182,7 +174,6 @@
                         self.setStatus('connected', self.getProviderDisplayName(provider) + ' Ready');
                     } else {
                         // API returned error
-                        console.warn('TAICS API Status: API returned error or empty models:', response);
                         self.lastValidStatus = 'error';
                         self.setStatus('error', 'Invalid API Key');
                     }
@@ -232,7 +223,6 @@
         },
 
         refresh: function() {
-            console.log('API Status refresh clicked');
             this.setStatus('checking', 'Checking...');
             
             // Add visual feedback
@@ -303,7 +293,6 @@
             }
             
             this.isInitialized = false;
-            console.log('API Status module cleaned up');
         }
     };
 

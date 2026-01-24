@@ -6,7 +6,6 @@
         init: function() {
             this.bindEvents();
             // Profile data will be loaded by profile system, no localStorage
-            console.log('TAICS Generation Mode initialized (v3.4.0 - AutoSave)');
         },
 
         bindEvents: function() {
@@ -18,10 +17,18 @@
             });
 
             // Listen for profile loaded events
-            $(document).on('taics_profile_loaded.generation-mode', function(e, data) {
-                if (data && data.generation_mode) {
-                    $('#taics-generation-mode').val(data.generation_mode);
-                }
+            $(document).on('taics_profile_loaded.generation-mode', function(e, profileNumber) {
+                // v4.0.4 KRITIČNO FIX: Trigger mode change sa razlicitim delay vrijednostima
+                // Prvo triggeruj odmah, zatim ponovi nakon 150ms za sigurnost
+                const currentMode = $('#taics-generation-mode').val();
+
+                // Immediate trigger
+                $(document).trigger('taics_generation_mode_changed', [currentMode]);
+
+                // Secondary trigger after delay to ensure video-context-mode.js processes it
+                setTimeout(function() {
+                    $(document).trigger('taics_generation_mode_changed', [currentMode]);
+                }, 150);
             });
         },
 
@@ -30,6 +37,9 @@
 
             // Trigger AutoSave event
             $(document).trigger('taics_field_changed.autosave', ['generation_mode', mode]);
+
+            // Trigger video context mode change to update title field lock/unlock
+            $(document).trigger('taics_generation_mode_changed', [mode]);
 
             // Check plan restrictions
             this.handlePlanRestrictions(mode);

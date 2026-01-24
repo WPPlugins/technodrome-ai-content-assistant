@@ -16,7 +16,6 @@
                 this.showPluginInitialization();
             }, 300);
             
-            console.log('TAICS_Notifications initialized');
         },
 
         createContainer: function() {
@@ -243,7 +242,6 @@
                 this.container = null;
             }
             this.isInitialized = false;
-            console.log('TAICS_Notifications cleaned up');
         },
 
         // Alias for showNotification - used by other modules

@@ -5,7 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.0.0] - 2026-01-07
+## [4.0.4] - 2026-01-22
+
+### Added
+- **Video Slot Renaming**: Slots now show descriptive names in video context modes:
+  - "GENERATE AI CONTENT FROM VIDEO URL" for Slot 1 in AI + Video URL Context mode
+  - "GENERATE AI CONTENT FROM VIDEO CHANNEL" for Slot 2 in AI + Video Channel Context mode
+- **UNDER CONSTRUCTION Overlay**: Added visual overlay on Slot 2 when in video context modes, indicating that channel mode is not yet implemented
+- **Mode-Specific Transformation**: Video slot renaming and overlays only apply when in video context modes, keeping regular modes unchanged
+
+### Changed
+- Updated video-slot-transformation.js to handle slot renaming and UNDER CONSTRUCTION overlay
+- Modified transformation logic to only apply in AI + Video URL Context and AI + Video Channel Context modes
+- Added visual feedback with yellow/orange gradient UNDER CONSTRUCTION badge
+
+### Improved
+- Better user guidance in video context modes
+- Clearer distinction between active and locked slots
+- Consistent UI experience across all modes
+
+## [4.0.3] - 2026-01-21
 
 ### Added
 - **AI + Video URL Context (PREMIUM)**: New generation mode that generates articles from single video URLs (YouTube, Vimeo, TikTok)
