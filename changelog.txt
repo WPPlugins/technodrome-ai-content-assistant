@@ -1,5 +1,21 @@
 # Changelog - Technodrome AI Content Assistant
 
+## Version 4.0.5 - 2026-02-15
+
+### CODE QUALITY IMPROVEMENTS
+- **AJAX Handler Refactoring (DRY Principle):** Created centralized `sanitize_profile_data()` method to eliminate code duplication
+  - Replaced 3 duplicate code blocks with single method call
+  - Reduced ~100 lines of redundant code
+  - Improved maintainability and consistency
+
+- **Removed Fake View Data:** Replaced simulated random view counts with "N/A"
+  - WordPress doesn't have built-in view counter (unlike Joomla)
+  - Fake data was misleading to users
+  - Now shows "N/A" when no analytics plugin tracks views
+  - Files affected: class-ajax-handler.php, history.php
+
+---
+
 ## Version 4.0.3 - 2026-01-21
 
 ### CRITICAL BUG FIXES

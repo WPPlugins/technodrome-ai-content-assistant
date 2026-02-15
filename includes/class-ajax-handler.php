@@ -58,6 +58,57 @@ class TAICS_Ajax_Handler {
         }
         return self::$instance;
     }
+
+    /**
+     * Sanitize profile data - handles API keys specially
+     * DRY principle: Centralized sanitization to avoid code duplication
+     *
+     * @since 4.0.5
+     * @param array $profile_data_raw Raw profile data from input
+     * @return array Sanitized profile data
+     */
+    private static function sanitize_profile_data(array $profile_data_raw): array {
+        $profile_data = [];
+        
+        foreach ($profile_data_raw as $key => $value) {
+            if ($key === 'ai_settings' && is_array($value)) {
+                // Handle ai_settings with special care for api_key
+                $ai_settings = [];
+                foreach ($value as $ai_key => $ai_value) {
+                    if ($ai_key === 'api_key') {
+                        // CRITICAL: Preserve API key exactly - do NOT sanitize
+                        $ai_settings[$ai_key] = is_string($ai_value) ? $ai_value : '';
+                    } elseif (is_string($ai_value)) {
+                        $ai_settings[$ai_key] = sanitize_text_field($ai_value);
+                    } else {
+                        $ai_settings[$ai_key] = $ai_value;
+                    }
+                }
+                $profile_data[$key] = $ai_settings;
+            } elseif (is_string($value)) {
+                $profile_data[$key] = sanitize_text_field($value);
+            } elseif (is_array($value)) {
+                // Handle layout_template photos/videos specially to preserve URLs
+                if ($key === 'layout_template' && is_array($value)) {
+                    $profile_data[$key] = [];
+                    foreach ($value as $layout_key => $layout_value) {
+                        if (($layout_key === 'photos' || $layout_key === 'videos') && is_array($layout_value)) {
+                            // Preserve URLs and special characters in photos/videos
+                            $profile_data[$key][$layout_key] = $layout_value;
+                        } else {
+                            $profile_data[$key][$layout_key] = is_string($layout_value) ? sanitize_text_field($layout_value) : $layout_value;
+                        }
+                    }
+                } else {
+                    $profile_data[$key] = map_deep($value, 'sanitize_text_field');
+                }
+            } else {
+                $profile_data[$key] = $value;
+            }
+        }
+        
+        return $profile_data;
+    }
         
     public static function handle_generate_content() {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
@@ -341,32 +392,8 @@ class TAICS_Ajax_Handler {
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below with special handling for API keys
         $profile_data_raw = wp_unslash($_POST['profile_data']);
 
-        // CRITICAL FIX v3.3.1: Do NOT sanitize API keys with sanitize_text_field
-        // API keys contain special characters that are essential and get corrupted by sanitize_text_field
-        $profile_data = array();
-        foreach ($profile_data_raw as $key => $value) {
-            if ($key === 'ai_settings' && is_array($value)) {
-                // Handle ai_settings array with special care for api_key
-                $ai_settings = array();
-                foreach ($value as $ai_key => $ai_value) {
-                    if ($ai_key === 'api_key') {
-                        // CRITICAL: Do NOT sanitize API key - preserve it exactly as provided
-                        $ai_settings[$ai_key] = is_string($ai_value) ? $ai_value : '';
-                    } elseif (is_string($ai_value)) {
-                        $ai_settings[$ai_key] = sanitize_text_field($ai_value);
-                    } else {
-                        $ai_settings[$ai_key] = $ai_value;
-                    }
-                }
-                $profile_data[$key] = $ai_settings;
-            } elseif (is_string($value)) {
-                $profile_data[$key] = sanitize_text_field($value);
-            } elseif (is_array($value)) {
-                $profile_data[$key] = map_deep($value, 'sanitize_text_field');
-            } else {
-                $profile_data[$key] = $value;
-            }
-        }
+        // Use centralized sanitization method (v4.0.5 - DRY principle)
+        $profile_data = self::sanitize_profile_data($profile_data_raw);
 
         $profile_name = isset($_POST['profile_name']) ? sanitize_text_field(wp_unslash($_POST['profile_name'])) : '';
 
@@ -448,42 +475,8 @@ class TAICS_Ajax_Handler {
 
             // CRITICAL FIX v3.3.1: Do NOT sanitize API keys
             $profile_data = array();
-            foreach ($profile_data_raw as $key => $value) {
-                if ($key === 'ai_settings' && is_array($value)) {
-                    // Handle ai_settings with care for api_key
-                    $ai_settings = array();
-                    foreach ($value as $ai_key => $ai_value) {
-                        if ($ai_key === 'api_key') {
-                            // CRITICAL: Preserve API key exactly
-                            $ai_settings[$ai_key] = is_string($ai_value) ? $ai_value : '';
-                        } elseif (is_string($ai_value)) {
-                            $ai_settings[$ai_key] = sanitize_text_field($ai_value);
-                        } else {
-                            $ai_settings[$ai_key] = $ai_value;
-                        }
-                    }
-                    $profile_data[$key] = $ai_settings;
-                } elseif (is_string($value)) {
-                    $profile_data[$key] = sanitize_text_field($value);
-                } elseif (is_array($value)) {
-                    // Handle layout_template photos/videos specially to preserve URLs
-                    if ($key === 'layout_template' && is_array($value)) {
-                        $profile_data[$key] = array();
-                        foreach ($value as $layout_key => $layout_value) {
-                            if (($layout_key === 'photos' || $layout_key === 'videos') && is_array($layout_value)) {
-                                // Preserve URLs and special characters in photos/videos
-                                $profile_data[$key][$layout_key] = $layout_value;
-                            } else {
-                                $profile_data[$key][$layout_key] = is_string($layout_value) ? sanitize_text_field($layout_value) : $layout_value;
-                            }
-                        }
-                    } else {
-                        $profile_data[$key] = map_deep($value, 'sanitize_text_field');
-                    }
-                } else {
-                    $profile_data[$key] = $value;
-                }
-            }
+            // Use centralized sanitization method (v4.0.5 - DRY principle)
+            $profile_data = self::sanitize_profile_data($profile_data_raw);
 
             // LICENSE CHECK: Temporarily disabled - methods not implemented yet
             // TODO: Implement license validation methods in TAICS_License_Manager
@@ -539,38 +532,15 @@ class TAICS_Ajax_Handler {
             exit;
         }
 
-        // CRITICAL FIX v3.3.1: Handle API keys specially - do NOT use map_deep with sanitize_text_field
-        // API keys contain special characters that get corrupted
-        $raw_profile_data = isset($_POST['profile_data']) ? map_deep(wp_unslash($_POST['profile_data']), 'sanitize_text_field') : array();
-        if (!is_array($raw_profile_data)) {
+        // Use centralized sanitization method (v4.0.5 - DRY principle)
+        $profile_data_raw = wp_unslash($_POST['profile_data']);
+        
+        if (!is_array($profile_data_raw)) {
             wp_send_json_error(esc_html__('Invalid profile data format', 'technodrome-ai-content-assistant'));
             exit;
         }
 
-        $sanitized_profile_data = [];
-        foreach ($raw_profile_data as $key => $value) {
-            if ($key === 'ai_settings' && is_array($value)) {
-                // Handle ai_settings array with special care for api_key
-                $ai_settings = array();
-                foreach ($value as $ai_key => $ai_value) {
-                    if ($ai_key === 'api_key') {
-                        // CRITICAL: Do NOT sanitize API key - preserve it exactly as provided
-                        $ai_settings[$ai_key] = is_string($ai_value) ? $ai_value : '';
-                    } elseif (is_string($ai_value)) {
-                        $ai_settings[$ai_key] = sanitize_text_field($ai_value);
-                    } else {
-                        $ai_settings[$ai_key] = $ai_value;
-                    }
-                }
-                $sanitized_profile_data[$key] = $ai_settings;
-            } elseif (is_array($value)) {
-                $sanitized_profile_data[$key] = map_deep($value, 'sanitize_text_field');
-            } elseif (is_string($value)) {
-                $sanitized_profile_data[$key] = sanitize_text_field($value);
-            } else {
-                $sanitized_profile_data[$key] = $value;
-            }
-        }
+        $sanitized_profile_data = self::sanitize_profile_data($profile_data_raw);
 
         $user_id = get_current_user_id();
         if (!$user_id) {
@@ -1003,7 +973,7 @@ class TAICS_Ajax_Handler {
                     'title' => esc_html(get_the_title()),
                     'date' => esc_html(get_the_date('M j, Y')),
                     'word_count' => str_word_count(wp_strip_all_tags(get_the_content())),
-                    'views' => intval(get_post_meta($post_id, 'taics_views', true)) ?: wp_rand(100, 2000),
+                    'views' => intval(get_post_meta($post_id, 'taics_views', true)) ?: 'N/A',
                     'status' => esc_html($status),
                     'edit_link' => esc_url(get_edit_post_link($post_id)),
                     'view_link' => esc_url(get_permalink($post_id)),

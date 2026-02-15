@@ -67,11 +67,10 @@ if ($taics_history_query->have_posts()) {
         $taics_content = get_the_content();
         $taics_word_count = str_word_count(wp_strip_all_tags($taics_content));
         
-        // Get or simulate views
+        // Get views - show N/A if no analytics plugin tracks views
         $taics_views = get_post_meta($taics_post_id, 'taics_views', true);
         if (!$taics_views) {
-            $taics_views = wp_rand(50, 500); // Simulate views for demo
-            update_post_meta($taics_post_id, 'taics_views', $taics_views);
+            $taics_views = 'N/A';
         }
         $taics_total_views += intval($taics_views);
         

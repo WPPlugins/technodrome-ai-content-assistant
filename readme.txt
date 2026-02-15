@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 4.0.4
+Stable tag: 4.0.5
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,7 +40,10 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 
 == Changelog ==
 
-= 4.0.5 (2026-01-21) =
+= 4.0.5 (2026-02-15) =
+*   **CODE QUALITY**: AJAX Handler refactoring - Created centralized sanitize_profile_data() method (DRY principle)
+*   **CODE QUALITY**: Removed ~100 lines of duplicate code by reusing centralized method
+*   **IMPROVED**: Replaced fake random view counts with "N/A" (WordPress has no built-in view counter)
 *   **FIX**: Structure Name no longer resets to "PROFILE" when switching profiles
 *   **FIX**: Custom profile names persist correctly without being overwritten
 *   **IMPROVED**: Better control flow for profile data synchronization
