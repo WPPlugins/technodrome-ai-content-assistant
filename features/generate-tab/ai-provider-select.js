@@ -1,8 +1,11 @@
 /**
- * TAICS AI Provider Select Handler - ENHANCED Profile Sync
+ * TAICS AI Provider Select Handler - Hardcoded Models Only
  * 
  * @package TAICS_Content_Assistant
- * @version 2.0.0
+ * @version 4.2.0
+ * 
+ * v4.2.0: Removed online API model fetching - uses hardcoded lists only
+ * Models updated to February 2026
  */
 
 (function($) {
@@ -23,115 +26,133 @@
 
             this.isInitializing = true;
 
-            // v3.5.1 FIX: Always load hardcoded models first
-            // These are the latest models updated to Dec 2025
+            // v4.2.0: Load hardcoded models (no API calls)
             this.loadModels();
 
             // Check if already initialized - don't reset provider on tab switch
             if (this.currentProvider && this.currentProvider !== 'google' && $('#taics-ai-provider').length) {
-                // v3.5.1: Update model options with newly loaded models
+                // Update model options with newly loaded models
                 this.updateModelOptions();
                 this.bindEvents(); // Just rebind events on tab switch
                 this.isInitializing = false;
                 return;
             }
 
-            // --- START MODIFICATION ---
-            // Removed loadSavedSettings() - now relies on profile data from TAICS_Profile_Buttons
             // Set default provider and update UI accordingly
             this.currentProvider = 'google'; // Default provider
             $('#taics-ai-provider').val(this.currentProvider); // Ensure UI reflects default
             this.updateModelOptions(); // Update models for the default provider
             this.updateProviderDisplay(); // Update API key section visibility
-            // --- END MODIFICATION ---
             this.bindEvents();
             this.isInitializing = false;
         },
         
         loadModels: function() {
+            // v4.2.0: All models are hardcoded - no API calls
+            // Updated February 2026 with latest models
             this.models = {
                 demo: [
                     {id: "enhanced-demo-v2", name: "Enhanced Demo v2.0", description: "Smart template system with topic analysis"}
                 ],
                 openai: [
-                    {id: "gpt-5.2", name: "GPT-5.2 (Latest)", description: "Flagship model with advanced reasoning & coding (Dec 2025)"},
-                    {id: "gpt-5.1", name: "GPT-5.1", description: "Advanced reasoning and coding"},
-                    {id: "gpt-4.1-mini", name: "GPT-4.1 Mini (Affordable)", description: "Cost-effective model for general tasks - still widely used"},
-                    {id: "gpt-4.1", name: "GPT-4.1", description: "Latest generation of GPT-4"},
-                    {id: "gpt-4o", name: "GPT-4o (Latest)", description: "Multimodal flagship model with images & vision"},
-                    {id: "gpt-4-turbo", name: "GPT-4 Turbo", description: "High-performance with extended context"},
-                    {id: "gpt-4", name: "GPT-4", description: "Previous generation stable model"},
-                    {id: "gpt-3.5-turbo", name: "GPT-3.5 Turbo", description: "Fast & affordable classic model"},
-                    {id: "o3", name: "O3 (Advanced Reasoning)", description: "Latest advanced reasoning model"},
-                    {id: "o1", name: "O1", description: "Advanced reasoning for complex problems"},
-                    {id: "dall-e-3", name: "DALL-E 3 (Images)", description: "Generate high-quality images from text"}
+                    {id: "gpt-5.2", name: "GPT-5.2", description: "Latest flagship model"},
+                    {id: "gpt-5.2-pro", name: "GPT-5.2 Pro", description: "Enhanced reasoning"},
+                    {id: "gpt-5.2-mini", name: "GPT-5.2 Mini", description: "Compact model"},
+                    {id: "gpt-5.1", name: "GPT-5.1", description: "Previous generation"},
+                    {id: "gpt-5.1-pro", name: "GPT-5.1 Pro", description: "Enhanced reasoning"},
+                    {id: "gpt-5.1-mini", name: "GPT-5.1 Mini", description: "Compact model"},
+                    {id: "o3-pro", name: "o3-pro", description: "Advanced reasoning model"},
+                    {id: "o3-mini", name: "o3-mini", description: "Compact reasoning model"},
+                    {id: "o1-pro", name: "o1-pro", description: "Legacy reasoning model"},
+                    {id: "gpt-4o-mini", name: "GPT-4o Mini", description: "Fast multimodal"}
                 ],
                 anthropic: [
-                    {id: "claude-opus-4-5-20251101", name: "Claude Opus 4.5 (Latest)", description: "Most powerful reasoning & complex tasks (Dec 2025)"},
-                    {id: "claude-sonnet-4-5-20250929", name: "Claude Sonnet 4.5", description: "Best balance of speed, intelligence & cost"},
-                    {id: "claude-haiku-4-5-20251001", name: "Claude Haiku 4.5", description: "Fastest & most compact model"},
-                    {id: "claude-3-5-sonnet-20241022", name: "Claude 3.5 Sonnet (Previous)", description: "Previous generation stable model"},
-                    {id: "claude-3-5-haiku-20241022", name: "Claude 3.5 Haiku (Previous)", description: "Previous generation fast model"}
+                    {id: "claude-4-opus-20260210", name: "Claude 4 Opus (Feb 2026)", description: "Latest premium model"},
+                    {id: "claude-4-sonnet-20260120", name: "Claude 4 Sonnet (Jan 2026)", description: "Latest balanced model"},
+                    {id: "claude-4-haiku-20260215", name: "Claude 4 Haiku (Feb 2026)", description: "Latest fast model"},
+                    {id: "claude-3.7-sonnet", name: "Claude 3.7 Sonnet", description: "Legacy balanced"},
+                    {id: "claude-3.5-sonnet-latest", name: "Claude 3.5 Sonnet Latest", description: "Legacy model"},
+                    {id: "claude-3.5-haiku-latest", name: "Claude 3.5 Haiku Latest", description: "Legacy fast"},
+                    {id: "claude-3-opus", name: "Claude 3 Opus", description: "Legacy premium"},
+                    {id: "claude-3-sonnet", name: "Claude 3 Sonnet", description: "Legacy balanced"},
+                    {id: "claude-3-haiku", name: "Claude 3 Haiku", description: "Legacy budget"}
                 ],
                 google: [
-                    {id: "gemini-3-pro", name: "Gemini 3 Pro (Latest)", description: "Latest generation with advanced reasoning (Dec 2025)"},
-                    {id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", description: "Advanced reasoning & multimodal processing"},
-                    {id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", description: "Ultra-fast multimodal with extended context"},
-                    {id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", description: "Lightweight fast model for simple tasks"},
-                    {id: "gemini-2.0-flash", name: "Gemini 2.0 Flash (Previous)", description: "Fast multimodal processing"},
-                    {id: "gemini-2.0-flash-lite", name: "Gemini 2.0 Flash Lite (Previous)", description: "Lightweight previous generation"},
-                    {id: "gemini-1.5-pro", name: "Gemini 1.5 Pro", description: "Large context window model (older)"},
-                    {id: "gemini-1.5-flash", name: "Gemini 1.5 Flash", description: "Fast variant (older)"}
+                    {id: "gemini-3-pro", name: "Gemini 3 Pro", description: "Latest flagship"},
+                    {id: "gemini-3-flash", name: "Gemini 3 Flash", description: "Fast & efficient"},
+                    {id: "gemini-3-flash-lite", name: "Gemini 3 Flash-Lite", description: "Lightweight"},
+                    {id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", description: "Previous flagship"},
+                    {id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", description: "Previous fast model"},
+                    {id: "gemini-2.0-pro", name: "Gemini 2.0 Pro", description: "Legacy model"},
+                    {id: "gemini-2.0-flash", name: "Gemini 2.0 Flash", description: "Legacy fast"},
+                    {id: "gemini-2.0-flash-lite", name: "Gemini 2.0 Flash-Lite", description: "Legacy lightweight"},
+                    {id: "gemini-1.5-pro", name: "Gemini 1.5 Pro", description: "Legacy model"},
+                    {id: "gemini-1.5-flash", name: "Gemini 1.5 Flash", description: "Legacy fast"}
                 ],
                 deepseek: [
-                    {id: "deepseek-v3.5", name: "DeepSeek V3.5 (Latest)", description: "Latest general purpose model"},
-                    {id: "deepseek-v3.2", name: "DeepSeek V3.2", description: "Improved general purpose model"},
-                    {id: "deepseek-v3", name: "DeepSeek V3", description: "Flagship general purpose model"},
-                    {id: "deepseek-r1", name: "DeepSeek R1", description: "Advanced reasoning at low cost"},
-                    {id: "deepseek-r1-distill", name: "DeepSeek R1 Distill", description: "Distilled reasoning model"}
+                    {id: "deepseek-v3.2", name: "DeepSeek V3.2", description: "Latest model"},
+                    {id: "deepseek-v3.1", name: "DeepSeek V3.1", description: "Previous version"},
+                    {id: "deepseek-v3", name: "DeepSeek V3", description: "Legacy model"},
+                    {id: "deepseek-r1", name: "DeepSeek R1", description: "Reasoning model"},
+                    {id: "deepseek-reasoner", name: "DeepSeek Reasoner", description: "Reasoning model"},
+                    {id: "deepseek-chat", name: "DeepSeek Chat", description: "General chat"}
                 ],
                 cohere: [
-                    {id: "command-a-03-2025", name: "Command A 03 (Latest)", description: "Latest advanced reasoning model"},
-                    {id: "command-r-plus", name: "Command R+ (Previous)", description: "Previous generation high capability"},
-                    {id: "command-r", name: "Command R", description: "General conversation model"},
-                    {id: "command-light", name: "Command Light", description: "Fast & lightweight option"},
-                    {id: "command-nightly", name: "Command Nightly", description: "Experimental features"}
+                    {id: "command-r7-plus", name: "Command R7 Plus", description: "Latest flagship"},
+                    {id: "command-r7", name: "Command R7", description: "Latest standard"},
+                    {id: "command-r-08-2025", name: "Command R 08-2025", description: "Updated RAG"},
+                    {id: "command-r-plus-08-2025", name: "Command R+ 08-2025", description: "Enhanced RAG"},
+                    {id: "command-r", name: "Command R", description: "RAG model"},
+                    {id: "command-light", name: "Command Light", description: "Fast model"},
+                    {id: "command-nightly", name: "Command Nightly", description: "Bleeding edge"}
                 ],
                 groq: [
-                    {id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B Versatile", description: "Fastest ultra-high performance model"},
-                    {id: "qwen-qwq-32b-preview", name: "Qwen QWQ 32B (Latest)", description: "Latest reasoning model"},
-                    {id: "qwen-2.5-coder-32b", name: "Qwen 2.5 Coder 32B", description: "Code generation specialist"},
-                    {id: "qwen-2.5-32b", name: "Qwen 2.5 32B", description: "General purpose model"},
-                    {id: "deepseek-r1-distill-llama-70b", name: "DeepSeek R1 Distill Llama 70B", description: "Reasoning capabilities"},
-                    {id: "mixtral-8x7b-32768", name: "Mixtral 8x7B", description: "Expert mixture model"}
+                    {id: "llama-4-maverick-17b-it", name: "Llama 4 Maverick 17B IT", description: "Latest Llama 4"},
+                    {id: "llama-4-scout-17b-it", name: "Llama 4 Scout 17B IT", description: "Efficient Llama 4"},
+                    {id: "llama-3.3-70b-specdec", name: "Llama 3.3 70B SpecDec", description: "Fast inference"},
+                    {id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B Versatile", description: "Flexible model"},
+                    {id: "llama-3.1-8b-instant", name: "Llama 3.1 8B Instant", description: "Ultra fast"},
+                    {id: "llama3-70b-8192-tool-use", name: "Llama 3 70B Tool Use", description: "Function calling"},
+                    {id: "llama3-8b-8192-tool-use", name: "Llama 3 8B Tool Use", description: "Compact tools"},
+                    {id: "gemma2-9b-it", name: "Gemma 2 9B IT", description: "Google model"},
+                    {id: "qwen-2.5-72b", name: "Qwen 2.5 72B", description: "Alibaba model"},
+                    {id: "mixtral-8x7b-32768", name: "Mixtral 8x7B", description: "MoE model"}
                 ],
                 together: [
-                    // OpenAI models via Together AI
-                    {id: "openai/gpt-4-turbo", name: "GPT-4 Turbo (via Together)", description: "OpenAI model available through Together"},
-                    {id: "openai/gpt-3.5-turbo", name: "GPT-3.5 Turbo (via Together)", description: "Cost-effective OpenAI model"},
-                    // Google Gemini via Together AI (if available)
-                    {id: "google/gemini-pro", name: "Gemini Pro (via Together)", description: "Google model through Together"},
-                    // Latest efficient models
-                    {id: "nvidia/nemotron-3-nano", name: "Nvidia Nemotron 3 Nano (Latest)", description: "Latest efficient model from Nvidia"},
-                    // Llama models
-                    {id: "meta-llama/Meta-Llama-3.1-405B-Instruct", name: "Llama 3.1 405B", description: "Largest most powerful open model"},
-                    {id: "meta-llama/Meta-Llama-3.1-70B-Instruct", name: "Llama 3.1 70B", description: "High-performance balanced model"},
-                    {id: "meta-llama/Meta-Llama-3.1-8B-Instruct", name: "Llama 3.1 8B", description: "Fast lightweight model"},
-                    // Qwen models (Chinese - latest and most used)
-                    {id: "Qwen/Qwen2.5-72B-Instruct", name: "Qwen 2.5 72B (Latest Chinese)", description: "Latest Qwen multilingual model"},
-                    {id: "Qwen/Qwen2-72B-Instruct", name: "Qwen 2 72B", description: "Previous Qwen generation"},
-                    // DeepSeek models (Chinese - advanced and cost-effective)
-                    {id: "deepseek-ai/DeepSeek-V3", name: "DeepSeek V3 (Latest)", description: "Latest DeepSeek general purpose"},
-                    {id: "deepseek-ai/DeepSeek-R1", name: "DeepSeek R1", description: "Advanced reasoning model at low cost"},
-                    {id: "deepseek-ai/DeepSeek-Coder", name: "DeepSeek Coder", description: "Specialized for code generation"}
+                    {id: "meta-llama/Llama-4-Maverick-17B-Instruct", name: "Llama 4 Maverick 17B Instruct", description: "Latest Llama 4"},
+                    {id: "meta-llama/Llama-4-Scout-17B-Instruct", name: "Llama 4 Scout 17B Instruct", description: "Efficient Llama 4"},
+                    {id: "meta-llama/Llama-3.3-70B-Instruct-Turbo", name: "Llama 3.3 70B Turbo", description: "Fast inference"},
+                    {id: "nvidia/Llama-3.1-Nemotron-70B-Instruct", name: "Llama 3.1 Nemotron 70B", description: "NVIDIA optimized"},
+                    {id: "deepseek-ai/DeepSeek-V3", name: "DeepSeek V3", description: "DeepSeek model"},
+                    {id: "Qwen/Qwen3-72B-Instruct", name: "Qwen 3 72B", description: "Latest Qwen"},
+                    {id: "Qwen/Qwen2.5-7B-Instruct", name: "Qwen 2.5 7B", description: "Compact Qwen"},
+                    {id: "mistralai/Mixtral-8x22B-Instruct-v0.1", name: "Mixtral 8x22B", description: "Large MoE"},
+                    {id: "mistralai/Mistral-7B-Instruct-v0.3", name: "Mistral 7B v0.3", description: "Compact model"},
+                    {id: "databricks/dbrx-instruct", name: "DBRX Instruct", description: "Databricks model"}
                 ],
                 mistral: [
-                    {id: "mistral-large-latest", name: "Mistral Large (Latest)", description: "Premier high-performance model"},
-                    {id: "mistral-small-latest", name: "Mistral Small (Latest)", description: "Efficient general purpose model"},
-                    {id: "codestral-latest", name: "Codestral (Latest)", description: "Specialized for code generation"},
-                    {id: "mistral-nemo", name: "Mistral Nemo", description: "Advanced efficient model"},
-                    {id: "ministral-3b-latest", name: "Ministral 3B (Latest)", description: "Smallest ultra-fast model"},
-                    {id: "ministral-8b-latest", name: "Ministral 8B (Latest)", description: "Lightweight but capable"}
+                    {id: "mistral-3-large", name: "Mistral 3 Large", description: "Latest flagship"},
+                    {id: "mistral-3-medium", name: "Mistral 3 Medium", description: "Balanced model"},
+                    {id: "mistral-3-small", name: "Mistral 3 Small", description: "Efficient model"},
+                    {id: "mistral-large-latest", name: "Mistral Large Latest", description: "Latest large model"},
+                    {id: "mistral-large-2411", name: "Mistral Large 2411", description: "November 2024 version"},
+                    {id: "codestral-v3", name: "Codestral V3", description: "Code specialist"},
+                    {id: "ministral-8b-latest", name: "Ministral 8B", description: "Compact model"},
+                    {id: "ministral-3b-latest", name: "Ministral 3B", description: "Ultra compact"},
+                    {id: "open-mistral-nemo", name: "Open Mistral Nemo", description: "Open model"},
+                    {id: "mistral-small-latest", name: "Mistral Small Latest", description: "Fast model"}
+                ],
+                glm: [
+                    {id: "glm-5-pro", name: "GLM-5 Pro", description: "Latest flagship"},
+                    {id: "glm-5-flash", name: "GLM-5 Flash", description: "Fast model"},
+                    {id: "glm-4.7-plus", name: "GLM-4.7 Plus", description: "Enhanced model"},
+                    {id: "glm-4-plus", name: "GLM-4 Plus", description: "Premium model"},
+                    {id: "glm-4-air", name: "GLM-4 Air", description: "Efficient model"},
+                    {id: "glm-4-airx", name: "GLM-4 AirX", description: "Fast model"},
+                    {id: "glm-4-flash", name: "GLM-4 Flash", description: "Ultra fast"},
+                    {id: "glm-4-flashx", name: "GLM-4 FlashX", description: "Fastest model"},
+                    {id: "glm-4-long", name: "GLM-4 Long", description: "Long context"},
+                    {id: "glm-z1-air", name: "GLM-Z1 Air (Reasoning)", description: "Reasoning model"}
                 ]
             };
         },
@@ -154,7 +175,6 @@
             $('#taics-toggle-api-key').off('click.taics-toggle');
             $('#taics-toggle-api-key').on('click.taics-toggle', this.togglePasswordVisibility.bind(this));
 
-            // --- START MODIFICATION ---
             // Listen for profile load events to sync AI settings
             $(document).on('taics_profile_loaded.ai-provider', (_, profileNumber) => {
                 // Use setTimeout to ensure TAICS_Profile_Buttons.profiles is fully updated
@@ -165,19 +185,14 @@
                     }
                 }, 50);
             });
-            // --- END MODIFICATION ---
 
-            // Clear model cache button (v3.5.1)
-            $('#taics-clear-model-cache').off('click.taics-cache');
-            $('#taics-clear-model-cache').on('click.taics-cache', this.handleClearCache.bind(this));
+            // v4.2.0: Removed clear model cache button - no longer needed
         },
         
-        // --- START MODIFICATION ---
         // Removed loadSavedSettings() - no longer needed as settings come from profile
         loadSavedSettings: function() {
             // This function is no longer active. All settings should come from profile data.
         },
-        // --- END MODIFICATION ---
         
         handleProviderChange: function(e) {
             this.currentProvider = $(e.target).val();
@@ -188,20 +203,11 @@
             this.updateModelOptions();
             this.updateProviderDisplay();
 
-            // If provider has an API key, fetch models dynamically
-            if (apiKeyForNewProvider && this.currentProvider !== 'demo') {
-                this.fetchModelsFromAPI(this.currentProvider, apiKeyForNewProvider);
-            }
+            // v4.2.0: Removed API model fetching - using hardcoded lists only
 
             // Update AI Image capability when provider changes (v3.3.0)
             const selectedModel = $('#taics-ai-model').val();
             this.updateAIImageCapability(selectedModel);
-
-            if (!this.isInitializing) {
-                // saveCurrentSettings is now only for local state, not localStorage
-                // Profile saving handles persistence to DB
-                // this.saveCurrentSettings();
-            }
 
             $(document).trigger('taics_provider_changed', [this.currentProvider]);
             $(document).trigger('taics_api_status_check');
@@ -213,12 +219,6 @@
 
             // Update AI Image capability detection (v3.3.0)
             this.updateAIImageCapability(selectedModel);
-
-            if (!this.isInitializing) {
-                // saveCurrentSettings is now only for local state, not localStorage
-                // Profile saving handles persistence to DB
-                // this.saveCurrentSettings();
-            }
 
             $(document).trigger('taics_model_changed', [selectedModel]);
             $(document).trigger('taics_api_status_check');
@@ -234,13 +234,7 @@
             this.apiKeys[this.currentProvider] = apiKey;
             clearTimeout(this.saveTimeout);
             this.saveTimeout = setTimeout(() => {
-                // If API key is provided, fetch models dynamically from API
-                if (apiKey.length > 0) {
-                    this.fetchModelsFromAPI(this.currentProvider, apiKey);
-                }
-                // saveCurrentSettings is now only for local state, not localStorage
-                // Profile saving handles persistence to DB
-                // this.saveCurrentSettings();
+                // v4.2.0: Removed API model fetching - using hardcoded lists only
                 $(document).trigger('taics_api_status_check');
             }, 1000);
         },
@@ -256,26 +250,26 @@
         },
         
         showDemoMode: function() {
-            // Sakrij polja vezana za API ključ
+            // Hide API key related fields
             $('.taics-api-field').hide();
             $('#taics-api-key-section').hide();
             $('#taics-get-api-section').hide();
             
-            // Prikaži demo info ako postoji
+            // Show demo info if exists
             $('.taics-demo-info').show();
             
-            // Ažuriraj info provajdera za demo
+            // Update provider info for demo
             this.updateProviderInfo();
             
         },
         
         showApiMode: function() {
-            // Prikaži polja vezana za API ključ
+            // Show API key related fields
             $('.taics-api-field').show();
             $('#taics-api-key-section').show();
             $('#taics-get-api-section').show();
             
-            // Sakrij demo info
+            // Hide demo info
             $('.taics-demo-info').hide();
             
         },
@@ -369,6 +363,10 @@
                 mistral: {
                     name: 'Mistral AI',
                     link: 'https://console.mistral.ai/keys'
+                },
+                glm: {
+                    name: 'GLM (Zhipu AI)',
+                    link: 'https://open.bigmodel.cn'
                 }
             };
 
@@ -418,119 +416,6 @@
             return isValid;
         },
 
-        /**
-         * Fetch available models dynamically from API
-         * Replaces hardcoded model lists with real API responses
-         */
-        fetchModelsFromAPI: function(provider, apiKey) {
-            if (!provider || !apiKey || provider === 'demo') {
-                return;
-            }
-
-            const self = this;
-            // Get nonce from global taics_license object (set by header.php)
-            const nonce = (window.taics_license && window.taics_license.nonce) ? window.taics_license.nonce : '';
-
-            if (!nonce) {
-                self.showNotification('Using built-in model list for ' + provider, 'info');
-                return;
-            }
-
-            $.ajax({
-                url: ajaxurl || '/wp-admin/admin-ajax.php',
-                type: 'POST',
-                dataType: 'json',
-                data: {
-                    action: 'taics_get_available_models',
-                    nonce: nonce,
-                    provider: provider,
-                    api_key: apiKey
-                },
-                success: function(response) {
-                    // v3.5.1: ALWAYS use API models when API returns valid response
-                    // API models are the source of truth for what's actually available
-                    // Even if fewer than hardcoded, they're what this API key can access
-                    if (response.success && response.data && response.data.models && response.data.models.length > 0) {
-                        self.models[provider] = response.data.models;
-                        self.updateModelOptions();
-                        const cacheMsg = response.data.cached ? ' (cached)' : ' (fresh)';
-                        self.showNotification('Updated model list from ' + provider + cacheMsg, 'success');
-                    } else {
-                        // Keep hardcoded models only on actual API error/failure
-                        self.showNotification('Using built-in model list for ' + provider, 'info');
-                    }
-                },
-                error: function() {
-                    // Fallback to hardcoded models on AJAX error only
-                    self.showNotification('Using built-in model list for ' + provider, 'info');
-                }
-            });
-        },
-
-        /**
-         * Handle Clear Model Cache button click
-         * Clears all provider model caches via AJAX
-         *
-         * @since 3.5.1
-         */
-        handleClearCache: function() {
-            const self = this;
-            // Get nonce from footer object (set by footer.php)
-            const nonce = (window.taics_footer && window.taics_footer.nonce) ? window.taics_footer.nonce : '';
-
-            if (!nonce) {
-                self.showNotification('Security error: Missing nonce', 'error');
-                return;
-            }
-
-            // Show loading state
-            const $btn = $('#taics-clear-model-cache');
-            if (!$btn.length) {
-                return; // Button doesn't exist
-            }
-
-            const originalText = $btn.text();
-            $btn.prop('disabled', true).text('CLEARING...');
-
-            $.ajax({
-                url: ajaxurl || '/wp-admin/admin-ajax.php',
-                type: 'POST',
-                dataType: 'json',
-                data: {
-                    action: 'taics_clear_model_cache',
-                    nonce: nonce
-                },
-                success: function(response) {
-                    if (response.success) {
-                        self.showNotification('Model cache cleared! Reloading models...', 'success');
-
-                        // Reload models for current provider
-                        if (self.currentProvider && self.currentProvider !== 'demo') {
-                            const apiKey = $('#taics-api-key').val();
-                            if (apiKey) {
-                                // Force refresh from API
-                                self.fetchModelsFromAPI(self.currentProvider, apiKey);
-                            } else {
-                                // Just reload hardcoded models
-                                self.loadModels();
-                                self.updateModelOptions();
-                            }
-                        }
-                    } else {
-                        const errorMsg = (response.data && response.data.message) ? response.data.message : 'Unknown error';
-                        self.showNotification('Error clearing cache: ' + errorMsg, 'error');
-                    }
-
-                    // Restore button
-                    $btn.prop('disabled', false).text(originalText);
-                },
-                error: function(_, __, error) {
-                    self.showNotification('AJAX error: ' + error, 'error');
-                    $btn.prop('disabled', false).text(originalText);
-                }
-            });
-        },
-
         isValidApiKeyFormat: function(apiKey) {
             // v3.5.0 FIXED: More flexible regex patterns for various key formats
             const anthropicCheck = function(key) {
@@ -551,7 +436,8 @@
                 cohere: /^[a-zA-Z0-9\-_]{30,}$/,
                 groq: /^[a-zA-Z0-9_\-]{20,}$/,
                 together: (key) => /^[a-f0-9]{32,}$/i.test(key) || /^[a-zA-Z0-9]{50,}$/.test(key),
-                mistral: /^[a-zA-Z0-9]{32,}$/
+                mistral: /^[a-zA-Z0-9]{32,}$/,
+                glm: /^[a-zA-Z0-9_\-]{30,}$/
             };
 
             const format = formats[this.currentProvider];
@@ -564,7 +450,6 @@
             return format.test(apiKey);
         },
         
-        // --- START MODIFICATION ---
         // saveCurrentSettings now only updates internal state and triggers events, no localStorage
         saveCurrentSettings: function() {
             // Update internal state based on current UI selection
@@ -595,7 +480,6 @@
             });
 
         },
-        // --- END MODIFICATION ---
         
         showNotification: function(message, type) {
             if (window.TAICS_Dashboard && typeof window.TAICS_Dashboard.showNotification === 'function') {
@@ -616,7 +500,7 @@
             if (this.currentProvider === 'demo') {
                 return '';
             }
-            // --- MODIFICATION: Prioritize this.apiKeys for the current provider ---
+            // Prioritize this.apiKeys for the current provider
             return this.apiKeys[this.currentProvider] || $('#taics-api-key').val().trim();
         },
         
@@ -632,7 +516,6 @@
             if (this.currentProvider !== 'demo') {
                 $('#taics-api-key').val(apiKey);
                 this.apiKeys[this.currentProvider] = apiKey;
-                // Removed saveCurrentSettings() call here. Profile save will handle DB persistence.
             }
         },
         
@@ -672,25 +555,18 @@
             $('#taics-api-key').val(apiKey);
 
             // CRITICAL FIX: Load models FIRST before updating options with saved model
-            // Previously, updateModelOptions(model) was called before loadModels(),
-            // causing the model list to be empty and defaulting to first model
             this.loadModels();
             this.updateModelOptions(model);
             this.updateProviderDisplay();
 
             this.isInitializing = false;
 
-            // --- START MODIFICATION ---
-            // saveCurrentSettings() is now for internal state update and event triggering, not localStorage
-            // We don't need to call it directly here after syncing with profile as profile is the source
-            // this.saveCurrentSettings();
             $(document).trigger('taics_ai_settings_updated', {
                 provider: this.currentProvider,
                 model: model || '',
                 apiKey: apiKey
             });
             $(document).trigger('taics_api_status_check');
-            // --- END MODIFICATION ---
         },
 
         syncWithProfileData: function(profileData) {
@@ -714,12 +590,7 @@
             
             this.updateProviderAndModel(provider, model, apiKey);
 
-            // Fetch models from API if API key is available (dynamic model loading)
-            if (apiKey && provider !== 'demo') {
-                setTimeout(() => {
-                    this.fetchModelsFromAPI(provider, apiKey);
-                }, 100); // Small delay to ensure UI is updated first
-            }
+            // v4.2.0: Removed API model fetching - using hardcoded lists only
         },
 
         /**
@@ -737,7 +608,7 @@
             // v3.5.0: Expanded support beyond OpenAI
             const imageCapabilities = {
                 openai: {
-                    capable: ['gpt-4.1', 'gpt-4.1-mini', 'gpt-4o', 'gpt-4-turbo', 'gpt-3.5-turbo'],
+                    capable: ['gpt-5.2', 'gpt-5.2-pro', 'gpt-5.2-mini', 'gpt-5.1', 'gpt-5.1-pro', 'gpt-5.1-mini', 'gpt-4o-mini'],
                     message: 'OpenAI GPT models can generate images with DALL-E 3'
                 },
                 anthropic: {
@@ -745,8 +616,8 @@
                     message: 'Anthropic Claude currently does not support image generation'
                 },
                 google: {
-                    capable: ['gemini-2.5-pro', 'gemini-2.0-flash'], // Only Gemini 2.x supports images
-                    message: 'Gemini 2.x models support multimodal image generation'
+                    capable: ['gemini-3-pro', 'gemini-3-flash', 'gemini-2.5-pro', 'gemini-2.5-flash'], // Gemini 2.x/3.x supports images
+                    message: 'Gemini 2.x/3.x models support multimodal image generation'
                 },
                 deepseek: {
                     capable: [], // DeepSeek does not support image generation
@@ -761,12 +632,16 @@
                     message: 'Groq models do not support image generation'
                 },
                 together: {
-                    capable: ['meta-llama/Meta-Llama-3.1-405B-Instruct'], // Limited image support through Together
+                    capable: ['meta-llama/Llama-4-Maverick-17B-Instruct'], // Limited image support through Together
                     message: 'This model may support image generation through Together AI'
                 },
                 mistral: {
                     capable: [], // Mistral does not support image generation
                     message: 'Mistral models do not support image generation'
+                },
+                glm: {
+                    capable: [], // GLM does not support image generation yet
+                    message: 'GLM models do not support image generation'
                 }
             };
 
@@ -835,10 +710,8 @@
             
             clearTimeout(this.saveTimeout);
 
-            // --- START MODIFICATION ---
             // Remove listener for profile load events
             $(document).off('taics_profile_loaded.ai-provider');
-            // --- END MODIFICATION ---
         }
     };
 

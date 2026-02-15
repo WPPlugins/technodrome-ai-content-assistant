@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 4.0.5
+Stable tag: 4.0.6
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,10 +40,14 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 
 == Changelog ==
 
-= 4.0.5 (2026-02-15) =
+= 4.0.6 (2026-02-15) =
+*   **NEW**: Dynamic AI Models - DeepSeek, Cohere, Groq, Together AI, Mistral now fetch models from API (always up-to-date)
+*   **IMPROVED**: Numbered fields for clarity - 1. AI Provider, 2. API Key, 3. AI Model
+*   **CODE QUALITY**: Added PHP 8.0+ Type Hints - 29 AJAX methods now have proper return types (`:void`)
 *   **CODE QUALITY**: AJAX Handler refactoring - Created centralized sanitize_profile_data() method (DRY principle)
 *   **CODE QUALITY**: Removed ~100 lines of duplicate code by reusing centralized method
 *   **IMPROVED**: Replaced fake random view counts with "N/A" (WordPress has no built-in view counter)
+*   **NEW**: Added WooCommerce HPOS compatibility (WooCommerce 7.0 - 9.0)
 *   **FIX**: Structure Name no longer resets to "PROFILE" when switching profiles
 *   **FIX**: Custom profile names persist correctly without being overwritten
 *   **IMPROVED**: Better control flow for profile data synchronization

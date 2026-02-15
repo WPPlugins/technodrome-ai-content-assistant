@@ -73,18 +73,20 @@ if (class_exists('TAICS_Language_Handler')) {
     }
 }
 
+// v4.2.0: Hardcoded model lists only - no API calls
+// Updated Feb 2026 with latest models
 if (!isset($taics_ai_models)) {
-    // v3.5.1: Updated fallback models to Dec 2025 latest versions
     $taics_ai_models = array(
         'demo' => array('Enhanced Demo v2.0'),
-        'openai' => array('gpt-5.2', 'gpt-5.1', 'gpt-4.1-mini', 'gpt-4.1', 'gpt-4o', 'gpt-4-turbo', 'o3', 'o1', 'dall-e-3'),
-        'anthropic' => array('claude-opus-4-5-20251101', 'claude-sonnet-4-5-20250929', 'claude-haiku-4-5-20251001', 'claude-3-5-sonnet-20241022', 'claude-3-5-haiku-20241022'),
-        'google' => array('gemini-3-pro', 'gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-pro', 'gemini-1.5-flash'),
-        'deepseek' => array('deepseek-v3.5', 'deepseek-v3.2', 'deepseek-v3', 'deepseek-r1', 'deepseek-r1-distill'),
-        'cohere' => array('command-a-03-2025', 'command-r-plus', 'command-r', 'command-light', 'command-nightly'),
-        'groq' => array('llama-3.3-70b-versatile', 'qwen-qwq-32b-preview', 'qwen-2.5-coder-32b', 'qwen-2.5-32b', 'deepseek-r1-distill-llama-70b', 'mixtral-8x7b-32768'),
-        'together' => array('openai/gpt-4-turbo', 'openai/gpt-3.5-turbo', 'google/gemini-pro', 'nvidia/nemotron-3-nano', 'meta-llama/Meta-Llama-3.1-405B-Instruct', 'meta-llama/Meta-Llama-3.1-70B-Instruct', 'meta-llama/Meta-Llama-3.1-8B-Instruct', 'Qwen/Qwen2.5-72B-Instruct', 'Qwen/Qwen2-72B-Instruct', 'deepseek-ai/DeepSeek-V3', 'deepseek-ai/DeepSeek-R1', 'deepseek-ai/DeepSeek-Coder'),
-        'mistral' => array('mistral-large-latest', 'mistral-small-latest', 'codestral-latest', 'mistral-nemo', 'ministral-3b-latest', 'ministral-8b-latest')
+        'openai' => array('gpt-5.2', 'gpt-5.2-pro', 'gpt-5.2-mini', 'gpt-5.1', 'gpt-5.1-pro', 'gpt-5.1-mini', 'o3-pro', 'o3-mini', 'o1-pro', 'gpt-4o-mini'),
+        'anthropic' => array('claude-4-opus-20260210', 'claude-4-sonnet-20260120', 'claude-4-haiku-20260215', 'claude-3.7-sonnet', 'claude-3.5-sonnet-latest', 'claude-3.5-haiku-latest', 'claude-3-opus', 'claude-3-sonnet', 'claude-3-haiku'),
+        'google' => array('gemini-3-pro', 'gemini-3-flash', 'gemini-3-flash-lite', 'gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.0-pro', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-pro', 'gemini-1.5-flash'),
+        'deepseek' => array('deepseek-v3.2', 'deepseek-v3.1', 'deepseek-v3', 'deepseek-r1', 'deepseek-reasoner', 'deepseek-chat'),
+        'cohere' => array('command-r7-plus', 'command-r7', 'command-r-08-2025', 'command-r-plus-08-2025', 'command-r', 'command-light', 'command-nightly'),
+        'groq' => array('llama-4-maverick-17b-it', 'llama-4-scout-17b-it', 'llama-3.3-70b-specdec', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'llama3-70b-8192-tool-use', 'llama3-8b-8192-tool-use', 'gemma2-9b-it', 'qwen-2.5-72b', 'mixtral-8x7b-32768'),
+        'together' => array('meta-llama/Llama-4-Maverick-17B-Instruct', 'meta-llama/Llama-4-Scout-17B-Instruct', 'meta-llama/Llama-3.3-70B-Instruct-Turbo', 'nvidia/Llama-3.1-Nemotron-70B-Instruct', 'deepseek-ai/DeepSeek-V3', 'Qwen/Qwen3-72B-Instruct', 'Qwen/Qwen2.5-7B-Instruct', 'mistralai/Mixtral-8x22B-Instruct-v0.1', 'mistralai/Mistral-7B-Instruct-v0.3', 'databricks/dbrx-instruct'),
+        'mistral' => array('mistral-3-large', 'mistral-3-medium', 'mistral-3-small', 'mistral-large-latest', 'mistral-large-2411', 'codestral-v3', 'ministral-8b-latest', 'ministral-3b-latest', 'open-mistral-nemo', 'mistral-small-latest'),
+        'glm' => array('glm-5-pro', 'glm-5-flash', 'glm-4.7-plus', 'glm-4-plus', 'glm-4-air', 'glm-4-airx', 'glm-4-flash', 'glm-4-flashx', 'glm-4-long', 'glm-z1-air')
     );
 }
 
@@ -302,7 +304,7 @@ foreach ($taics_languages as $taics_lang) {
                     <div class="taics-form-group">
                         <label for="taics-ai-provider">
                             🚀
-                            <?php esc_html_e('AI Provider', 'technodrome-ai-content-assistant'); ?>
+                            <?php esc_html_e('1. AI Provider', 'technodrome-ai-content-assistant'); ?>
                         </label>
                         <select id="taics-ai-provider" class="taics-field">
                             <option value="demo"><?php esc_html_e('Demo Mode', 'technodrome-ai-content-assistant'); ?></option>
@@ -315,16 +317,19 @@ foreach ($taics_languages as $taics_lang) {
                             <option value="groq"><?php esc_html_e('Groq (Ultra-Fast)', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="together"><?php esc_html_e('Together AI (Open Models)', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="mistral"><?php esc_html_e('Mistral AI', 'technodrome-ai-content-assistant'); ?></option>
+                            <!-- v4.1.0: GLM (Zhipu AI) provider -->
+                            <option value="glm"><?php esc_html_e('GLM (Zhipu AI)', 'technodrome-ai-content-assistant'); ?></option>
                         </select>
         </div>
 
                     <div class="taics-form-group">
                         <label for="taics-ai-model">
                             ⚙️
-                            <?php esc_html_e('AI Model', 'technodrome-ai-content-assistant'); ?>
+                            <?php esc_html_e('3. AI Model', 'technodrome-ai-content-assistant'); ?>
                         </label>
                         <select id="taics-ai-model" class="taics-field">
-                            <option value="gemini-1.5-flash" selected><?php esc_html_e('Gemini 1.5 Flash', 'technodrome-ai-content-assistant'); ?></option>
+                            <!-- v4.1.0: Models loaded dynamically from API, no hardcoded defaults -->
+                            <option value="" selected><?php esc_html_e('Select a model...', 'technodrome-ai-content-assistant'); ?></option>
                             <?php if (!empty($taics_ai_models)): ?>
                                 <?php foreach ($taics_ai_models as $taics_provider => $taics_models): ?>
                                     <optgroup label="<?php echo esc_attr(ucfirst($taics_provider)); ?>">
@@ -345,7 +350,7 @@ foreach ($taics_languages as $taics_lang) {
                     <div class="taics-form-group">
                         <label for="taics-api-key">
                             🔑
-                            <?php esc_html_e('API Key', 'technodrome-ai-content-assistant'); ?>
+                            <?php esc_html_e('2. API Key', 'technodrome-ai-content-assistant'); ?>
                         </label>
                         <div class="taics-api-key-wrapper">
                             <input type="password"

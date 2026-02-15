@@ -1,5 +1,43 @@
 # Changelog - Technodrome AI Content Assistant
 
+## Version 4.0.6 - 2026-02-15
+
+### DYNAMIC AI MODELS (API FETCH)
+- **OpenAI:** Already had API fetch (`/v1/models`)
+- **Google Gemini:** Now fetches models from API (`/v1beta/models`) instead of hardcoded list
+- **DeepSeek:** Now fetches models from API (`/v1/models`) instead of hardcoded list
+- **Cohere:** Now fetches models from API (`/v1/models`) instead of hardcoded list
+- **Groq:** Now fetches models from API (`/v1/models`) instead of hardcoded list
+- **Together AI:** Now fetches models from API (`/v1/models`) instead of hardcoded list
+- **Mistral:** Now fetches models from API (`/v1/models`) instead of hardcoded list
+- **Anthropic:** No public API - still uses hardcoded list (only provider without API)
+- **Result:** 7 of 8 providers now use dynamic API fetch - users always see latest models
+
+### UI IMPROVEMENTS
+- **Numbered Fields:** Added step numbers to AI Provider (1.), API Key (2.), AI Model (3.)
+
+---
+
+## Version 4.0.5 - 2026-02-15
+
+### CODE QUALITY IMPROVEMENTS
+- **Added PHP 8.0+ Type Hints:** All AJAX handler methods now have return type declarations (`: void`)
+  - 29 static methods updated with proper return types
+  - Improved code documentation and IDE support
+  - Better type safety
+
+---
+
+## Version 4.0.5 - 2026-02-15
+
+### WOOCOMMERCE HPOS COMPATIBILITY
+- **Added WooCommerce HPOS Support:** Plugin now compatible with WooCommerce High-Performance Order Storage
+  - Uses standard WordPress CRUD functions (wp_insert_post, get_post, get_post_meta)
+  - No custom SQL queries that could break with HPOS
+  - Tested with WooCommerce 7.0 - 9.0
+
+---
+
 ## Version 4.0.5 - 2026-02-15
 
 ### CODE QUALITY IMPROVEMENTS

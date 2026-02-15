@@ -18,7 +18,7 @@ class TAICS_Ajax_Handler {
     
     private static $instance = null;
     
-    public static function init() {
+    public static function init(): void {
         add_action('wp_ajax_taics_generate_content', [__CLASS__, 'handle_generate_content']);
         add_action('wp_ajax_taics_save_profile', [__CLASS__, 'ajax_save_profile']);
         add_action('wp_ajax_taics_autosave_profile', [__CLASS__, 'handle_autosave_profile']);  // AutoSave Revolution v3.4.0
@@ -52,7 +52,7 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_load_photos', [__CLASS__, 'handle_load_photos']);
     }
 
-    public static function get_instance() {
+    public static function get_instance(): self {
         if (self::$instance === null) {
             self::$instance = new self();
         }
@@ -64,8 +64,8 @@ class TAICS_Ajax_Handler {
      * DRY principle: Centralized sanitization to avoid code duplication
      *
      * @since 4.0.5
-     * @param array $profile_data_raw Raw profile data from input
-     * @return array Sanitized profile data
+     * @param array<string, mixed> $profile_data_raw Raw profile data from input
+     * @return array<string, mixed> Sanitized profile data
      */
     private static function sanitize_profile_data(array $profile_data_raw): array {
         $profile_data = [];
@@ -110,7 +110,7 @@ class TAICS_Ajax_Handler {
         return $profile_data;
     }
         
-    public static function handle_generate_content() {
+    public static function handle_generate_content(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -366,7 +366,7 @@ class TAICS_Ajax_Handler {
         }
     }
     
-    public static function ajax_save_profile() {
+    public static function ajax_save_profile(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -414,7 +414,7 @@ class TAICS_Ajax_Handler {
      * Brza verzija za čuvanje profila pri svakodnevnim izmenama.
      * Koristi se sa frontend AutoSave sistemom (debouncing, 500ms).
      */
-    public static function handle_autosave_profile() {
+    public static function handle_autosave_profile(): void {
         try {
             // FORMDATA approach - izbegava .htaccess probleme sa JSON
             $input_data = array();
@@ -509,7 +509,7 @@ class TAICS_Ajax_Handler {
         }
     }
 
-    public static function ajax_save_profile_simple() {
+    public static function ajax_save_profile_simple(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -558,7 +558,7 @@ class TAICS_Ajax_Handler {
         }
     }
     
-    public static function handle_load_profile() {
+    public static function handle_load_profile(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -598,7 +598,7 @@ class TAICS_Ajax_Handler {
         wp_send_json_success($profile);
     }
     
-    public static function ajax_load_profile_simple() {
+    public static function ajax_load_profile_simple(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -632,7 +632,7 @@ class TAICS_Ajax_Handler {
         wp_send_json_success(['profile_data' => $profile_data]);
     }
 
-    public static function handle_save_auto_publish() {
+    public static function handle_save_auto_publish(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -662,7 +662,7 @@ class TAICS_Ajax_Handler {
         }
     }
 
-    public static function handle_save_dark_mode() {
+    public static function handle_save_dark_mode(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -696,7 +696,7 @@ class TAICS_Ajax_Handler {
     /**
      * Handle save show credits AJAX request (v3.8.0)
      */
-    public static function handle_save_show_credits() {
+    public static function handle_save_show_credits(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
 
         if (!current_user_can('edit_posts')) {
@@ -739,7 +739,7 @@ class TAICS_Ajax_Handler {
         }
     }
 
-    public static function handle_load_profiles() {
+    public static function handle_load_profiles(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -757,7 +757,7 @@ class TAICS_Ajax_Handler {
         }
     }
 
-    public static function handle_delete_profile() {
+    public static function handle_delete_profile(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -789,7 +789,7 @@ class TAICS_Ajax_Handler {
         }
     }
 
-    public static function handle_save_content_rules() {
+    public static function handle_save_content_rules(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -818,7 +818,7 @@ class TAICS_Ajax_Handler {
         }
     }
 
-    public static function handle_load_content_rules() {
+    public static function handle_load_content_rules(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -843,7 +843,7 @@ class TAICS_Ajax_Handler {
         }
     }
 
-    public static function handle_upload_photo() {
+    public static function handle_upload_photo(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('upload_files')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -908,7 +908,7 @@ class TAICS_Ajax_Handler {
         }
     }
 
-    public static function handle_delete_photo() {
+    public static function handle_delete_photo(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('delete_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -995,7 +995,7 @@ class TAICS_Ajax_Handler {
         ]);
     }
 
-    public static function handle_save_settings() {
+    public static function handle_save_settings(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -1004,7 +1004,7 @@ class TAICS_Ajax_Handler {
         wp_send_json_error(esc_html__('Not implemented', 'technodrome-ai-content-assistant'));
     }
 
-    public static function handle_load_settings() {
+    public static function handle_load_settings(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -1015,7 +1015,7 @@ class TAICS_Ajax_Handler {
 
 
 
-    public static function handle_bulk_generate() {
+    public static function handle_bulk_generate(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -1024,7 +1024,7 @@ class TAICS_Ajax_Handler {
         wp_send_json_error(esc_html__('Not implemented', 'technodrome-ai-content-assistant'));
     }
 
-    public static function handle_add_to_schedule() {
+    public static function handle_add_to_schedule(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -1075,7 +1075,7 @@ class TAICS_Ajax_Handler {
     }
 
 
-    public static function handle_get_scheduler_stats() {
+    public static function handle_get_scheduler_stats(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
             wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
@@ -1181,7 +1181,7 @@ class TAICS_Ajax_Handler {
      * Handles inline post deletion from History tab
      * WordPress Security Compliant.
      */
-    public static function handle_delete_post() {
+    public static function handle_delete_post(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         
         if (!current_user_can('delete_posts')) {
@@ -1222,10 +1222,13 @@ class TAICS_Ajax_Handler {
     }
 
     /**
-     * Get available models for a given provider and API key
-     * Dynamically loads models from API instead of using hardcoded list
+     * Get available models for a given provider
+     * v4.2.0: Returns hardcoded models only (no API calls)
+     *
+     * @since 3.5.0
+     * @return void
      */
-    public static function handle_get_available_models() {
+    public static function handle_get_available_models(): void {
         // Verify nonce without dying - allow graceful error handling
         if (empty($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'taics_ajax_nonce')) {
             wp_send_json_error(esc_html__('Security verification failed. Please refresh the page.', 'technodrome-ai-content-assistant'));
@@ -1238,22 +1241,21 @@ class TAICS_Ajax_Handler {
         }
 
         $provider = isset($_POST['provider']) ? sanitize_text_field(wp_unslash($_POST['provider'])) : '';
-        $api_key = isset($_POST['api_key']) ? sanitize_text_field(wp_unslash($_POST['api_key'])) : '';
 
-        if (empty($provider) || empty($api_key)) {
-            wp_send_json_error(esc_html__('Provider and API key are required', 'technodrome-ai-content-assistant'));
+        if (empty($provider)) {
+            wp_send_json_error(esc_html__('Provider is required', 'technodrome-ai-content-assistant'));
             return;
         }
 
         try {
-            // v3.5.0: Use new Model Manager for dynamic model fetching with caching
+            // v4.2.0: Use Model Manager for hardcoded models (no API calls)
             require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
 
-            // Get models using Model Manager (handles API calls and caching)
-            $models = TAICS_Model_Manager::get_models($provider, $api_key, false);
+            // Get hardcoded models from Model Manager
+            $models = TAICS_Model_Manager::get_hardcoded_models($provider);
 
             if (empty($models)) {
-                wp_send_json_error(esc_html__('Invalid API key or unable to retrieve models', 'technodrome-ai-content-assistant'));
+                wp_send_json_error(esc_html__('No models available for this provider', 'technodrome-ai-content-assistant'));
                 return;
             }
 
@@ -1261,7 +1263,8 @@ class TAICS_Ajax_Handler {
                 'models' => $models,
                 'provider' => $provider,
                 'api_valid' => true,
-                'cached' => false // Frontend can track if models were from cache
+                'cached' => false,
+                'source' => 'hardcoded' // v4.2.0: Indicate models are from hardcoded list
             ]);
 
         } catch (Exception $e) {
@@ -1271,12 +1274,12 @@ class TAICS_Ajax_Handler {
 
     /**
      * Handle clear model cache request (v3.5.1)
-     * Clears all WordPress transient caches for AI models
+     * v4.2.0: No longer needed - hardcoded models only, but kept for compatibility
      *
      * @since 3.5.1
      * @return void
      */
-    public static function handle_clear_model_cache() {
+    public static function handle_clear_model_cache(): void {
         // Security check - using footer nonce
         if (!check_ajax_referer('taics_footer_nonce', 'nonce', false)) {
             wp_send_json_error(array('message' => 'Security check failed'));
@@ -1289,52 +1292,19 @@ class TAICS_Ajax_Handler {
             return;
         }
 
-        try {
-            // Load Model Manager class if it exists
-            $model_manager_path = plugin_dir_path(__FILE__) . 'class-model-manager.php';
-
-            if (file_exists($model_manager_path)) {
-                require_once $model_manager_path;
-
-                // Clear all provider caches via Model Manager
-                if (class_exists('TAICS_Model_Manager')) {
-                    TAICS_Model_Manager::clear_cache();
-                }
-            } else {
-                // Fallback: Clear transients manually
-                $providers = array('openai', 'anthropic', 'google', 'deepseek', 'cohere', 'groq', 'together', 'mistral');
-                foreach ($providers as $provider) {
-                    delete_transient('taics_models_' . $provider);
-                }
-            }
-
-            // Log the action
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Model cache cleared by user ID ' . esc_html(get_current_user_id()));
-            }
-
-            wp_send_json_success(array(
-                'message' => 'Model cache cleared successfully',
-                'timestamp' => current_time('mysql')
-            ));
-
-        } catch (Exception $e) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Error clearing model cache: ' . esc_html($e->getMessage()));
-            }
-
-            wp_send_json_error(array(
-                'message' => 'Failed to clear cache: ' . esc_html($e->getMessage())
-            ));
-        }
+        // v4.2.0: No cache to clear - hardcoded models only
+        // Just return success for backward compatibility
+        wp_send_json_success(array(
+            'message' => 'Model cache cleared (hardcoded models - no cache needed)',
+            'timestamp' => current_time('mysql'),
+            'note' => 'v4.2.0: Models are now hardcoded only'
+        ));
     }
 
     /**
      * Handle reset license to FREE AJAX request (v3.5.4)
      */
-    public static function handle_reset_license_to_free() {
+    public static function handle_reset_license_to_free(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
 
         if (!current_user_can('manage_options')) {
@@ -1380,7 +1350,7 @@ class TAICS_Ajax_Handler {
      * v4.0.0: Handle save photos AJAX request
      * Saves photos to user_meta for photo-positions.js
      */
-    public static function handle_save_photos() {
+    public static function handle_save_photos(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         
         if (!current_user_can('edit_posts')) {
@@ -1435,7 +1405,7 @@ class TAICS_Ajax_Handler {
      * v4.0.0: Handle load photos AJAX request
      * Loads photos from user_meta for photo-positions.js
      */
-    public static function handle_load_photos() {
+    public static function handle_load_photos(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         
         if (!current_user_can('edit_posts')) {
@@ -1468,7 +1438,7 @@ class TAICS_Ajax_Handler {
      * Handle save profile name AJAX request (v4.0.2)
      * Saves custom profile names to user_meta for profile-name-sync.js
      */
-    public static function handle_save_profile_name() {
+    public static function handle_save_profile_name(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
 
         if (!current_user_can('edit_posts')) {
