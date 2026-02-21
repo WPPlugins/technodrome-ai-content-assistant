@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 4.0.6
+Stable tag: 4.0.7
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,11 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 4.  Start generating AI content!
 
 == Changelog ==
+
+= 4.0.7 (2026-02-21) =
+*   **FIX**: Profile switching race condition - AutoSave no longer corrupts profiles when switching rapidly
+*   **FIX**: Default Tone field now same size and style as other fields (Content Type, Content Length, etc.)
+*   **FIX**: Removed conflicting CSS overrides for Default Tone field from generate.css and content-rules.css
 
 = 4.0.6 (2026-02-15) =
 *   **NEW**: Dynamic AI Models - DeepSeek, Cohere, Groq, Together AI, Mistral now fetch models from API (always up-to-date)

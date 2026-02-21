@@ -139,15 +139,7 @@ body.taics-dark-mode .taics-content-title-section .taics-character-count {
     resize: vertical;
 }
 
-/* Default Tone Field Enhancement - FIXED: Removed conflicting dark mode styles */
-#taics-default-tone {
-    width: 100%;
-    height: 36px;
-    padding: 6px 10px;
-    box-sizing: border-box;
-    font-size: 14px;
-    /* Removed all explicit background and color rules - let dashboard.css handle Dark Mode */
-}
+/* Default Tone Field - no overrides, inherits .taics-field styles */
 
 /* Language Support Section Enhancement */
 #taics-language {

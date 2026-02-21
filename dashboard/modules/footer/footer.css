@@ -235,7 +235,7 @@ body.taics-dark-mode .taics-profile-btn-wide:hover {
 }
 
 .taics-generate-btn-xl {
-    background: linear-gradient(135deg, var(--taics-primary-color, #5b73e8) 0%, #667eea 100%);
+    background: linear-gradient(135deg, #e53935 0%, #ff6b6b 100%);
     color: white;
     border: 2px solid transparent;
     padding: 22px 50px;
@@ -246,7 +246,7 @@ body.taics-dark-mode .taics-profile-btn-wide:hover {
     text-transform: uppercase;
     letter-spacing: 1.2px;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 8px 25px rgba(91, 115, 232, 0.35);
+    box-shadow: 0 8px 25px rgba(229, 57, 53, 0.35);
     display: flex;
     align-items: center;
     gap: 15px;
@@ -254,7 +254,7 @@ body.taics-dark-mode .taics-profile-btn-wide:hover {
     overflow: hidden;
     min-width: 320px;
     justify-content: center;
-    border: 3px solid rgba(91, 115, 232, 0.3);
+    border: 3px solid rgba(229, 57, 53, 0.3);
 }
 
 .taics-generate-btn-xl::before {
@@ -274,16 +274,16 @@ body.taics-dark-mode .taics-profile-btn-wide:hover {
 
 .taics-generate-btn-xl:hover:not(:disabled) {
     transform: translateY(-3px) scale(1.02);
-    box-shadow: 0 12px 35px rgba(91, 115, 232, 0.5);
-    border-color: rgba(91, 115, 232, 0.6);
-    background: linear-gradient(135deg, #667eea 0%, var(--taics-primary-color, #5b73e8) 100%);
+    box-shadow: 0 12px 35px rgba(229, 57, 53, 0.5);
+    border-color: rgba(229, 57, 53, 0.6);
+    background: linear-gradient(135deg, #ff6b6b 0%, #e53935 100%);
 }
 
 .taics-generate-btn-xl:disabled {
     opacity: 0.6;
     cursor: not-allowed;
     transform: none;
-    box-shadow: 0 4px 15px rgba(91, 115, 232, 0.2);
+    box-shadow: 0 4px 15px rgba(229, 57, 53, 0.2);
 }
 
 /* Generate Content Button - Single Line Text */
@@ -298,19 +298,19 @@ body.taics-dark-mode .taics-profile-btn-wide:hover {
 
 /* Dark Mode Generate Button */
 body.taics-dark-mode .taics-generate-btn-xl {
-    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
-    box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
-    border-color: rgba(99, 102, 241, 0.4);
+    background: linear-gradient(135deg, #c62828 0%, #ef5350 100%);
+    box-shadow: 0 8px 25px rgba(198, 40, 40, 0.4);
+    border-color: rgba(198, 40, 40, 0.4);
 }
 
 body.taics-dark-mode .taics-generate-btn-xl:hover:not(:disabled) {
-    background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
-    box-shadow: 0 12px 35px rgba(99, 102, 241, 0.6);
-    border-color: rgba(99, 102, 241, 0.7);
+    background: linear-gradient(135deg, #ef5350 0%, #c62828 100%);
+    box-shadow: 0 12px 35px rgba(198, 40, 40, 0.6);
+    border-color: rgba(198, 40, 40, 0.7);
 }
 
 body.taics-dark-mode .taics-generate-btn-xl:disabled {
-    box-shadow: 0 4px 15px rgba(99, 102, 241, 0.25);
+    box-shadow: 0 4px 15px rgba(198, 40, 40, 0.25);
 }
 
 @keyframes iconPulse {
