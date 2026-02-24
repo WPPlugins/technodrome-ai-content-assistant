@@ -587,16 +587,49 @@ class TAICS_Video_Manager {
      * @param array $channel_metadata Channel metadata
      * @return array
      */
-    private function enrich_youtube_channel_metadata($channel_metadata) {
-        // Try to get oEmbed data for the channel
-        // Note: YouTube oEmbed doesn't directly support channels, but we can try
-        
-        // For now, return with available info
-        // In production, you'd use YouTube Data API to get subscriber count, etc.
-        
-        if (!empty($channel_metadata['channel_id'])) {
-            $channel_metadata['profile_url'] = 'https://www.youtube.com/channel/' . $channel_metadata['channel_id'];
+    private function enrich_youtube_channel_metadata($channel_metadata): array {
+        if (empty($channel_metadata['channel_id'])) {
+            return $channel_metadata;
         }
+
+        $channel_id = $channel_metadata['channel_id'];
+
+        // v4.0.7: Try to resolve @handle to real channel ID via page scrape
+        $page_url = 'https://www.youtube.com/@' . $channel_id;
+        if (strpos($channel_id, 'UC') === 0) {
+            $page_url = 'https://www.youtube.com/channel/' . $channel_id;
+        }
+
+        $response = wp_remote_get($page_url, array(
+            'timeout' => 10,
+            'user-agent' => 'Mozilla/5.0 (compatible; TAICS/4.0.7)'
+        ));
+
+        if (!is_wp_error($response) && wp_remote_retrieve_response_code($response) === 200) {
+            $body = wp_remote_retrieve_body($response);
+
+            // Extract real channel ID (UCxxxx) from page
+            if (preg_match('/channel_id=([A-Za-z0-9_-]+)/', $body, $m)) {
+                $channel_metadata['channel_id'] = $m[1];
+            } elseif (preg_match('/"channelId":"([A-Za-z0-9_-]+)"/', $body, $m)) {
+                $channel_metadata['channel_id'] = $m[1];
+            }
+
+            // Extract channel name from page title
+            if (preg_match('/<title>([^<]+)<\/title>/', $body, $m)) {
+                $name = trim(str_replace(' - YouTube', '', $m[1]));
+                if (!empty($name)) {
+                    $channel_metadata['channel_name'] = $name;
+                }
+            }
+
+            // Extract description from meta
+            if (preg_match('/<meta name="description" content="([^"]*)"/', $body, $m)) {
+                $channel_metadata['channel_description'] = html_entity_decode($m[1], ENT_QUOTES, 'UTF-8');
+            }
+        }
+
+        $channel_metadata['profile_url'] = $page_url;
 
         return $channel_metadata;
     }
@@ -660,23 +693,108 @@ class TAICS_Video_Manager {
      * @param int $max_videos Maximum videos
      * @return array
      */
-    private function get_youtube_channel_videos($channel_url, $max_videos) {
+    private function get_youtube_channel_videos($channel_url, $max_videos): array {
         $videos = array();
 
-        // For now, try to get recent video from channel page
-        // In production, use YouTube Data API
-        
-        // Try to extract playlist ID for uploads
-        if (preg_match('/list=([a-zA-Z0-9_-]+)/', $channel_url, $match)) {
-            $playlist_id = $match[1];
-            // This could be used with YouTube API to get playlist items
+        // v4.0.7: Resolve channel ID first
+        $channel_id = '';
+
+        // Check if URL contains @handle - need to resolve to UCxxxx
+        if (preg_match('/youtube\.com\/@([a-zA-Z0-9_-]+)/', $channel_url, $match)) {
+            // Scrape page to find real channel ID
+            $response = wp_remote_get('https://www.youtube.com/@' . $match[1], array(
+                'timeout' => 10,
+                'user-agent' => 'Mozilla/5.0 (compatible; TAICS/4.0.7)'
+            ));
+            if (!is_wp_error($response) && wp_remote_retrieve_response_code($response) === 200) {
+                $body = wp_remote_retrieve_body($response);
+                // Try multiple patterns — YouTube changes their HTML structure occasionally
+                if (preg_match('/"channelId":"(UC[A-Za-z0-9_-]+)"/', $body, $m)) {
+                    $channel_id = $m[1];
+                } elseif (preg_match('/"externalChannelId":"(UC[A-Za-z0-9_-]+)"/', $body, $m)) {
+                    $channel_id = $m[1];
+                } elseif (preg_match('/channel_id=(UC[A-Za-z0-9_-]+)/', $body, $m)) {
+                    $channel_id = $m[1];
+                } elseif (preg_match('/youtube\.com\/channel\/(UC[A-Za-z0-9_-]+)/', $body, $m)) {
+                    $channel_id = $m[1];
+                } elseif (preg_match('/"browseId":"(UC[A-Za-z0-9_-]+)"/', $body, $m)) {
+                    $channel_id = $m[1];
+                }
+            }
+        } elseif (preg_match('/youtube\.com\/channel\/(UC[A-Za-z0-9_-]+)/', $channel_url, $match)) {
+            $channel_id = $match[1];
         }
 
-        // Fallback: Return single video metadata if URL contains video
-        if (strpos($channel_url, 'watch?v=') !== false) {
-            $context_metadata = $this->get_video_context_metadata($channel_url);
-            if (!empty($context_metadata)) {
-                $videos[] = $context_metadata;
+        if (empty($channel_id)) {
+            // Fallback: single video if URL contains watch?v=
+            if (strpos($channel_url, 'watch?v=') !== false) {
+                $context_metadata = $this->get_video_context_metadata($channel_url);
+                if (!empty($context_metadata)) {
+                    $videos[] = $context_metadata;
+                }
+            }
+            return $videos;
+        }
+
+        // v4.0.7: Use YouTube public RSS feed - NO API KEY NEEDED
+        $rss_url = 'https://www.youtube.com/feeds/videos.xml?channel_id=' . $channel_id;
+        $rss_response = wp_remote_get($rss_url, array(
+            'timeout' => 15,
+            'user-agent' => 'Mozilla/5.0 (compatible; TAICS/4.0.7)'
+        ));
+
+        if (is_wp_error($rss_response) || wp_remote_retrieve_response_code($rss_response) !== 200) {
+            return $videos;
+        }
+
+        $rss_body = wp_remote_retrieve_body($rss_response);
+        if (empty($rss_body)) {
+            return $videos;
+        }
+
+        // Parse RSS XML
+        libxml_use_internal_errors(true);
+        $xml = simplexml_load_string($rss_body);
+        if ($xml === false) {
+            return $videos;
+        }
+
+        // Register namespaces
+        $namespaces = $xml->getNamespaces(true);
+
+        $count = 0;
+        foreach ($xml->entry as $entry) {
+            if ($count >= $max_videos) {
+                break;
+            }
+
+            $yt = $entry->children($namespaces['yt'] ?? 'http://www.youtube.com/xml/schemas/2015');
+            $media = $entry->children($namespaces['media'] ?? 'http://search.yahoo.com/mrss/');
+
+            $video_id = '';
+            if (isset($yt->videoId)) {
+                $video_id = (string) $yt->videoId;
+            }
+
+            $title = (string) ($entry->title ?? '');
+            $published = (string) ($entry->published ?? '');
+            $description = '';
+            if (isset($media->group->description)) {
+                $description = (string) $media->group->description;
+            }
+
+            if (!empty($video_id)) {
+                $videos[] = array(
+                    'video_id' => $video_id,
+                    'title' => $title,
+                    'video_title' => $title,
+                    'url' => 'https://www.youtube.com/watch?v=' . $video_id,
+                    'video_url' => 'https://www.youtube.com/watch?v=' . $video_id,
+                    'video_platform' => 'YouTube',
+                    'published' => $published,
+                    'description' => mb_substr($description, 0, 300)
+                );
+                $count++;
             }
         }
 
@@ -690,20 +808,60 @@ class TAICS_Video_Manager {
      * @param int $max_videos Maximum videos
      * @return array
      */
-    private function get_vimeo_channel_videos($channel_url, $max_videos) {
+    private function get_vimeo_channel_videos($channel_url, $max_videos): array {
         $videos = array();
 
-        // Try to get videos from channel
+        // v4.0.7: Try Vimeo oEmbed for user/channel pages
+        $user_id = '';
         if (preg_match('/vimeo\.com\/channels\/([a-zA-Z0-9_-]+)/', $channel_url, $match)) {
-            $channel_id = $match[1];
-            // In production, use Vimeo API to get channel videos
+            $user_id = $match[1];
+        } elseif (preg_match('/vimeo\.com\/([a-zA-Z0-9_-]+)\/?$/', $channel_url, $match)) {
+            $user_id = $match[1];
         }
 
-        // Fallback: Return single video metadata if URL contains video
-        if (preg_match('/vimeo\.com\/(\d+)/', $channel_url, $match)) {
-            $video_id = $match[1];
-            $video_url = 'https://vimeo.com/' . $video_id;
-            $context_metadata = $this->get_video_context_metadata($video_url);
+        if (!empty($user_id)) {
+            // Try to scrape user page for video links
+            $response = wp_remote_get('https://vimeo.com/' . $user_id, array(
+                'timeout' => 10,
+                'user-agent' => 'Mozilla/5.0 (compatible; TAICS/4.0.7)'
+            ));
+
+            if (!is_wp_error($response) && wp_remote_retrieve_response_code($response) === 200) {
+                $body = wp_remote_retrieve_body($response);
+                // Extract video IDs from page
+                if (preg_match_all('/vimeo\.com\/(\d{6,12})/', $body, $matches)) {
+                    $video_ids = array_unique($matches[1]);
+                    $count = 0;
+                    foreach ($video_ids as $vid_id) {
+                        if ($count >= $max_videos) {
+                            break;
+                        }
+                        // Get oEmbed data for each video
+                        $oembed_url = 'https://vimeo.com/api/oembed.json?url=' . rawurlencode('https://vimeo.com/' . $vid_id);
+                        $oembed_response = wp_remote_get($oembed_url, array('timeout' => 5));
+                        if (!is_wp_error($oembed_response) && wp_remote_retrieve_response_code($oembed_response) === 200) {
+                            $oembed_data = json_decode(wp_remote_retrieve_body($oembed_response), true);
+                            if (!empty($oembed_data['title'])) {
+                                $videos[] = array(
+                                    'video_id' => $vid_id,
+                                    'title' => $oembed_data['title'],
+                                    'video_title' => $oembed_data['title'],
+                                    'url' => 'https://vimeo.com/' . $vid_id,
+                                    'video_url' => 'https://vimeo.com/' . $vid_id,
+                                    'video_platform' => 'Vimeo',
+                                    'video_author' => $oembed_data['author_name'] ?? ''
+                                );
+                                $count++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Fallback: single video
+        if (empty($videos) && preg_match('/vimeo\.com\/(\d+)/', $channel_url, $match)) {
+            $context_metadata = $this->get_video_context_metadata('https://vimeo.com/' . $match[1]);
             if (!empty($context_metadata)) {
                 $videos[] = $context_metadata;
             }
@@ -719,17 +877,59 @@ class TAICS_Video_Manager {
      * @param int $max_videos Maximum videos
      * @return array
      */
-    private function get_tiktok_profile_videos($profile_url, $max_videos) {
+    private function get_tiktok_profile_videos($profile_url, $max_videos): array {
         $videos = array();
 
-        // Try to get videos from profile
+        // v4.0.7: TikTok has no public RSS/API - scrape profile page for video links
+        $username = '';
         if (preg_match('/tiktok\.com\/@([a-zA-Z0-9_.]+)/', $profile_url, $match)) {
             $username = $match[1];
-            // In production, use TikTok API to get user videos
         }
 
-        // Fallback: Return single video metadata if URL contains video
-        if (strpos($profile_url, '/video/') !== false) {
+        if (!empty($username)) {
+            $response = wp_remote_get('https://www.tiktok.com/@' . $username, array(
+                'timeout' => 10,
+                'user-agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+            ));
+
+            if (!is_wp_error($response) && wp_remote_retrieve_response_code($response) === 200) {
+                $body = wp_remote_retrieve_body($response);
+                // Extract video IDs from page
+                if (preg_match_all('/@' . preg_quote($username, '/') . '\/video\/(\d+)/', $body, $matches)) {
+                    $video_ids = array_unique($matches[1]);
+                    $count = 0;
+                    foreach ($video_ids as $vid_id) {
+                        if ($count >= $max_videos) {
+                            break;
+                        }
+                        $vid_url = 'https://www.tiktok.com/@' . $username . '/video/' . $vid_id;
+                        // Try oEmbed for title
+                        $oembed_url = 'https://www.tiktok.com/oembed?url=' . rawurlencode($vid_url);
+                        $oembed_response = wp_remote_get($oembed_url, array('timeout' => 5));
+                        $title = 'TikTok video #' . ($count + 1);
+                        if (!is_wp_error($oembed_response) && wp_remote_retrieve_response_code($oembed_response) === 200) {
+                            $oembed_data = json_decode(wp_remote_retrieve_body($oembed_response), true);
+                            if (!empty($oembed_data['title'])) {
+                                $title = $oembed_data['title'];
+                            }
+                        }
+                        $videos[] = array(
+                            'video_id' => $vid_id,
+                            'title' => $title,
+                            'video_title' => $title,
+                            'url' => $vid_url,
+                            'video_url' => $vid_url,
+                            'video_platform' => 'TikTok',
+                            'video_author' => '@' . $username
+                        );
+                        $count++;
+                    }
+                }
+            }
+        }
+
+        // Fallback: single video
+        if (empty($videos) && strpos($profile_url, '/video/') !== false) {
             $context_metadata = $this->get_video_context_metadata($profile_url);
             if (!empty($context_metadata)) {
                 $videos[] = $context_metadata;

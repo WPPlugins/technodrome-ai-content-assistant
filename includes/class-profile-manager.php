@@ -446,7 +446,9 @@ class TAICS_Profile_Manager {
             'generation_modes' => array(
                 'ai_only' => 0,
                 'ai_with_rules' => 0,
-                'rules_only' => 0
+                'rules_only' => 0,
+                'ai_with_video_url_context' => 0,
+                'ai_with_video_channel_context' => 0
             ),
             'ai_providers' => array(),
             'languages' => array()

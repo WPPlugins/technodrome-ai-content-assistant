@@ -81,6 +81,13 @@ class TAICS_Content_Generator {
         if (!empty($args['video_channel_metadata'])) {
             $generation_args['video_channel_metadata'] = $args['video_channel_metadata'];
         }
+        // v4.0.7 FIX: Proslijedi channel_videos i channel_description za Mode 5
+        if (!empty($args['channel_videos'])) {
+            $generation_args['channel_videos'] = $args['channel_videos'];
+        }
+        if (!empty($args['channel_description'])) {
+            $generation_args['channel_description'] = $args['channel_description'];
+        }
 
         // CRITICAL FIX v3.4.2: Merge photos, videos, layout_template, and web_sources from AJAX args
         // These may have been updated from the frontend and shouldn't be lost
@@ -684,7 +691,40 @@ class TAICS_Content_Generator {
                 $prompt .= "Video Title: {$video_context['video_title']}\n";
                 $prompt .= "Video URL: {$video_context['video_url']}\n\n";
             }
-            
+
+            // v4.0.7: Channel metadata i channel videos za Mode 5
+            if ($generation_mode === 'ai_with_video_channel_context') {
+                if (!empty($args['video_channel_metadata'])) {
+                    $ch_meta = $args['video_channel_metadata'];
+                    $prompt .= "CHANNEL CONTEXT:\n";
+                    if (!empty($ch_meta['channel_name'])) {
+                        $prompt .= "Channel Name: {$ch_meta['channel_name']}\n";
+                    }
+                    if (!empty($ch_meta['channel_type'])) {
+                        $prompt .= "Platform: {$ch_meta['channel_type']}\n";
+                    }
+                    if (!empty($args['channel_description'])) {
+                        $prompt .= "Channel Description: {$args['channel_description']}\n";
+                    }
+                    $prompt .= "\n";
+                }
+                if (!empty($args['channel_videos']) && is_array($args['channel_videos'])) {
+                    $prompt .= "RECENT CHANNEL VIDEOS:\n";
+                    $vid_num = 1;
+                    foreach ($args['channel_videos'] as $ch_video) {
+                        $vid_title = $ch_video['title'] ?? $ch_video['video_title'] ?? 'Unknown';
+                        $vid_url = $ch_video['url'] ?? $ch_video['video_url'] ?? '';
+                        $prompt .= "{$vid_num}. {$vid_title}";
+                        if (!empty($vid_url)) {
+                            $prompt .= " ({$vid_url})";
+                        }
+                        $prompt .= "\n";
+                        $vid_num++;
+                    }
+                    $prompt .= "\nUse the channel's recent videos as context to write a comprehensive article about this channel's content and themes.\n\n";
+                }
+            }
+
             // v4.0.1: Use topic as the main subject for article generation
             $prompt .= "ARTICLE TOPIC: {$topic}\n";
             $prompt .= "IMPORTANT: The article, including the title, MUST be written in {$language_name}.\n";

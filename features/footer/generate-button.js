@@ -44,6 +44,17 @@
                 return;
             }
 
+            // v4.0.7: Validate video slot is populated for video context modes
+            if (isVideoContextMode) {
+                const requiredSlot = (generationMode === 'ai_with_video_channel_context') ? 2 : 1;
+                const slotUrl = $(`#taics-video-url-${requiredSlot}`).val() || '';
+                if (slotUrl.trim().length < 5) {
+                    const slotName = requiredSlot === 2 ? 'Channel URL in Slot 2' : 'Video URL in Slot 1';
+                    this.showNotification(`Please add a ${slotName} in Layout Templates tab.`, 'error');
+                    return;
+                }
+            }
+
             let photos = [];
             if (window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function') {
                 photos = window.TAICS_Photo_Positions.getValue();

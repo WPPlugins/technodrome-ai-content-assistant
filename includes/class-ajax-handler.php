@@ -50,6 +50,14 @@ class TAICS_Ajax_Handler {
         // v4.0.0: Photo save/load handlers for photo-positions.js
         add_action('wp_ajax_taics_save_photos', [__CLASS__, 'handle_save_photos']);
         add_action('wp_ajax_taics_load_photos', [__CLASS__, 'handle_load_photos']);
+
+        // v4.1.0: Video slot data persistence (layout-templates-tab inline script)
+        add_action('wp_ajax_taics_save_video_data', [__CLASS__, 'handle_save_video_data']);
+
+        // v4.1.0: Channel Monitor
+        add_action('wp_ajax_taics_activate_monitor',   [__CLASS__, 'handle_activate_monitor']);
+        add_action('wp_ajax_taics_deactivate_monitor', [__CLASS__, 'handle_deactivate_monitor']);
+        add_action('wp_ajax_taics_get_monitor_status', [__CLASS__, 'handle_get_monitor_status']);
     }
 
     public static function get_instance(): self {
@@ -273,8 +281,9 @@ class TAICS_Ajax_Handler {
                 
                 // DEBUG: Log profile_videos
                 if (defined('WP_DEBUG') && WP_DEBUG) {
-                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log,WordPress.PHP.DevelopmentFunctions.error_log_print_r
                     error_log('TAICS Video Context - profile_videos: ' . print_r($profile_videos, true));
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
                     error_log('TAICS Video Context - selected_slot: ' . $selected_slot);
                 }
                 
@@ -533,6 +542,7 @@ class TAICS_Ajax_Handler {
         }
 
         // Use centralized sanitization method (v4.0.5 - DRY principle)
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- array is sanitized field-by-field inside sanitize_profile_data() below
         $profile_data_raw = wp_unslash($_POST['profile_data']);
         
         if (!is_array($profile_data_raw)) {
@@ -1435,6 +1445,38 @@ class TAICS_Ajax_Handler {
     }
 
     /**
+     * v4.1.0: Handle save video data AJAX request
+     * Saves video slot URLs to user_meta for layout-templates-tab inline script.
+     */
+    public static function handle_save_video_data(): void {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
+        $user_id = get_current_user_id();
+        if (!$user_id) {
+            wp_send_json_error(esc_html__('User not logged in', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized inside save_global_video_data()
+        $video_data = isset($_POST['video_data']) ? (array) wp_unslash($_POST['video_data']) : [];
+
+        $video_manager = TAICS_Video_Manager::get_instance();
+        $result        = $video_manager->save_global_video_data($user_id, $video_data);
+
+        if (is_wp_error($result)) {
+            wp_send_json_error($result->get_error_message());
+            return;
+        }
+
+        wp_send_json_success(['saved' => true]);
+    }
+
+    /**
      * Handle save profile name AJAX request (v4.0.2)
      * Saves custom profile names to user_meta for profile-name-sync.js
      */
@@ -1486,5 +1528,91 @@ class TAICS_Ajax_Handler {
         } catch (Exception $e) {
             wp_send_json_error(esc_html__('Failed to save profile name', 'technodrome-ai-content-assistant'));
         }
+    }
+
+    // =========================================================================
+    // v4.1.0 - Channel Monitor AJAX handlers
+    // =========================================================================
+
+    /**
+     * Activate channel monitoring for the active profile.
+     *
+     * POST params: nonce, profile_id, channel_url, frequency, max_posts, publish
+     */
+    public static function handle_activate_monitor(): void {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error('Insufficient permissions.');
+            return;
+        }
+
+        $profile_id  = isset($_POST['profile_id'])  ? absint(wp_unslash($_POST['profile_id']))  : 0;
+        $channel_url = isset($_POST['channel_url'])  ? esc_url_raw(wp_unslash($_POST['channel_url']))  : '';
+        $frequency   = isset($_POST['frequency'])    ? sanitize_key(wp_unslash($_POST['frequency']))    : 'taics_1hour';
+        $max_posts   = isset($_POST['max_posts'])    ? absint(wp_unslash($_POST['max_posts']))    : 0;
+        $publish     = isset($_POST['publish'])      ? (sanitize_text_field(wp_unslash($_POST['publish'])) === 'true') : false;
+
+        if ($profile_id < 1 || $profile_id > 6) {
+            wp_send_json_error('Invalid profile ID.');
+            return;
+        }
+
+        if (strlen($channel_url) < 10) {
+            wp_send_json_error('Please enter a valid channel URL in Slot 2 first.');
+            return;
+        }
+
+        $result = TAICS_Channel_Monitor::activate(
+            $profile_id,
+            get_current_user_id(),
+            $channel_url,
+            $frequency,
+            $max_posts,
+            $publish
+        );
+
+        if ($result['success']) {
+            wp_send_json_success([
+                'message'        => $result['message'],
+                'baseline_title' => $result['baseline_title'] ?? '',
+                'status'         => TAICS_Channel_Monitor::get_status(),
+            ]);
+        } else {
+            wp_send_json_error($result['message']);
+        }
+    }
+
+    /**
+     * Deactivate channel monitoring.
+     */
+    public static function handle_deactivate_monitor(): void {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error('Insufficient permissions.');
+            return;
+        }
+
+        TAICS_Channel_Monitor::deactivate();
+
+        wp_send_json_success([
+            'message' => 'Channel monitoring stopped.',
+            'status'  => ['active' => false],
+        ]);
+    }
+
+    /**
+     * Return current monitor status for the frontend polling.
+     */
+    public static function handle_get_monitor_status(): void {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error('Insufficient permissions.');
+            return;
+        }
+
+        wp_send_json_success(TAICS_Channel_Monitor::get_status());
     }
 }

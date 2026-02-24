@@ -3,7 +3,7 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 4.0.7
+ * Version: 4.1.0
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -29,7 +29,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('TAICS_VERSION', '4.0.7');
+define('TAICS_VERSION', '4.1.0');
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -137,6 +137,15 @@ class TechnodromeAIContentAssistant {
         if (class_exists('TAICS_Scheduler')) {
             TAICS_Scheduler::get_instance();
         }
+
+        // Channel Monitor: custom cron intervals + cron hook
+        add_filter('cron_schedules', function($schedules) {
+            $schedules['taics_30min']   = ['interval' => 1800,  'display' => 'Every 30 Minutes (TAICS)'];
+            $schedules['taics_1hour']   = ['interval' => 3600,  'display' => 'Every Hour (TAICS)'];
+            $schedules['taics_12hours'] = ['interval' => 43200, 'display' => 'Every 12 Hours (TAICS)'];
+            return $schedules;
+        });
+        add_action('taics_channel_monitor_check', ['TAICS_Channel_Monitor', 'check']);
     }
 
     /**
@@ -160,6 +169,7 @@ class TechnodromeAIContentAssistant {
         require_once TAICS_PLUGIN_DIR . 'includes/class-video-manager.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-websources.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-scheduler.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-channel-monitor.php';
 
         // Load Action Scheduler library
         require_once TAICS_PLUGIN_DIR . 'includes/lib/action-scheduler/action-scheduler.php';
@@ -340,6 +350,7 @@ class TechnodromeAIContentAssistant {
             'photo-positions' => 'layout-templates-tab/photo-positions.js',
             'video-manager' => 'layout-templates-tab/video-manager.js',
             'video-slot-transformation' => 'layout-templates-tab/video-slot-transformation.js',
+            'channel-monitor'          => 'layout-templates-tab/channel-monitor.js',
             'advanced-template' => 'layout-templates-tab/advanced-template.js',
 
             // Extras features
@@ -390,6 +401,7 @@ class TechnodromeAIContentAssistant {
             'taics-photo-positions', // NOVO
             'taics-video-manager', // NOVO
             'taics-video-slot-transformation', // NOVO - Video slot transformation
+            'taics-channel-monitor',
             'taics-schedule-picker',
             'taics-bulk-generator',
             'taics-history-load-more'
@@ -818,7 +830,8 @@ class TechnodromeAIContentAssistant {
 function taics_deactivate() {
     // Clear scheduled events
     wp_clear_scheduled_hook('taics_daily_cleanup');
-    
+    wp_clear_scheduled_hook('taics_channel_monitor_check');
+
     // Flush rewrite rules
     flush_rewrite_rules();
 }

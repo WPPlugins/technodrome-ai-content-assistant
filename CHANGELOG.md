@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0] - 2026-02-24
+
+### Fixed
+- **Mode 5 Channel Videos**: `channel_videos` and `channel_description` now properly forwarded through ContentGenerator to AI prompt
+- **Mode 5 AI Prompt**: Channel name, channel type, description, and recent video list now included in prompt context for Mode 5
+- **YouTube RSS Feed**: Replaced stub with real implementation - resolves @handle to channel ID, fetches RSS XML, extracts video titles/URLs/descriptions
+- **Vimeo Channel Scraping**: Replaced stub with page scraping + oEmbed per video implementation
+- **TikTok Profile Scraping**: Replaced stub with page scraping + TikTok oEmbed implementation
+- **Frontend Slot Validation**: Generate button now validates Slot 2 has a Channel URL before attempting Mode 5 generation
+- **Generation Mode Stats**: Mode 4 (`ai_with_video_url_context`) and Mode 5 (`ai_with_video_channel_context`) now tracked in profile stats
+
+### Changed
+- **Generate Content Button**: Changed from gradient blue to gradient red for better visual distinction from other UI elements
+
 ## [4.0.7] - 2026-02-21
 
 ### Fixed

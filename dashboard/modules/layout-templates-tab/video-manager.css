@@ -525,3 +525,165 @@ body.taics-dark-mode .taics-under-construction-overlay .taics-uc-text,
 [data-theme="dark"] .taics-under-construction-overlay .taics-uc-text {
     color: #fff;
 }
+/* =============================================================================
+   v4.1.0 - Channel Monitor Panel (Slot 2, Mode 5)
+   ============================================================================= */
+
+.taics-monitor-panel {
+    margin-top: 14px;
+    padding: 14px;
+    background: #f0f4ff;
+    border: 1px solid #c3d1f5;
+    border-radius: 10px;
+}
+
+/* --- Settings row (frequency + max posts) --- */
+.taics-monitor-settings-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.taics-monitor-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #495057;
+    white-space: nowrap;
+}
+
+.taics-monitor-select {
+    font-size: 12px;
+    padding: 5px 8px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    background: #fff;
+    color: #212529;
+    cursor: pointer;
+}
+
+/* --- Start button --- */
+.taics-monitor-btn-start {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+.taics-monitor-btn-start:hover { opacity: 0.9; }
+.taics-monitor-btn-start:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* --- Status badge --- */
+.taics-monitor-status-badge {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #155724;
+    background: #d4edda;
+    border: 1px solid #c3e6cb;
+    border-radius: 6px;
+    padding: 6px 10px;
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+}
+
+/* --- Status grid --- */
+.taics-monitor-status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.taics-monitor-stat {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 7px 10px;
+}
+
+.taics-monitor-stat-label {
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #6c757d;
+    margin-bottom: 2px;
+}
+
+.taics-monitor-stat-value {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #212529;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* --- Stop button --- */
+.taics-monitor-btn-stop {
+    display: block;
+    width: 100%;
+    padding: 9px;
+    background: linear-gradient(135deg, #dc3545 0%, #e55a67 100%);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+.taics-monitor-btn-stop:hover { opacity: 0.9; }
+.taics-monitor-btn-stop:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* --- Slot 2 active glow when monitoring --- */
+.taics-monitor-active-slot {
+    box-shadow: 0 0 0 2px #28a745, 0 4px 16px rgba(40, 167, 69, 0.2);
+}
+
+/* --- Dark mode --- */
+body.taics-dark-mode .taics-monitor-panel,
+[data-theme="dark"] .taics-monitor-panel {
+    background: #1e2d1f;
+    border-color: #2d5a30;
+}
+
+body.taics-dark-mode .taics-monitor-label,
+[data-theme="dark"] .taics-monitor-label {
+    color: #adb5bd;
+}
+
+body.taics-dark-mode .taics-monitor-select,
+[data-theme="dark"] .taics-monitor-select {
+    background: #2d3748;
+    border-color: #4a5568;
+    color: #e2e8f0;
+}
+
+body.taics-dark-mode .taics-monitor-stat,
+[data-theme="dark"] .taics-monitor-stat {
+    background: #2d3748;
+    border-color: #4a5568;
+}
+
+body.taics-dark-mode .taics-monitor-stat-value,
+[data-theme="dark"] .taics-monitor-stat-value {
+    color: #e2e8f0;
+}
+
+body.taics-dark-mode .taics-monitor-status-badge,
+[data-theme="dark"] .taics-monitor-status-badge {
+    background: #1a3d2b;
+    border-color: #2d6a4f;
+    color: #52b788;
+}

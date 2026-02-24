@@ -107,24 +107,62 @@
                 '</div>'
             );
 
-            // Slot 2 - ACTIVE with new name + UNDER CONSTRUCTION overlay
-            $slot2.removeClass('disabled locked');
+            // Slot 2 - ACTIVE with new name
+            $slot2.removeClass('disabled locked taics-under-construction');
+            $slot2.find('.taics-under-construction-overlay').remove();
             $slot2.find('.taics-video-slot-header h4').html('📺 GENERATE AI CONTENT FROM VIDEO CHANNEL');
             $slot2Button.prop('disabled', false).html('📺 Add Channel URL');
-            $slot2UrlField.show();
-            $slot2TitleField.show();
 
-            // Add UNDER CONSTRUCTION overlay to Slot 2
-            if (!$slot2.find('.taics-under-construction-overlay').length) {
+            // Show URL field but relabel it as "Channel URL" (not "Video URL")
+            $slot2UrlField.show();
+            $slot2UrlField.find('label').text('Channel URL:');
+            $slot2UrlField.find('input').attr('placeholder', 'https://www.youtube.com/@channelname  or  /channel/UC...');
+
+            // Hide "Video Title" field - not needed for channel monitoring
+            $slot2TitleField.hide();
+
+            // Inject monitor controls panel (once)
+            if (!$slot2.find('.taics-monitor-panel').length) {
                 $slot2.append(
-                    '<div class="taics-under-construction-overlay" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.85); display: flex; align-items: center; justify-content: center; z-index: 10; border-radius: 10px;">' +
-                    '<div class="taics-uc-content" style="display: flex; flex-direction: column; align-items: center; gap: 8px; background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%); padding: 20px 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);">' +
-                    '<span class="taics-uc-icon" style="font-size: 32px;">🚧</span>' +
-                    '<span class="taics-uc-text" style="font-size: 14px; font-weight: 700; color: #212529; text-transform: uppercase; letter-spacing: 2px;">UNDER CONSTRUCTION</span>' +
-                    '</div>' +
+                    '<div class="taics-monitor-panel">' +
+
+                        // --- Start controls ---
+                        '<div id="taics-monitor-start-controls">' +
+                            '<div class="taics-monitor-settings-row">' +
+                                '<label class="taics-monitor-label">Check every</label>' +
+                                '<select id="taics-monitor-frequency" class="taics-monitor-select">' +
+                                    '<option value="taics_30min">30 minutes</option>' +
+                                    '<option value="taics_1hour" selected>1 hour</option>' +
+                                    '<option value="taics_12hours">12 hours</option>' +
+                                    '<option value="daily">Once per day</option>' +
+                                '</select>' +
+                                '<label class="taics-monitor-label">Max posts/day</label>' +
+                                '<select id="taics-monitor-max-posts" class="taics-monitor-select">' +
+                                    '<option value="1">1 post</option>' +
+                                    '<option value="5">5 posts</option>' +
+                                    '<option value="10">10 posts</option>' +
+                                    '<option value="0" selected>Unlimited</option>' +
+                                '</select>' +
+                            '</div>' +
+                            '<button id="taics-monitor-start-btn" class="taics-monitor-btn-start">▶ Start Monitoring</button>' +
+                        '</div>' +
+
+                        // --- Active status panel (hidden until monitor starts) ---
+                        '<div id="taics-monitor-status-panel" style="display:none">' +
+                            '<div class="taics-monitor-status-badge">🟢 MONITORING ACTIVE</div>' +
+                            '<div class="taics-monitor-status-grid">' +
+                                '<div class="taics-monitor-stat"><span class="taics-monitor-stat-label">Last check</span><span id="taics-monitor-last-check" class="taics-monitor-stat-value">—</span></div>' +
+                                '<div class="taics-monitor-stat"><span class="taics-monitor-stat-label">Latest video</span><span id="taics-monitor-last-video" class="taics-monitor-stat-value">—</span></div>' +
+                                '<div class="taics-monitor-stat"><span class="taics-monitor-stat-label">Articles created</span><span id="taics-monitor-total" class="taics-monitor-stat-value">0</span></div>' +
+                                '<div class="taics-monitor-stat"><span class="taics-monitor-stat-label">Last article</span><span id="taics-monitor-last-article" class="taics-monitor-stat-value">—</span></div>' +
+                            '</div>' +
+                        '</div>' +
+
+                        // Stop button (always available when active)
+                        '<button id="taics-monitor-stop-btn" class="taics-monitor-btn-stop" style="display:none">⏹ Stop Monitoring</button>' +
+
                     '</div>'
                 );
-                $slot2.addClass('taics-under-construction');
             }
 
         }
@@ -149,12 +187,15 @@
             $slot1.find('.taics-locked-info').remove();
 
             // Slot 2 - Normal
-            $slot2.removeClass('disabled locked');
+            $slot2.removeClass('disabled locked taics-monitor-active-slot');
             $slot2.find('.taics-video-slot-header h4').text('Video Slot 2');
             $slot2Button.prop('disabled', false).text('🎬 Select Video URL');
             $slot2UrlField.hide();
+            $slot2UrlField.find('label').text('Video URL:');
+            $slot2UrlField.find('input').attr('placeholder', 'https://youtube.com/watch?v=...');
             $slot2TitleField.hide();
             $slot2.find('.taics-locked-info').remove();
+            $slot2.find('.taics-monitor-panel').remove();
 
         }
 
