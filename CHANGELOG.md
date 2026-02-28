@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.3] - 2026-02-28
+
+### Added
+- **Blue Gradient Footer**: Footer now uses `linear-gradient(135deg, #1e3a8a → #3b82f6)` in light mode and `#0f172a → #1e3a8a` in dark mode
+- **Contact Us Button**: Circular `?` button in header license area — links to technodrome.nasrpskom.com in a new tab
+- Profile buttons updated to glass effect (semi-transparent white) on gradient footer background
+
+---
+
 ## [4.1.2] - 2026-02-28
 
 ### Fixed

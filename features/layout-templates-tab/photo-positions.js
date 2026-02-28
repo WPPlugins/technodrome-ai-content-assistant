@@ -28,7 +28,15 @@
 
             this.bindEvents();
 
-            this.loadPhotosFromUserMeta(); // LOAD na startu - only if no profile photos yet
+            // If profile photos were already loaded via setValue() before init(),
+            // just re-render them now that $container is available. Don't call loadPhotosFromUserMeta()
+            // which would overwrite profile data with user_meta.
+            if (this.profilePhotosLoaded && Object.keys(this.selectedPhotos).length > 0) {
+                this.renderExistingPhotos();
+            } else {
+                this.loadPhotosFromUserMeta();
+            }
+
             // Listen for template changes to update the "required" status, but not to lock/unlock slots
             $(document).on('taics_template_changed.photo-positions-status', this.updateStatus.bind(this));
             this.updateStatus(); // Initial status check
@@ -331,6 +339,18 @@
                 }
             }
 
+            this.updateStatus();
+        },
+
+        renderExistingPhotos: function() {
+            for (const position in this.selectedPhotos) {
+                const photo = this.selectedPhotos[position];
+                this.updateImagePreview(parseInt(position), photo.url, photo.alt || '');
+                if (this.photoLinks[position]) {
+                    const $card = this.$container.find(`.taics-position-card[data-position="${position}"]`);
+                    $card.find('.taics-photo-link-input').val(this.photoLinks[position]);
+                }
+            }
             this.updateStatus();
         },
 

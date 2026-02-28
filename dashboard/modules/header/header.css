@@ -270,6 +270,20 @@
     transform: translateY(-1px) !important;
 }
 
+.taics-contact-btn {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 50% !important;
+    font-size: 22px !important;
+    font-weight: 900 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+}
+
+.taics-contact-btn:hover {
+    color: #7fffd4 !important;
+}
+
 /* RESPONSIVE */
 @media (max-width: 1200px) {
     .taics-header {

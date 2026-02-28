@@ -112,11 +112,17 @@ $taics_clean_example_text = wp_strip_all_tags('<p>Some HTML content</p>');
                        value="<?php echo esc_attr($taics_site_url); ?>"
                        readonly />
                        
-                <button type="button" 
+                <button type="button"
                         class="taics-header-license-btn"
                         id="taics-validate-license-btn"
                         title="<?php echo esc_attr__('Validate License', 'technodrome-ai-content-assistant'); ?>">
                     🔑
+                </button>
+                <button type="button"
+                        class="taics-header-license-btn taics-contact-btn"
+                        title="<?php echo esc_attr__('Contact Us', 'technodrome-ai-content-assistant'); ?>"
+                        onclick="window.open('https://technodrome.nasrpskom.com/','_blank')">
+                    ?
                 </button>
             </div>
         </div>

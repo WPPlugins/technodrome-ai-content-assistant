@@ -72,11 +72,14 @@ body.taics-dark-mode #taics-default-tone.taics-field-locked {
     color: var(--taics-text-primary);
     background: var(--taics-bg-primary);
     padding: 0 !important;
-    margin: 0 !important;
+    margin: 20px auto !important;
+    max-width: 1600px;
     min-height: 50vh;
     position: static !important;
     border: none !important;
-    box-shadow: none !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
 }
 
 .taics-dashboard-container * {
@@ -95,9 +98,9 @@ body.taics-dark-mode #taics-default-tone.taics-field-locked {
 /* ===== MAIN CONTENT CONTAINER ===== */
 .taics-main-content {
     background: var(--taics-bg-secondary);
-    margin: 0 20px 20px !important; /* CONSISTENT 20px MARGINS */
-    border-radius: var(--taics-border-radius);
-    box-shadow: var(--taics-shadow-light);
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     overflow: hidden;
     position: static !important;
     border: none !important;
@@ -120,6 +123,7 @@ body.taics-dark-mode #taics-default-tone.taics-field-locked {
     background: transparent;
     border: none;
     border-bottom: 3px solid transparent;
+    border-right: 1px solid rgba(0, 0, 0, 0.1);
     padding: 16px 24px;
     font-size: 15px;
     font-weight: 600;
@@ -135,6 +139,10 @@ body.taics-dark-mode #taics-default-tone.taics-field-locked {
     min-width: 0;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+}
+
+.taics-tab-button:last-child {
+    border-right: none;
 }
     
 .taics-tab-button:hover {
@@ -491,9 +499,9 @@ textarea.taics-field {
 /* ===== FOOTER ===== */
 .taics-footer {
     background: var(--taics-bg-secondary);
-    margin: 0 20px 20px;
-    border-radius: 0 0 var(--taics-border-radius) var(--taics-border-radius);
-    box-shadow: var(--taics-shadow-light);
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     border-top: 1px solid var(--taics-border);
 }
 
@@ -859,7 +867,7 @@ textarea.taics-field {
 
 @media (max-width: 768px) {
     .taics-main-content {
-        margin: 0 15px 15px !important;
+        margin: 0 !important;
     }
     
     .taics-tab-panel {
@@ -878,8 +886,8 @@ textarea.taics-field {
     }
     
     .taics-main-content {
-        margin: 0 10px 10px !important;
-        border-radius: 8px;
+        margin: 0 !important;
+        border-radius: 0 !important;
     }
     
     .taics-tab-panel {

@@ -55,11 +55,11 @@
 
 /* ===== COMPACT FOOTER MAIN STYLES ===== */
 .taics-footer-compact {
-    background: var(--taics-bg-secondary);
-    margin: 0 20px 20px;
-    border-radius: 0 0 var(--taics-border-radius) var(--taics-border-radius);
-    box-shadow: var(--taics-shadow-light);
-    border-top: 1px solid var(--taics-border);
+    background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%) !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border-top: none !important;
     position: relative;
 }
 
@@ -143,36 +143,41 @@
     color: var(--taics-text-primary);
 }
 
-/* Light Mode Profile Buttons */
+/* Profile Buttons - glass effect on gradient footer */
 .taics-profile-btn-wide {
-    background: white;
-    border-color: var(--taics-border);
+    background: rgba(255, 255, 255, 0.2) !important;
+    border-color: rgba(255, 255, 255, 0.4) !important;
 }
-    
+
 .taics-profile-btn-wide:hover {
-    background: var(--taics-bg-tertiary);
+    background: rgba(255, 255, 255, 0.35) !important;
+    border-color: rgba(255, 255, 255, 0.6) !important;
     transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
-    
+
 .taics-profile-btn-wide.active {
-    background: var(--taics-bg-tertiary);
-    border-color: var(--taics-primary);
-    box-shadow: 0 0 0 1px var(--taics-primary);
+    background: rgba(255, 255, 255, 0.95) !important;
+    border-color: white !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+}
+
+.taics-profile-btn-wide.active .taics-profile-text {
+    color: #1e3a8a !important;
 }
 
 /* Dark Mode Profile Buttons */
 body.taics-dark-mode .taics-profile-btn-wide {
-    background: var(--taics-bg-tertiary);
-    border-color: var(--taics-border);
+    background: rgba(255, 255, 255, 0.15) !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
 }
 
 body.taics-dark-mode .taics-profile-text {
-    color: var(--taics-text-primary);
+    color: #ffffff !important;
 }
 
 body.taics-dark-mode .taics-profile-btn-wide:hover {
-    background: var(--taics-bg-secondary);
+    background: rgba(255, 255, 255, 0.25) !important;
 }
 
 /* ===== LARGER Save Profile Button ===== */
@@ -353,8 +358,9 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     min-width: 45px;
     text-align: right;
     font-weight: 600;
-    color: var(--taics-text-primary);
+    color: #ffffff;
     font-size: 10px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 .taics-toggle-container {
@@ -967,6 +973,12 @@ body.taics-dark-mode .taics-generate-btn-xl:disabled {
     font-weight: bold;
     flex-shrink: 0;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Dark Mode Footer Gradient */
+body.taics-dark-mode .taics-footer-compact {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%) !important;
+    border-top: none !important;
 }
 
 /* Dark Mode Support */

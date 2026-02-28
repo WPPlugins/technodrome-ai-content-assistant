@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 4.1.2
+Stable tag: 4.1.3
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,11 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 4.  Start generating AI content!
 
 == Changelog ==
+
+= 4.1.3 (2026-02-28) =
+*   **NEW**: Blue gradient footer (navy → blue) — light and dark mode
+*   **NEW**: Contact Us button (? circle) in header license area — links to technodrome.nasrpskom.com
+*   **IMPROVED**: Dashboard max-width increased for wider screens
 
 = 4.1.2 (2026-02-28) =
 *   **FIX**: AI content no longer truncates mid-sentence for non-English languages (Serbian, Croatian, etc.)
