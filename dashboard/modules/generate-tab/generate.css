@@ -132,11 +132,13 @@ body.taics-dark-mode .taics-content-title-section .taics-character-count {
 
 /* Topic field specific styling */
 #taics-topic {
-    min-height: 100px;
+    min-height: 36px;
+    max-height: 36px;
     font-family: inherit;
     line-height: 1.6;
     font-size: 15px;
-    resize: vertical;
+    resize: none;
+    overflow-y: auto;
 }
 
 /* Default Tone Field - no overrides, inherits .taics-field styles */

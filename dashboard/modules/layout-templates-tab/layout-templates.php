@@ -42,18 +42,34 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
             <p><?php esc_html_e('Choose template > Select photos from Media Library > Assign positions > Generate content', 'technodrome-ai-content-assistant'); ?></p>
         </div>
 
-        <!-- a) Select Photos for Template Positions (Article Images) -->
-        <div class="taics-positions-section">
-            <h3>
-                🖼️
-                <?php esc_html_e('a) Select Photos for Template Positions', 'technodrome-ai-content-assistant'); ?>
-            </h3>
-            <p><?php esc_html_e('Assign photos to template positions: Green (1), Blue (2), Orange (3). Click to select from WordPress Media Library.', 'technodrome-ai-content-assistant'); ?></p>
-            <div class="taics-positions-grid">
-                <!-- Position 1 - Green -->
+        <!-- v4.1.1: Combined media row — 3 photo slots + 2 video slots in one row -->
+        <div class="taics-media-combined-section">
+
+            <!-- Group labels above the row -->
+            <div class="taics-media-group-labels">
+                <div class="taics-photo-group-label">
+                    <div class="taics-group-title">
+                        🖼️ <?php esc_html_e('a) Photos for Template Positions', 'technodrome-ai-content-assistant'); ?>
+                        <span class="taics-group-hint"><?php esc_html_e('Green · Blue · Orange', 'technodrome-ai-content-assistant'); ?></span>
+                    </div>
+                    <div class="taics-group-desc"><?php esc_html_e('Select photos from the Media Library and assign them to template positions. Each position corresponds to an image placeholder in the selected template.', 'technodrome-ai-content-assistant'); ?></div>
+                </div>
+                <div class="taics-video-group-label">
+                    <div class="taics-group-title">
+                        🎥 <?php esc_html_e('b) Video Slots', 'technodrome-ai-content-assistant'); ?>
+                        <span class="taics-group-hint"><?php esc_html_e('YouTube · Vimeo · TikTok', 'technodrome-ai-content-assistant'); ?></span>
+                    </div>
+                    <div class="taics-group-desc"><?php esc_html_e('Add video URLs for AI content generation. Slot 1 is used in Generation Mode 4 (single video context), Slot 2 in Mode 5 (channel monitoring).', 'technodrome-ai-content-assistant'); ?></div>
+                </div>
+            </div>
+
+            <!-- 5-column combined row -->
+            <div class="taics-combined-media-row">
+
+                <!-- Photo Slot 1 - Green -->
                 <div class="taics-position-card taics-position-green" data-position="1">
                     <div class="taics-position-header">
-                        <h4><?php esc_html_e('Position 1 - Green', 'technodrome-ai-content-assistant'); ?></h4>
+                        <h4><?php esc_html_e('Photo 1', 'technodrome-ai-content-assistant'); ?></h4>
                     </div>
                     <div class="taics-image-preview" id="preview-position-1">
                         <?php if (!empty($taics_photo_positions[1])): ?>
@@ -64,28 +80,28 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                         <?php else: ?>
                             <div class="taics-empty-preview">
                                 🖼️
-                                <span><?php esc_html_e('Click to select image', 'technodrome-ai-content-assistant'); ?></span>
+                                <span><?php esc_html_e('Click to select', 'technodrome-ai-content-assistant'); ?></span>
                             </div>
                         <?php endif; ?>
                     </div>
                     <div class="taics-position-actions">
                         <button type="button" class="taics-btn taics-btn-media" data-position="1">
-                            🎞️ <?php esc_html_e('Select from Media Library', 'technodrome-ai-content-assistant'); ?>
+                            🎞️ <?php esc_html_e('Media Library', 'technodrome-ai-content-assistant'); ?>
                         </button>
                         <button type="button" class="taics-btn taics-btn-remove" data-position="1" style="display:none;">
                             🗑️ <?php esc_html_e('Remove', 'technodrome-ai-content-assistant'); ?>
                         </button>
                     </div>
                     <div class="taics-photo-link-field" style="display:none;">
-                        <label for="photo-link-1"><?php esc_html_e('Photo Link:', 'technodrome-ai-content-assistant'); ?></label>
+                        <label for="photo-link-1"><?php esc_html_e('Link:', 'technodrome-ai-content-assistant'); ?></label>
                         <input type="url" id="photo-link-1" class="taics-photo-link-input" data-position="1" placeholder="https://example.com">
                     </div>
                 </div>
 
-                <!-- Position 2 - Blue -->
+                <!-- Photo Slot 2 - Blue -->
                 <div class="taics-position-card taics-position-blue" data-position="2">
                     <div class="taics-position-header">
-                        <h4><?php esc_html_e('Position 2 - Blue', 'technodrome-ai-content-assistant'); ?></h4>
+                        <h4><?php esc_html_e('Photo 2', 'technodrome-ai-content-assistant'); ?></h4>
                     </div>
                     <div class="taics-image-preview" id="preview-position-2">
                         <?php if (!empty($taics_photo_positions[2])): ?>
@@ -96,28 +112,28 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                         <?php else: ?>
                             <div class="taics-empty-preview">
                                 🖼️
-                                <span><?php esc_html_e('Click to select image', 'technodrome-ai-content-assistant'); ?></span>
+                                <span><?php esc_html_e('Click to select', 'technodrome-ai-content-assistant'); ?></span>
                             </div>
                         <?php endif; ?>
                     </div>
                     <div class="taics-position-actions">
                         <button type="button" class="taics-btn taics-btn-media" data-position="2">
-                            🎞️ <?php esc_html_e('Select from Media Library', 'technodrome-ai-content-assistant'); ?>
+                            🎞️ <?php esc_html_e('Media Library', 'technodrome-ai-content-assistant'); ?>
                         </button>
                         <button type="button" class="taics-btn taics-btn-remove" data-position="2" style="display:none;">
                             🗑️ <?php esc_html_e('Remove', 'technodrome-ai-content-assistant'); ?>
                         </button>
                     </div>
                     <div class="taics-photo-link-field" style="display:none;">
-                        <label for="photo-link-2"><?php esc_html_e('Photo Link:', 'technodrome-ai-content-assistant'); ?></label>
+                        <label for="photo-link-2"><?php esc_html_e('Link:', 'technodrome-ai-content-assistant'); ?></label>
                         <input type="url" id="photo-link-2" class="taics-photo-link-input" data-position="2" placeholder="https://example.com">
                     </div>
                 </div>
 
-                <!-- Position 3 - Orange -->
+                <!-- Photo Slot 3 - Orange -->
                 <div class="taics-position-card taics-position-orange" data-position="3">
                     <div class="taics-position-header">
-                        <h4><?php esc_html_e('Position 3 - Orange', 'technodrome-ai-content-assistant'); ?></h4>
+                        <h4><?php esc_html_e('Photo 3', 'technodrome-ai-content-assistant'); ?></h4>
                     </div>
                     <div class="taics-image-preview" id="preview-position-3">
                         <?php if (!empty($taics_photo_positions[3])): ?>
@@ -128,48 +144,38 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                         <?php else: ?>
                             <div class="taics-empty-preview">
                                 🖼️
-                                <span><?php esc_html_e('Click to select image', 'technodrome-ai-content-assistant'); ?></span>
+                                <span><?php esc_html_e('Click to select', 'technodrome-ai-content-assistant'); ?></span>
                             </div>
                         <?php endif; ?>
                     </div>
                     <div class="taics-position-actions">
                         <button type="button" class="taics-btn taics-btn-media" data-position="3">
-                            🎞️ <?php esc_html_e('Select from Media Library', 'technodrome-ai-content-assistant'); ?>
+                            🎞️ <?php esc_html_e('Media Library', 'technodrome-ai-content-assistant'); ?>
                         </button>
                         <button type="button" class="taics-btn taics-btn-remove" data-position="3" style="display:none;">
                             🗑️ <?php esc_html_e('Remove', 'technodrome-ai-content-assistant'); ?>
                         </button>
                     </div>
                     <div class="taics-photo-link-field" style="display:none;">
-                        <label for="photo-link-3"><?php esc_html_e('Photo Link:', 'technodrome-ai-content-assistant'); ?></label>
+                        <label for="photo-link-3"><?php esc_html_e('Link:', 'technodrome-ai-content-assistant'); ?></label>
                         <input type="url" id="photo-link-3" class="taics-photo-link-input" data-position="3" placeholder="https://example.com">
                     </div>
                 </div>
-            </div>
-        </div>
 
-        <!-- a) Select Videos for Global Video Slot (2 slots available) -->
-        <div class="taics-video-section">
-            <h3>
-                🎥
-                <?php esc_html_e('a) Select Videos for Global Video Slots', 'technodrome-ai-content-assistant'); ?>
-            </h3>
-            <p><?php esc_html_e('Assign videos to global video slots (YouTube, Vimeo, TikTok, Instagram). Videos are saved globally and available for all templates.', 'technodrome-ai-content-assistant'); ?></p>
-            <div class="taics-video-slots-grid">
                 <!-- Video Slot 1 -->
                 <div class="taics-video-slot-card taics-video-slot-primary" data-slot="1">
                     <div class="taics-video-slot-header">
-                        <h4><?php esc_html_e('Video Slot 1', 'technodrome-ai-content-assistant'); ?></h4>
+                        <h4><?php esc_html_e('Video 1', 'technodrome-ai-content-assistant'); ?></h4>
                     </div>
                     <div class="taics-video-preview" id="preview-video-slot-1">
                         <div class="taics-empty-video-preview">
                             🎥
-                            <span><?php esc_html_e('Click to select video', 'technodrome-ai-content-assistant'); ?></span>
+                            <span><?php esc_html_e('Click to select', 'technodrome-ai-content-assistant'); ?></span>
                         </div>
                     </div>
                     <div class="taics-video-actions">
                         <button type="button" class="taics-btn taics-btn-video" data-slot="1">
-                            🎬 <?php esc_html_e('Select Video URL', 'technodrome-ai-content-assistant'); ?>
+                            🎬 <?php esc_html_e('Add Video URL', 'technodrome-ai-content-assistant'); ?>
                         </button>
                         <button type="button" class="taics-btn taics-btn-remove" data-slot="1" style="display:none;">
                             🗑️ <?php esc_html_e('Remove', 'technodrome-ai-content-assistant'); ?>
@@ -180,7 +186,7 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                         <input type="url" id="video-url-1" class="taics-video-url-input" data-slot="1" placeholder="https://youtube.com/watch?v=...">
                     </div>
                     <div class="taics-video-title-field" style="display:none;">
-                        <label for="video-title-1"><?php esc_html_e('Video Title (optional):', 'technodrome-ai-content-assistant'); ?></label>
+                        <label for="video-title-1"><?php esc_html_e('Title (optional):', 'technodrome-ai-content-assistant'); ?></label>
                         <input type="text" id="video-title-1" class="taics-video-title-input" data-slot="1" placeholder="Video title">
                     </div>
                 </div>
@@ -188,17 +194,17 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                 <!-- Video Slot 2 -->
                 <div class="taics-video-slot-card taics-video-slot-secondary" data-slot="2">
                     <div class="taics-video-slot-header">
-                        <h4><?php esc_html_e('Video Slot 2', 'technodrome-ai-content-assistant'); ?></h4>
+                        <h4><?php esc_html_e('Video 2', 'technodrome-ai-content-assistant'); ?></h4>
                     </div>
                     <div class="taics-video-preview" id="preview-video-slot-2">
                         <div class="taics-empty-video-preview">
                             🎥
-                            <span><?php esc_html_e('Click to select video', 'technodrome-ai-content-assistant'); ?></span>
+                            <span><?php esc_html_e('Click to select', 'technodrome-ai-content-assistant'); ?></span>
                         </div>
                     </div>
                     <div class="taics-video-actions">
                         <button type="button" class="taics-btn taics-btn-video" data-slot="2">
-                            🎬 <?php esc_html_e('Select Video URL', 'technodrome-ai-content-assistant'); ?>
+                            🎬 <?php esc_html_e('Add Video URL', 'technodrome-ai-content-assistant'); ?>
                         </button>
                         <button type="button" class="taics-btn taics-btn-remove" data-slot="2" style="display:none;">
                             🗑️ <?php esc_html_e('Remove', 'technodrome-ai-content-assistant'); ?>
@@ -209,12 +215,13 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                         <input type="url" id="video-url-2" class="taics-video-url-input" data-slot="2" placeholder="https://youtube.com/watch?v=...">
                     </div>
                     <div class="taics-video-title-field" style="display:none;">
-                        <label for="video-title-2"><?php esc_html_e('Video Title (optional):', 'technodrome-ai-content-assistant'); ?></label>
+                        <label for="video-title-2"><?php esc_html_e('Title (optional):', 'technodrome-ai-content-assistant'); ?></label>
                         <input type="text" id="video-title-2" class="taics-video-title-input" data-slot="2" placeholder="Video title">
                     </div>
                 </div>
-            </div>
-        </div>
+
+            </div><!-- .taics-combined-media-row -->
+        </div><!-- .taics-media-combined-section -->
 
         <!-- b) Choose Template (1-6) -->
         <div class="taics-template-section">

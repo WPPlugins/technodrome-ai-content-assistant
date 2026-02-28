@@ -121,7 +121,7 @@ body.taics-dark-mode #taics-default-tone.taics-field-locked {
     border: none;
     border-bottom: 3px solid transparent;
     padding: 16px 24px;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--taics-text-secondary);
     cursor: pointer;
@@ -133,6 +133,8 @@ body.taics-dark-mode #taics-default-tone.taics-field-locked {
     flex: 1;
     justify-content: center;
     min-width: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
     
 .taics-tab-button:hover {
@@ -163,42 +165,14 @@ body.taics-dark-mode #taics-default-tone.taics-field-locked {
     filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.5));
 }
 
-/* Bottom Tab Navigation (v3.5.4) */
-.taics-tabs-nav-bottom {
-    border-top: 2px solid var(--taics-border);
-    margin-top: 0;
-    padding: 12px 0;
-    background: var(--taics-bg-secondary);
-}
-
-.taics-tabs-nav-bottom .taics-tab-button {
-    padding: 12px 20px;
-    font-size: 13px;
-    border-bottom: none;
-    border-top: 3px solid transparent;
-    color: var(--taics-text-secondary);
-    transition: var(--taics-transition);
-}
-
-.taics-tabs-nav-bottom .taics-tab-button:hover {
-    color: var(--taics-primary);
-    background: rgba(102, 126, 234, 0.08);
-    border-top-color: transparent;
-}
-
-.taics-tabs-nav-bottom .taics-tab-button.active {
-    color: white;
-    background: linear-gradient(135deg, #667eea 0%, #5b73e8 100%);
-    border-top-color: transparent;
-    box-shadow: 0 -4px 12px rgba(102, 126, 234, 0.3);
-}
+/* v4.1.1: Removed bottom tab navigation CSS (duplicate removed) */
 
 /* REMOVED: All FontAwesome tab button icons - tabs use text only now */
     
 /* ===== TAB CONTENT ===== */
 .taics-tab-panel {
     display: none;
-    padding: 30px;
+    padding: 30px 30px 12px;
     margin-bottom: 0;
 }
     

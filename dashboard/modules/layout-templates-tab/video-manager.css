@@ -687,3 +687,20 @@ body.taics-dark-mode .taics-monitor-status-badge,
     border-color: #2d6a4f;
     color: #52b788;
 }
+
+/* =============================================================================
+   v4.1.1 - Video slots inside combined media row (compact overrides)
+   ============================================================================= */
+
+/* Smaller preview height to match photo cards in the 5-column row */
+.taics-combined-media-row .taics-video-preview {
+    height: 80px;
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(129, 140, 248, 0.3);
+}
+
+/* White text for empty state on dark indigo background */
+.taics-combined-media-row .taics-empty-video-preview {
+    color: rgba(199, 210, 254, 0.8);
+    font-size: 0.8rem;
+}

@@ -1173,7 +1173,123 @@ html body.taics-dark-mode .taics-palette-item span {
     line-height: 1.4;
 }
 
-/* ===== PHOTO POSITIONS SECTION ===== */
+/* ===== COMBINED MEDIA ROW (v4.1.1) ===== */
+.taics-media-combined-section {
+    margin-bottom: 30px;
+}
+
+/* Group labels row: 3/5 width for photos, 2/5 for videos */
+.taics-media-group-labels {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.taics-photo-group-label,
+.taics-video-group-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--taics-text-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.taics-group-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.taics-group-hint {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--taics-text-secondary);
+    margin-left: 4px;
+}
+
+.taics-group-desc {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--taics-text-secondary);
+    line-height: 1.4;
+    margin-top: 2px;
+}
+
+.taics-video-group-label {
+    border-left: 3px solid #4338ca;
+    padding-left: 10px;
+}
+
+/* 5-column combined grid */
+.taics-combined-media-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+}
+
+/* Video slots in combined row: dark indigo background */
+.taics-combined-media-row .taics-video-slot-card {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+    border: 2px solid #4338ca;
+    border-left: 4px solid #818cf8;
+    border-radius: 12px;
+    padding: 14px;
+    color: white;
+    box-shadow: 0 2px 8px rgba(67, 56, 202, 0.35);
+    text-align: center;
+}
+
+.taics-combined-media-row .taics-video-slot-card:hover {
+    box-shadow: 0 4px 16px rgba(67, 56, 202, 0.5);
+    transform: translateY(-2px);
+}
+
+.taics-combined-media-row .taics-video-slot-card h4 {
+    color: #c7d2fe;
+    margin: 0 0 10px 0;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.taics-combined-media-row .taics-video-slot-card label {
+    color: #a5b4fc;
+    font-size: 11px;
+}
+
+.taics-combined-media-row .taics-video-slot-card input {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(129,140,248,0.4);
+    color: white;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    width: 100%;
+}
+
+/* Photo cards in combined row: tighter padding */
+.taics-combined-media-row .taics-position-card {
+    padding: 14px;
+}
+
+.taics-combined-media-row .taics-image-preview {
+    height: 80px;
+}
+
+.taics-combined-media-row .taics-position-header h4 {
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+.taics-combined-media-row .taics-btn {
+    font-size: 11px;
+    padding: 6px 8px;
+}
+
+/* ===== PHOTO POSITIONS SECTION (legacy - kept for .taics-positions-grid if used elsewhere) ===== */
 .taics-positions-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

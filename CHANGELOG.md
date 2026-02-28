@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.1] - 2026-02-28
+
+### Removed
+- **Bottom Tab Navigation**: Removed duplicate bottom tab bar from dashboard (top tab bar is sufficient, cleaner UI)
+
+### Fixed
+- **Mode 5 Slot 2 Labels**: "Video URL" relabeled to "Channel URL", "Video Title" field hidden (not needed for channel monitoring)
+- **Channel Monitor Field ID**: `channel-monitor.js` was reading `#taics-video-url-2` but HTML field has `id="video-url-2"` — channel URL was always empty
+- **Video Data AJAX Handler**: Registered missing `taics_save_video_data` action — fixed "[VIDEO INLINE SCRIPT] AJAX error: Bad Request" console errors
+- **YouTube @handle Scraping**: Added `externalChannelId`, `browseId`, and in-page `/channel/UC...` regex patterns for more reliable channel ID extraction
+- **PHPCS Warnings**: Added `phpcs:ignore` for `error_log`/`print_r` in debug blocks, sanitized `$_POST['publish']` with `sanitize_text_field()`
+
 ## [4.1.0] - 2026-02-24
 
 ### Fixed

@@ -139,9 +139,9 @@ foreach ($taics_languages as $taics_lang) {
                 <textarea id="taics-topic" 
                           class="taics-field taics-topic-fixed"
                           placeholder="<?php esc_attr_e('Enter your content title (e.g., \'Benefits of renewable energy\', \'How to create a website\', \'Review of latest smartphone\')...', 'technodrome-ai-content-assistant'); ?>" 
-                          rows="2"
+                          rows="1"
                           maxlength="500"
-                          style="resize: none; min-height: 60px; max-height: 60px; overflow-y: auto;"></textarea>
+                          style="resize: none; min-height: 36px; max-height: 36px; overflow-y: auto;"></textarea>
                 <small class="taics-character-count">
                     <span id="taics-topic-count">0</span> / 500 <?php esc_html_e('characters', 'technodrome-ai-content-assistant'); ?>
                 </small>

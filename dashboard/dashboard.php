@@ -180,29 +180,7 @@ if ($taics_license_manager) {
             </div>
         </div>
 
-        <!-- Bottom Tab Navigation (v3.5.4 - Dual Tab Navigation) -->
-        <div class="taics-tabs-nav taics-tabs-nav-bottom">
-            <button class="taics-tab-button active" data-tab="tab-generate">
-                <span class="taics-tab-icon">📝</span>
-                <span class="taics-tab-label"><?php echo esc_html__('Generate', 'technodrome-ai-content-assistant'); ?></span>
-            </button>
-            <button class="taics-tab-button" data-tab="tab-content-rules">
-                <span class="taics-tab-icon">📋</span>
-                <span class="taics-tab-label"><?php echo esc_html__('Content Rules', 'technodrome-ai-content-assistant'); ?></span>
-            </button>
-            <button class="taics-tab-button" data-tab="tab-layout-templates">
-                <span class="taics-tab-icon">🎨</span>
-                <span class="taics-tab-label"><?php echo esc_html__('Layout Templates', 'technodrome-ai-content-assistant'); ?></span>
-            </button>
-            <button class="taics-tab-button" data-tab="tab-extras">
-                <span class="taics-tab-icon">⚙️</span>
-                <span class="taics-tab-label"><?php echo esc_html__('Extras', 'technodrome-ai-content-assistant'); ?></span>
-            </button>
-            <button class="taics-tab-button" data-tab="tab-history">
-                <span class="taics-tab-icon">📚</span>
-                <span class="taics-tab-label"><?php echo esc_html__('History', 'technodrome-ai-content-assistant'); ?></span>
-            </button>
-        </div>
+        <!-- v4.1.1: Removed duplicate bottom tab navigation (top tab bar is sufficient) -->
     </div>
 
     <!-- Include Footer Module -->

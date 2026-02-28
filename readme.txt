@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 4.1.0
+Stable tag: 4.1.1
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,15 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 4.  Start generating AI content!
 
 == Changelog ==
+
+= 4.1.1 (2026-02-28) =
+*   **REMOVED**: Bottom tab navigation bar (duplicate of top tab bar, cleaner UI)
+*   **FIX**: Mode 5 Slot 2 now shows "Channel URL" label instead of "Video URL"
+*   **FIX**: Mode 5 Slot 2 hides "Video Title" field (not needed for channel monitoring)
+*   **FIX**: Channel monitor now correctly reads channel URL from Slot 2 input field (was reading wrong ID)
+*   **FIX**: Registered missing `taics_save_video_data` AJAX handler (fixed "Bad Request" console errors)
+*   **IMPROVED**: YouTube @handle URL scraping with additional regex patterns (externalChannelId, browseId)
+*   **FIX**: PHPCS warnings resolved in class-ajax-handler.php and class-channel-monitor.php
 
 = 4.1.0 (2026-02-24) =
 *   **FIX**: Mode 5 (AI + Video Channel Context) - channel videos and metadata now properly forwarded to AI prompt
