@@ -99,7 +99,7 @@ if ($taics_history_query->have_posts()) {
             'status' => $taics_post_status,
             'edit_link' => get_edit_post_link($taics_post_id),
             'view_link' => get_permalink($taics_post_id),
-            'excerpt' => wp_trim_words(get_the_content(), 20),
+            'excerpt' => wp_trim_words(get_the_content(), 75),
             'category' => $taics_category_name,
             'ai_provider' => $taics_ai_provider,
             'is_ai_generated' => $taics_is_ai_generated

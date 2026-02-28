@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.2] - 2026-02-28
+
+### Fixed
+- **AI Content Truncation**: Articles no longer cut off mid-sentence/mid-word for non-English languages (Serbian, Croatian, Bosnian, etc.). Root cause: non-English text uses 2–2.5 tokens per word vs ~1.3 for English, plus HTML tag overhead — the `word_count * 3` formula was too low.
+
+### Improved
+- **`max_tokens` Multiplier**: Increased from `word_count × 3` to `word_count × 5` across all 9 AI providers — provides enough headroom for any language and HTML markup:
+  - Short (400 words): 1,200 → 2,000 tokens
+  - Medium (650 words): 1,950 → 3,250 tokens
+  - Long (1,000 words): 3,000 → 5,000 tokens
+  - Extended (1,500 words): 4,500 → 7,500 tokens
+- **API Request Timeout**: Increased from 60s to 120s for all generation calls — prevents timeouts for longer content with slower models
+
+### Providers Updated
+OpenAI, Anthropic, Google (Gemini), DeepSeek, Cohere, Groq, Together AI, Mistral, GLM
+
+---
+
 ## [4.1.1] - 2026-02-28
 
 ### Removed

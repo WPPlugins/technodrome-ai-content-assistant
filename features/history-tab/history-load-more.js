@@ -206,7 +206,7 @@
                         </div>
                     </div>
                     <div class="taics-item-excerpt">
-                        <p>${item.excerpt}</p>
+                        <p><em style="font-size:11px;color:#888;">Preview (first 75 words):</em><br>${item.excerpt}</p>
                     </div>
                 </div>
                 <div class="taics-item-actions">

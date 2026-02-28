@@ -16,7 +16,7 @@ class TAICS_Provider_Openai {
         $request_data = array(
             'model' => $args['model'] ?: 'gpt-4o',
             'messages' => array(array('role' => 'user', 'content' => $prompt)),
-            'max_tokens' => intval($args['word_count']) * 3, // Increased from *2 to *3 for complete content
+            'max_tokens' => intval($args['word_count']) * 5, // v4.1.2: Increased from *3 to *5 for non-English languages
             'temperature' => 0.7
         );
 
@@ -26,7 +26,7 @@ class TAICS_Provider_Openai {
                 'Content-Type' => 'application/json'
             ),
             'body' => json_encode($request_data),
-            'timeout' => 60
+            'timeout' => 120
         ));
 
         $body = wp_remote_retrieve_body($response);
@@ -160,10 +160,10 @@ class TAICS_Provider_Anthropic {
         $prompt = TAICS_Content_Generator::build_prompt($args);
         $request_data = array(
             'model' => $args['model'] ?: 'claude-3-5-sonnet-20241022',
-            'max_tokens' => intval($args['word_count']) * 3, // Increased from *2 to *3 for complete content
+            'max_tokens' => intval($args['word_count']) * 5, // v4.1.2: Increased from *3 to *5 for non-English languages
             'messages' => array(array('role' => 'user', 'content' => $prompt))
         );
-        
+
         $response = wp_remote_post('https://api.anthropic.com/v1/messages', array(
             'headers' => array(
                 'x-api-key' => $args['api_key'],
@@ -171,7 +171,7 @@ class TAICS_Provider_Anthropic {
                 'anthropic-version' => '2023-06-01'
             ),
             'body' => json_encode($request_data),
-            'timeout' => 60
+            'timeout' => 120
         ));
         
         $body = wp_remote_retrieve_body($response);
@@ -238,17 +238,17 @@ class TAICS_Provider_Google {
             'contents' => array(array('parts' => array(array('text' => $prompt)))),
             'generationConfig' => array(
                 'temperature' => 0.7,
-                'maxOutputTokens' => intval($args['word_count']) * 3 // Increased from *2 to *3 for complete content
+                'maxOutputTokens' => intval($args['word_count']) * 5 // v4.1.2: Increased from *3 to *5 for non-English languages
             )
         );
         
         $model = $args['model'] ?: 'gemini-1.5-pro';
         $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . $model . ':generateContent?key=' . $args['api_key'];
-        
+
         $response = wp_remote_post($url, array(
             'headers' => array('Content-Type' => 'application/json'),
             'body' => json_encode($request_data),
-            'timeout' => 60
+            'timeout' => 120
         ));
         
         if (is_wp_error($response)) {
@@ -332,17 +332,17 @@ class TAICS_Provider_Deepseek {
         $request_data = array(
             'model' => $args['model'] ?: 'deepseek-chat',
             'messages' => array(array('role' => 'user', 'content' => $prompt)),
-            'max_tokens' => intval($args['word_count']) * 3, // Increased from *2 to *3 for complete content
+            'max_tokens' => intval($args['word_count']) * 5, // v4.1.2: Increased from *3 to *5 for non-English languages
             'temperature' => 0.7
         );
-        
+
         $response = wp_remote_post('https://api.deepseek.com/v1/chat/completions', array(
             'headers' => array(
                 'Authorization' => 'Bearer ' . $args['api_key'],
                 'Content-Type' => 'application/json'
             ),
             'body' => json_encode($request_data),
-            'timeout' => 60
+            'timeout' => 120
         ));
         
         $body = wp_remote_retrieve_body($response);
@@ -415,17 +415,17 @@ class TAICS_Provider_Cohere {
         $request_data = array(
             'model' => $args['model'] ?: 'command-r-plus',
             'message' => $prompt,
-            'max_tokens' => intval($args['word_count']) * 3, // Increased from *2 to *3 for complete content
+            'max_tokens' => intval($args['word_count']) * 5, // v4.1.2: Increased from *3 to *5 for non-English languages
             'temperature' => 0.7
         );
-        
+
         $response = wp_remote_post('https://api.cohere.ai/v1/chat', array(
             'headers' => array(
                 'Authorization' => 'Bearer ' . $args['api_key'],
                 'Content-Type' => 'application/json'
             ),
             'body' => json_encode($request_data),
-            'timeout' => 60
+            'timeout' => 120
         ));
         
         $body = wp_remote_retrieve_body($response);
@@ -499,7 +499,7 @@ class TAICS_Provider_Groq {
         $request_data = array(
             'model' => $args['model'] ?: 'llama-3.3-70b-versatile',
             'messages' => array(array('role' => 'user', 'content' => $prompt)),
-            'max_tokens' => intval($args['word_count']) * 3,
+            'max_tokens' => intval($args['word_count']) * 5, // v4.1.2: Increased from *3 to *5 for non-English languages
             'temperature' => 0.7
         );
 
@@ -509,7 +509,7 @@ class TAICS_Provider_Groq {
                 'Content-Type' => 'application/json'
             ),
             'body' => json_encode($request_data),
-            'timeout' => 60
+            'timeout' => 120
         ));
 
         $body = wp_remote_retrieve_body($response);
@@ -583,7 +583,7 @@ class TAICS_Provider_Together {
         $request_data = array(
             'model' => $args['model'] ?: 'meta-llama/Meta-Llama-3.1-405B-Instruct',
             'messages' => array(array('role' => 'user', 'content' => $prompt)),
-            'max_tokens' => intval($args['word_count']) * 3,
+            'max_tokens' => intval($args['word_count']) * 5, // v4.1.2: Increased from *3 to *5 for non-English languages
             'temperature' => 0.7
         );
 
@@ -593,7 +593,7 @@ class TAICS_Provider_Together {
                 'Content-Type' => 'application/json'
             ),
             'body' => json_encode($request_data),
-            'timeout' => 60
+            'timeout' => 120
         ));
 
         $body = wp_remote_retrieve_body($response);
@@ -678,7 +678,7 @@ class TAICS_Provider_Mistral {
         $request_data = array(
             'model' => $args['model'] ?: 'mistral-large-latest',
             'messages' => array(array('role' => 'user', 'content' => $prompt)),
-            'max_tokens' => intval($args['word_count']) * 3,
+            'max_tokens' => intval($args['word_count']) * 5, // v4.1.2: Increased from *3 to *5 for non-English languages
             'temperature' => 0.7
         );
 
@@ -688,7 +688,7 @@ class TAICS_Provider_Mistral {
                 'Content-Type' => 'application/json'
             ),
             'body' => json_encode($request_data),
-            'timeout' => 60
+            'timeout' => 120
         ));
 
         $body = wp_remote_retrieve_body($response);
@@ -765,7 +765,7 @@ class TAICS_Provider_GLM {
             'messages' => array(
                 array('role' => 'user', 'content' => $prompt)
             ),
-            'max_tokens' => intval($args['word_count']) * 3,
+            'max_tokens' => intval($args['word_count']) * 5, // v4.1.2: Increased from *3 to *5 for non-English languages
             'temperature' => 0.7
         );
 
@@ -775,7 +775,7 @@ class TAICS_Provider_GLM {
                 'Content-Type' => 'application/json'
             ),
             'body' => json_encode($request_data),
-            'timeout' => 60
+            'timeout' => 120
         ));
 
         $body = wp_remote_retrieve_body($response);

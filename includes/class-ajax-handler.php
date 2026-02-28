@@ -987,7 +987,7 @@ class TAICS_Ajax_Handler {
                     'status' => esc_html($status),
                     'edit_link' => esc_url(get_edit_post_link($post_id)),
                     'view_link' => esc_url(get_permalink($post_id)),
-                    'excerpt' => esc_html(wp_trim_words(get_the_content(), 25)),
+                    'excerpt' => esc_html(wp_trim_words(get_the_content(), 75)),
                 ];
             }
             wp_reset_postdata();
