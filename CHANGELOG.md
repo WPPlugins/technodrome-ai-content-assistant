@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.4] - 2026-03-21
+
+### Fixed
+- **Profile Image Preview Race Condition**: Images now display immediately on profile load — `renderExistingPhotos()` re-renders data stored before `$container` was initialized, skipping `loadPhotosFromUserMeta()` which was overwriting profile data
+
+### Security
+- **Nonce Removed from Console**: `console.log` exposing nonce value via `this.getNonce()` removed from autosave flow
+- **Nonce Verification Standardized**: `ajax_autosave_profile()` now uses `check_ajax_referer()` consistent with all other handlers
+
+### Cleanup
+- Removed duplicate `isProfileSwitching` guard (unreachable dead code after first `return`)
+- Removed unused `collectLayoutTemplateData()` function (superseded by `collectLayoutTemplateDataWithCanvas()`)
+- Removed unused `collectLayoutTemplateDataDirectly()` function (old DOM-based approach, never called)
+- Removed commented-out save button event listener block
+
+---
+
 ## [4.1.3] - 2026-02-28
 
 ### Added

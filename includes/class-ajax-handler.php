@@ -448,18 +448,8 @@ class TAICS_Ajax_Handler {
                 return;
             }
 
-            // Nonce verification - iz $_POST jer je FormData
-            if (empty($_POST['nonce'])) {
-                wp_send_json_error(array('message' => 'Nonce missing'));
-                return;
-            }
-
-            $nonce_result = wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'taics_ajax_nonce');
-
-            if (!$nonce_result) {
-                wp_send_json_error(array('message' => 'Security verification failed'));
-                return;
-            }
+            // Nonce verification
+            check_ajax_referer('taics_ajax_nonce', 'nonce');
 
             // Permission check
             if (!current_user_can('edit_posts')) {

@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 4.1.3
+Stable tag: 4.1.4
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,14 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 4.  Start generating AI content!
 
 == Changelog ==
+
+= 4.1.4 (2026-03-21) =
+*   **FIX**: Profile image preview now displays immediately on profile load (race condition fixed)
+*   **SECURITY**: Removed nonce value from browser console logs
+*   **SECURITY**: Standardized nonce verification to check_ajax_referer() in autosave handler
+*   **CLEANUP**: Removed duplicate isProfileSwitching guard (unreachable dead code)
+*   **CLEANUP**: Removed unused collectLayoutTemplateData() and collectLayoutTemplateDataDirectly() functions
+*   **CLEANUP**: Removed commented-out save button event listener
 
 = 4.1.3 (2026-02-28) =
 *   **NEW**: Blue gradient footer (navy → blue) — light and dark mode

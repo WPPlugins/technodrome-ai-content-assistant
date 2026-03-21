@@ -47,13 +47,6 @@
             $('.taics-profile-btn-wide').off('click.taics-profile');
             $('.taics-profile-btn-wide').on('click.taics-profile', this.handleProfileClick.bind(this));
 
-            // AUTOSAVE REVOLUCIJA: Save dugme je uklonjeno - AutoSave sistem je aktivan
-            // Komentarišem event listener jer više nije potreban
-            // Sve izmene se automatski čuvaju u profil kroz AutoSave sistem
-            /*
-            $('#taics-save-profile-btn').off('click.taics-save-profile');
-            $('#taics-save-profile-btn').on('click.taics-save-profile', this.handleSaveProfileClick.bind(this));
-            */
 
             // AutoSave Revolution v3.4.0 - Event listeners na svim poljima
             $('#taics-ai-provider').on('change.autosave', () => this.autoSaveField('ai_settings.ai_provider'));
@@ -698,23 +691,6 @@
             return sources;
         },
 
-        collectLayoutTemplateData: function() {
-            // Get template ID from TAICS_Template_Selector module
-            const templateId = window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function'
-                ? window.TAICS_Template_Selector.getValue()
-                : ($('input[name="layout_template"]:checked').val() || '1');
-
-            // Get photos from TAICS_Photo_Positions module
-            const photos = window.TAICS_Photo_Positions && typeof window.TAICS_Photo_Positions.getValue === 'function'
-                ? window.TAICS_Photo_Positions.getValue()
-                : [];
-
-            return {
-                template_id: parseInt(templateId),
-                photos: photos
-            };
-        },
-
         collectLayoutTemplateDataWithCanvas: function() {
             // Get template ID from TAICS_Template_Selector module
             const templateId = window.TAICS_Template_Selector && typeof window.TAICS_Template_Selector.getValue === 'function'
@@ -744,29 +720,6 @@
                 photos: photos,
                 videos: videos,
                 advanced_template_canvas: advancedTemplateData
-            };
-        },
-
-        collectLayoutTemplateDataDirectly: function() {
-            const templateId = $('input[name="taics-template"]:checked').val() || '1';
-            const photos = [];
-
-            $('.taics-photo-upload-slot.has-photo').each(function() {
-                const $slot = $(this);
-                const slotData = {
-                    slot: parseInt($slot.data('slot'), 10),
-                    id: parseInt($slot.data('id'), 10) || 0,
-                    url: $slot.find('img').attr('src') || '',
-                    alt: $slot.find('img').attr('alt') || ''
-                };
-                if (slotData.url) {
-                    photos.push(slotData);
-                }
-            });
-
-            return {
-                template_id: parseInt(templateId, 10),
-                photos: photos
             };
         },
 
@@ -874,12 +827,6 @@
                 return;
             }
             
-            // v4.0.5 KRITIČNO FIX: Preskoči AutoSave ako se trenutno menja profil
-            // Bez ovoga, AutoSave će biti triggeran sa starim podacima pre nego što se novi profil učita
-            if (this.isProfileSwitching) {
-                console.log('TAICS: AutoSave skipped - profile switching in progress');
-                return;
-            }
 
             // Sačuvaj koje polje je izmenjeno (za specifičnu notifikaciju)
             this.lastChangedField = fieldPath;
@@ -914,7 +861,6 @@
             formData.append('profile_data', JSON.stringify(profileData));
             formData.append('changed_field', changedField);
 
-            console.log('TAICS AutoSave - Nonce value:', this.getNonce());
             console.log('TAICS AutoSave - Profile number:', this.activeProfile);
             console.log('TAICS AutoSave - Field changed:', changedField);
 
