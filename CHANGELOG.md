@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.5] - 2026-04-10
+
+### Security
+- **Autosave Nonce Fix**: Nonce verification now runs BEFORE any data processing in `handle_autosave_profile()` — prevents unauthenticated data parsing
+- **Clear Cache Nonce Fix**: `handle_clear_model_cache()` now uses `taics_ajax_nonce` consistently with all other handlers (was using non-existent `taics_footer_nonce`)
+
+### Added
+- **3 New Video Platforms**: BiliBili, Dailymotion, and Rumble support in Video Manager (embed, validation, metadata, platform detection) — now matches Joomla's 8-platform support
+- **Dynamic Model Loading**: Models are now fetched dynamically from provider APIs (OpenAI, DeepSeek, Groq, Mistral) with automatic fallback to hardcoded lists
+- **Video Description in AI Context**: Video description from YouTube RSS is now passed to AI prompt for richer article generation in Channel Monitor mode
+- **Channel Monitor Metadata**: `generate_article()` now passes full `video_context_metadata` (platform, author, title, description) to Content Generator
+
+### Changed
+- **Unified Model Source**: `get_ai_models()` in main plugin file now delegates to `TAICS_Model_Manager::get_all_models()` — single source of truth, no more duplicate model lists
+- **Inline CSS Removed**: Demo notice and video attribution sections now use external CSS classes (`.taics-demo-notice`, `.taics-video-attribution`) instead of inline styles
+
+### Removed
+- **Dead Code**: Removed 4 unused `example_translation_function_1/2/3/4` methods from Content Generator
+
+---
+
 ## [4.1.4] - 2026-03-21
 
 ### Fixed

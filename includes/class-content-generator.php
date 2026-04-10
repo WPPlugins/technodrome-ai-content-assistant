@@ -88,6 +88,10 @@ class TAICS_Content_Generator {
         if (!empty($args['channel_description'])) {
             $generation_args['channel_description'] = $args['channel_description'];
         }
+        // v4.1.5: Pass video description for richer AI context
+        if (!empty($args['video_description'])) {
+            $generation_args['video_description'] = $args['video_description'];
+        }
 
         // CRITICAL FIX v3.4.2: Merge photos, videos, layout_template, and web_sources from AJAX args
         // These may have been updated from the frontend and shouldn't be lost
@@ -458,9 +462,9 @@ class TAICS_Content_Generator {
      * Get demo notice
      */
     private static function get_demo_notice() {
-        return "\n\n<div class=\"taics-demo-notice\" style=\"background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; margin: 25px 0; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);\">" .
-               "<p style=\"margin: 0; font-size: 16px; line-height: 1.5;\"><strong><i class=\"fas fa-magic\" style=\"margin-right: 8px;\"></i>Enhanced Demo Content</strong></p>" .
-               "<p style=\"margin: 10px 0 0 0; font-size: 14px; opacity: 0.9;\">This content was generated using Technodrome AI's Enhanced Demo System with smart templates and contextual analysis. For real AI-powered content generation with your custom settings, configure an AI provider with your API key.</p>" .
+        return "\n\n<div class=\"taics-demo-notice\">" .
+               "<p class=\"taics-demo-notice-title\"><strong>Enhanced Demo Content</strong></p>" .
+               "<p class=\"taics-demo-notice-text\">This content was generated using Technodrome AI's Enhanced Demo System with smart templates and contextual analysis. For real AI-powered content generation with your custom settings, configure an AI provider with your API key.</p>" .
                "</div>";
     }
 
@@ -499,7 +503,8 @@ class TAICS_Content_Generator {
             'headings'                => $args['content_rules']['headings'] ?? '',
             'guidelines'              => $args['content_rules']['guidelines'] ?? '',
             'web_sources'             => $args['content_rules']['web_sources'] ?? array(),
-            'video_context_metadata'   => $args['video_context_metadata'] ?? array() // v3.9.0: Video Context
+            'video_context_metadata'   => $args['video_context_metadata'] ?? array(), // v3.9.0: Video Context
+            'video_description'        => $args['video_description'] ?? '' // v4.1.5: Video description for richer context
         );
 
         try {
@@ -599,24 +604,28 @@ class TAICS_Content_Generator {
             $video_author = !empty($args['video_context_metadata']['video_author']) ? $args['video_context_metadata']['video_author'] : '';
             $channel_name = !empty($args['video_channel_metadata']['channel_name']) ? $args['video_channel_metadata']['channel_name'] : '';
             
-            $content .= "\n\n<div class='video-source-attribution' style='background: #f0f0f1; padding: 15px; margin: 20px 0; border-left: 4px solid #2271b1; border-radius: 4px;'>";
-            $content .= "<p style='margin: 0 0 10px 0;'><strong>📺 Source:</strong> " . esc_html($video_platform) . "</p>";
+            $content .= "
+
+<div class='taics-video-attribution'>";
+            $content .= "<p><strong>📺 Source:</strong> " . esc_html($video_platform) . "</p>";
             if (!empty($channel_name)) {
-                $content .= "<p style='margin: 0 0 10px 0;'><strong>👤 Channel:</strong> " . esc_html($channel_name) . "</p>";
+                $content .= "<p><strong>👤 Channel:</strong> " . esc_html($channel_name) . "</p>";
             } elseif (!empty($video_author)) {
-                $content .= "<p style='margin: 0 0 10px 0;'><strong>👤 Creator:</strong> " . esc_html($video_author) . "</p>";
+                $content .= "<p><strong>👤 Creator:</strong> " . esc_html($video_author) . "</p>";
             }
-            $content .= "<p style='margin: 0 0 10px 0;'><strong>🎬 Original:</strong> <a href='" . esc_url($args['video_url']) . "' target='_blank' rel='noopener noreferrer'>Watch Video</a></p>";
+            $content .= "<p><strong>🎬 Original:</strong> <a href='" . esc_url($args['video_url']) . "' target='_blank' rel='noopener noreferrer'>Watch Video</a></p>";
             $content .= "</div>";
         } elseif ($generation_mode === 'ai_with_video_context' && !empty($args['video_context_metadata'])) {
             // Legacy support
             $video_context = $args['video_context_metadata'];
-            $content .= "\n\n<div class='video-source-attribution' style='background: #f0f0f1; padding: 15px; margin: 20px 0; border-left: 4px solid #2271b1; border-radius: 4px;'>";
-            $content .= "<p style='margin: 0 0 10px 0;'><strong>📺 Video Source:</strong> " . esc_html($video_context['video_platform']) . "</p>";
-            $content .= "<p style='margin: 0 0 10px 0;'><strong>👤 Creator:</strong> " . esc_html($video_context['video_author']) . "</p>";
-            $content .= "<p style='margin: 0 0 10px 0;'><strong>🎬 Original Video:</strong> <a href='" . esc_url($video_context['video_url']) . "' target='_blank' rel='noopener noreferrer'>Watch</a></p>";
+            $content .= "
+
+<div class='taics-video-attribution'>";
+            $content .= "<p><strong>📺 Video Source:</strong> " . esc_html($video_context['video_platform']) . "</p>";
+            $content .= "<p><strong>👤 Creator:</strong> " . esc_html($video_context['video_author']) . "</p>";
+            $content .= "<p><strong>🎬 Original Video:</strong> <a href='" . esc_url($video_context['video_url']) . "' target='_blank' rel='noopener noreferrer'>Watch</a></p>";
             if (!empty($video_context['video_title'])) {
-                $content .= "<p style='margin: 0;'><strong>📝 Based on:</strong> " . esc_html($video_context['video_title']) . "</p>";
+                $content .= "<p><strong>📝 Based on:</strong> " . esc_html($video_context['video_title']) . "</p>";
             }
             $content .= "</div>";
         }
@@ -689,7 +698,15 @@ class TAICS_Content_Generator {
                 $prompt .= "Platform: {$video_context['video_platform']}\n";
                 $prompt .= "Creator: {$video_context['video_author']}\n";
                 $prompt .= "Video Title: {$video_context['video_title']}\n";
-                $prompt .= "Video URL: {$video_context['video_url']}\n\n";
+                $prompt .= "Video URL: {$video_context['video_url']}\n";
+                // v4.1.5: Include video description for richer AI context
+                if (!empty($args['video_description'])) {
+                    $desc = sanitize_textarea_field($args['video_description']);
+                    if (!empty($desc)) {
+                        $prompt .= "Video Description: {$desc}\n";
+                    }
+                }
+                $prompt .= "\n";
             }
 
             // v4.0.7: Channel metadata i channel videos za Mode 5
@@ -1325,26 +1342,6 @@ class TAICS_Content_Generator {
     }
 
     /**
-     * Additional translation functions for proper WordPress compliance
-     */
-    public static function example_translation_function_1() {
-        return esc_html__('Content generated successfully!', 'technodrome-ai-content-assistant');
-    }
-
-    public static function example_translation_function_2() {
-        return esc_html__('Using model', 'technodrome-ai-content-assistant');
-    }
-
-    public static function example_translation_function_3() {
-        return esc_html__('Processing your request', 'technodrome-ai-content-assistant');
-    }
-
-    public static function example_translation_function_4() {
-        /** translators: message when no content returned from AI */
-        return esc_html__('No content generated.', 'technodrome-ai-content-assistant');
-    }
-
-    /**
      * Generate content ONLY, without creating a post.
      * Returns the raw HTML content.
      * This is ideal for scheduled posts where the post already exists.
@@ -1390,7 +1387,8 @@ class TAICS_Content_Generator {
             'generation_mode' => $args['generation_mode'] ?? 'ai_only',
             'headings'        => $args['content_rules']['headings'] ?? '',
             'guidelines'      => $args['content_rules']['guidelines'] ?? '',
-            'web_sources'     => $args['content_rules']['web_sources'] ?? array()
+            'web_sources'     => $args['content_rules']['web_sources'] ?? array(),
+            'video_description' => $args['video_description'] ?? '' // v4.1.5
         );
 
         try {

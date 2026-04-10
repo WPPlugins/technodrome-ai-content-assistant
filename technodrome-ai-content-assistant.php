@@ -3,7 +3,7 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 4.1.4
+ * Version: 4.1.5
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -29,7 +29,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('TAICS_VERSION', '4.1.4');
+define('TAICS_VERSION', '4.1.5');
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -40,19 +40,19 @@ define('TAICS_MIN_PHP_VERSION', '8.0');
 /**
  * Main plugin class
  */
-class TechnodromeAIContentAssistant {
+class TAICS_Plugin {
 
     /**
      * Plugin instance
      *
-     * @var TechnodromeAIContentAssistant
+     * @var TAICS_Plugin
      */
     private static $instance = null;
 
     /**
      * Get plugin instance
      *
-     * @return TechnodromeAIContentAssistant
+     * @return TAICS_Plugin
      */
     public static function get_instance() {
         if (null === self::$instance) {
@@ -695,6 +695,7 @@ class TechnodromeAIContentAssistant {
         );
     }
 
+
     /**
      * Plugin activation
      */
@@ -896,7 +897,7 @@ function taics_uninstall() {
  * Initialize plugin
  */
 function taics_init() {
-    return TechnodromeAIContentAssistant::get_instance();
+    return TAICS_Plugin::get_instance();
 }
 
 // Initialize the plugin

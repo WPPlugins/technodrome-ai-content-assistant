@@ -260,6 +260,20 @@ class TAICS_Channel_Monitor {
         $generation_args['video_url']       = $video_url;
         $generation_args['publish']         = $monitor['publish'];
 
+        // v4.1.5: Pass video_context_metadata so AI gets video title, platform, author info
+        $generation_args['video_context_metadata'] = array(
+            'video_url'      => $video_url,
+            'video_platform' => $video['video_platform'] ?? 'unknown',
+            'video_id'       => $video['video_id'] ?? '',
+            'video_title'    => $video_title,
+            'video_author'   => $video['video_author'] ?? 'Unknown',
+        );
+
+        // v4.1.5: Pass video description if available (from YouTube RSS)
+        if ( ! empty( $video['description'] ) ) {
+            $generation_args['video_description'] = sanitize_textarea_field( $video['description'] );
+        }
+
         // Ensure AI provider/key are at top level (same as scheduler pattern)
         if ( isset( $profile['ai_settings'] ) ) {
             $generation_args['ai_provider'] = $profile['ai_settings']['ai_provider'] ?? 'demo';

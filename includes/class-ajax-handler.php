@@ -107,6 +107,15 @@ class TAICS_Ajax_Handler {
                             $profile_data[$key][$layout_key] = is_string($layout_value) ? sanitize_text_field($layout_value) : $layout_value;
                         }
                     }
+                } elseif ($key === 'content_rules' && is_array($value)) {
+                    // Let the Profile Manager's sanitize_content_rules handle this
+                    $profile_data[$key] = $value;
+                } elseif ($key === 'ai_image' && is_array($value)) {
+                    // Preserve ai_image structure
+                    $profile_data[$key] = $value;
+                } elseif ($key === 'extras' && is_array($value)) {
+                    // Preserve extras structure
+                    $profile_data[$key] = $value;
                 } else {
                     $profile_data[$key] = map_deep($value, 'sanitize_text_field');
                 }
@@ -424,6 +433,15 @@ class TAICS_Ajax_Handler {
      * Koristi se sa frontend AutoSave sistemom (debouncing, 500ms).
      */
     public static function handle_autosave_profile(): void {
+        // v4.1.5 FIX: Nonce verification FIRST, before any data processing
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+
+        // Permission check
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
+            return;
+        }
+
         try {
             // FORMDATA approach - izbegava .htaccess probleme sa JSON
             $input_data = array();
@@ -445,15 +463,6 @@ class TAICS_Ajax_Handler {
                 }
             } else {
                 wp_send_json_error(array('message' => 'Profile data missing'));
-                return;
-            }
-
-            // Nonce verification
-            check_ajax_referer('taics_ajax_nonce', 'nonce');
-
-            // Permission check
-            if (!current_user_can('edit_posts')) {
-                wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
                 return;
             }
 
@@ -1248,11 +1257,18 @@ class TAICS_Ajax_Handler {
         }
 
         try {
-            // v4.2.0: Use Model Manager for hardcoded models (no API calls)
+            // v4.1.5: Use Model Manager — try dynamic first, fallback to hardcoded
             require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
 
-            // Get hardcoded models from Model Manager
-            $models = TAICS_Model_Manager::get_hardcoded_models($provider);
+            // Try dynamic loading if API key provided
+            $api_key = isset($_POST['api_key']) ? sanitize_text_field(wp_unslash($_POST['api_key'])) : '';
+            if (!empty($api_key)) {
+                $models = TAICS_Model_Manager::get_dynamic_models($provider, $api_key);
+                $source = 'dynamic';
+            } else {
+                $models = TAICS_Model_Manager::get_hardcoded_models($provider);
+                $source = 'hardcoded';
+            }
 
             if (empty($models)) {
                 wp_send_json_error(esc_html__('No models available for this provider', 'technodrome-ai-content-assistant'));
@@ -1264,7 +1280,7 @@ class TAICS_Ajax_Handler {
                 'provider' => $provider,
                 'api_valid' => true,
                 'cached' => false,
-                'source' => 'hardcoded' // v4.2.0: Indicate models are from hardcoded list
+                'source' => $source // v4.1.5: 'dynamic' or 'hardcoded'
             ]);
 
         } catch (Exception $e) {
@@ -1280,14 +1296,10 @@ class TAICS_Ajax_Handler {
      * @return void
      */
     public static function handle_clear_model_cache(): void {
-        // Security check - using footer nonce
-        if (!check_ajax_referer('taics_footer_nonce', 'nonce', false)) {
-            wp_send_json_error(array('message' => 'Security check failed'));
-            return;
-        }
+        // v4.1.5 FIX: Use taics_ajax_nonce consistently (same as all other handlers)
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
 
-        // Check user permissions
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can('edit_posts')) {
             wp_send_json_error(array('message' => 'Insufficient permissions'));
             return;
         }

@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 4.1.4
+Stable tag: 4.1.5
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,17 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 4.  Start generating AI content!
 
 == Changelog ==
+
+= 4.1.5 (2026-04-10) =
+*   **SECURITY**: Autosave nonce verification moved before data processing
+*   **SECURITY**: Clear cache handler now uses correct nonce (taics_ajax_nonce)
+*   **NEW**: BiliBili, Dailymotion, Rumble video platform support (8 platforms total)
+*   **NEW**: Dynamic AI model loading from provider APIs with hardcoded fallback
+*   **NEW**: Video description passed to AI for richer article context
+*   **NEW**: Channel Monitor passes full video metadata to Content Generator
+*   **IMPROVED**: Unified model list — single source in Model Manager (no more duplicates)
+*   **IMPROVED**: Demo notice and video attribution use CSS classes instead of inline styles
+*   **REMOVED**: 4 unused example_translation_function methods
 
 = 4.1.4 (2026-03-21) =
 *   **FIX**: Profile image preview now displays immediately on profile load (race condition fixed)

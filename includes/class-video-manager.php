@@ -25,7 +25,7 @@ class TAICS_Video_Manager {
     /**
      * Video slots configuration
      */
-    private $video_slots = 2; // 2 video slots as requested
+    private $video_slots = 3; // 3 video slots as requested
 
     /**
      * Get plugin instance
@@ -177,6 +177,24 @@ class TAICS_Video_Manager {
             return '<div class="taics-video-embed"><blockquote class="instagram-media" data-instgrm-permalink="' . esc_url($url) . '"><a href="' . esc_url($url) . '"></a></blockquote></div>';
         }
 
+        // BiliBili
+        if (preg_match('/bilibili\.com\/video\/(BV[0-9A-Za-z]{9,12})/', $url, $match)) {
+            $bvid = $match[1];
+            return '<div class="taics-video-embed"><iframe src="https://player.bilibili.com/player.html?bvid=' . $bvid . '" width="100%" height="450" frameborder="0" allowfullscreen></iframe></div>';
+        }
+
+        // Dailymotion
+        if (preg_match('/dailymotion\.com\/video\/([a-zA-Z0-9]+)/', $url, $match)) {
+            $video_id = $match[1];
+            return '<div class="taics-video-embed"><iframe src="https://www.dailymotion.com/embed/video/' . $video_id . '" width="100%" height="450" frameborder="0" allowfullscreen></iframe></div>';
+        }
+
+        // Rumble
+        if (preg_match('/rumble\.com\/([a-zA-Z0-9\-\.]+)/', $url, $match)) {
+            $video_slug = $match[1];
+            return '<div class="taics-video-embed"><iframe src="https://rumble.com/embed/' . $video_slug . '" width="100%" height="450" frameborder="0" allowfullscreen></iframe></div>';
+        }
+
         // Generic iframe embed
         if (strpos($url, 'embed') !== false || strpos($url, 'player') !== false) {
             return '<div class="taics-video-embed"><iframe src="' . esc_url($url) . '" width="100%" height="450" frameborder="0" allowfullscreen></iframe></div>';
@@ -230,7 +248,10 @@ class TAICS_Video_Manager {
             'tiktok.com',
             'twitter.com',
             'x.com',
-            'instagram.com'
+            'instagram.com',
+            'bilibili.com',
+            'dailymotion.com',
+            'rumble.com'
         );
 
         $url_parsed = wp_parse_url($url);
@@ -304,6 +325,21 @@ class TAICS_Video_Manager {
             if (preg_match('/instagram\.com\/p\/([^\/]+)/', $url, $match)) {
                 $metadata['video_id'] = $match[1];
             }
+        } elseif (strpos($url, 'bilibili.com') !== false) {
+            $metadata['platform'] = 'bilibili';
+            if (preg_match('/bilibili\.com\/video\/(BV[0-9A-Za-z]{9,12})/', $url, $match)) {
+                $metadata['video_id'] = $match[1];
+            }
+        } elseif (strpos($url, 'dailymotion.com') !== false) {
+            $metadata['platform'] = 'dailymotion';
+            if (preg_match('/dailymotion\.com\/video\/([a-zA-Z0-9]+)/', $url, $match)) {
+                $metadata['video_id'] = $match[1];
+            }
+        } elseif (strpos($url, 'rumble.com') !== false) {
+            $metadata['platform'] = 'rumble';
+            if (preg_match('/rumble\.com\/([a-zA-Z0-9\-\.]+)/', $url, $match)) {
+                $metadata['video_id'] = $match[1];
+            }
         }
 
         return $metadata;
@@ -320,7 +356,10 @@ class TAICS_Video_Manager {
             'vimeo' => 'Vimeo',
             'tiktok' => 'TikTok',
             'twitter' => 'Twitter/X',
-            'instagram' => 'Instagram'
+            'instagram' => 'Instagram',
+            'bilibili' => 'BiliBili',
+            'dailymotion' => 'Dailymotion',
+            'rumble' => 'Rumble'
         );
     }
 
@@ -345,8 +384,13 @@ class TAICS_Video_Manager {
                 // Twitter doesn't have a direct embed URL format like others
                 return 'https://twitter.com/i/status/' . $video_id;
             case 'instagram':
-                // Instagram doesn't have a direct embed URL format like others
                 return 'https://www.instagram.com/p/' . $video_id;
+            case 'bilibili':
+                return 'https://player.bilibili.com/player.html?bvid=' . $video_id;
+            case 'dailymotion':
+                return 'https://www.dailymotion.com/embed/video/' . $video_id;
+            case 'rumble':
+                return 'https://rumble.com/embed/' . $video_id;
             default:
                 return '';
         }

@@ -215,4 +215,146 @@ class TAICS_Model_Manager {
 
         return $all_models;
     }
+
+
+    /**
+     * v4.1.5: Fetch models dynamically from provider API
+     * Falls back to hardcoded models if API call fails
+     *
+     * @param string $provider Provider name
+     * @param string $api_key API key for the provider
+     * @return array List of models
+     */
+    public static function get_dynamic_models($provider, $api_key = '') {
+        if (empty($api_key) || $provider === 'demo') {
+            return self::get_hardcoded_models($provider);
+        }
+
+        $models = array();
+
+        switch ($provider) {
+            case 'openai':
+                $models = self::fetch_provider_models(
+                    'https://api.openai.com/v1/models',
+                    $api_key,
+                    array('Authorization: Bearer ' . $api_key),
+                    function($data) {
+                        $models = array();
+                        if (isset($data['data']) && is_array($data['data'])) {
+                            foreach ($data['data'] as $model) {
+                                if (isset($model['id'])) {
+                                    $id = $model['id'];
+                                    if (strpos($id, 'gpt') !== false || strpos($id, 'o1') !== false || strpos($id, 'o3') !== false) {
+                                        $models[] = array('id' => $id, 'name' => $id);
+                                    }
+                                }
+                            }
+                        }
+                        return $models;
+                    }
+                );
+                break;
+
+            case 'deepseek':
+                $models = self::fetch_provider_models(
+                    'https://api.deepseek.com/models',
+                    $api_key,
+                    array('Authorization: Bearer ' . $api_key),
+                    function($data) {
+                        $models = array();
+                        if (isset($data['data']) && is_array($data['data'])) {
+                            foreach ($data['data'] as $model) {
+                                if (isset($model['id'])) {
+                                    $models[] = array('id' => $model['id'], 'name' => $model['id']);
+                                }
+                            }
+                        }
+                        return $models;
+                    }
+                );
+                break;
+
+            case 'groq':
+                $models = self::fetch_provider_models(
+                    'https://api.groq.com/openai/v1/models',
+                    $api_key,
+                    array('Authorization: Bearer ' . $api_key),
+                    function($data) {
+                        $models = array();
+                        if (isset($data['data']) && is_array($data['data'])) {
+                            foreach ($data['data'] as $model) {
+                                if (isset($model['id'])) {
+                                    $models[] = array('id' => $model['id'], 'name' => $model['id']);
+                                }
+                            }
+                        }
+                        return $models;
+                    }
+                );
+                break;
+
+            case 'mistral':
+                $models = self::fetch_provider_models(
+                    'https://api.mistral.ai/v1/models',
+                    $api_key,
+                    array('Authorization: Bearer ' . $api_key),
+                    function($data) {
+                        $models = array();
+                        if (isset($data['data']) && is_array($data['data'])) {
+                            foreach ($data['data'] as $model) {
+                                if (isset($model['id'])) {
+                                    $models[] = array('id' => $model['id'], 'name' => $model['id']);
+                                }
+                            }
+                        }
+                        return $models;
+                    }
+                );
+                break;
+
+            default:
+                return self::get_hardcoded_models($provider);
+        }
+
+        if (empty($models)) {
+            return self::get_hardcoded_models($provider);
+        }
+
+        return $models;
+    }
+
+    /**
+     * v4.1.5: Generic model fetcher using wp_remote_get
+     *
+     * @param string $url API endpoint URL
+     * @param string $api_key API key
+     * @param array $headers Request headers
+     * @param callable $parser Function to parse response data into models array
+     * @return array List of models or empty array on failure
+     */
+    private static function fetch_provider_models($url, $api_key, $headers, $parser) {
+        $response = wp_remote_get($url, array(
+            'headers' => $headers,
+            'timeout' => 10,
+        ));
+
+        if (is_wp_error($response)) {
+            return array();
+        }
+
+        $http_code = wp_remote_retrieve_response_code($response);
+        if ($http_code !== 200) {
+            return array();
+        }
+
+        $body = wp_remote_retrieve_body($response);
+        $data = json_decode($body, true);
+
+        if (empty($data) || !is_array($data)) {
+            return array();
+        }
+
+        return call_user_func($parser, $data);
+    }
+
 }
