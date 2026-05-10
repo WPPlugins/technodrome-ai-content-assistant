@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 8.0
-Stable tag: 4.1.5
+Stable tag: 4.2.3
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,17 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 4.  Start generating AI content!
 
 == Changelog ==
+
+= 4.2.3 (2026-05-10) =
+*   **FIX**: Anthropic model IDs corrected (claude-opus-4-7, claude-sonnet-4-6, claude-haiku-4-5-20251001)
+*   **NEW**: OpenAI GPT-5.5, GPT-5.4, GPT-5.4 Pro, GPT-5.4 Mini added
+*   **NEW**: Google Gemini 3.1 Pro Preview, Gemini 3.1 Flash-Lite added; Gemini 3 Pro marked deprecated
+*   **NEW**: DeepSeek V4 Pro and V4 Flash added
+*   **NEW**: Cohere Command A 03-2025 added; removed non-existent command-r7 series
+*   **FIX**: Groq Llama 4 model IDs corrected (meta-llama/llama-4-scout-17b-16e-instruct)
+*   **NEW**: Mistral Large 3 (mistral-large-2512), Ministral 14B/8B/3B 2512, Codestral 2501 added
+*   **NEW**: GLM-5.1 and GLM-5-Turbo added
+*   **REFACTOR**: Single Source of Truth — model lists now maintained in one file only (class-model-manager.php)
 
 = 4.1.5 (2026-04-10) =
 *   **SECURITY**: Autosave nonce verification moved before data processing

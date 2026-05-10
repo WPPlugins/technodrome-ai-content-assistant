@@ -6,7 +6,7 @@
  * No online API calls - models are maintained manually
  *
  * @package TAICS_Content_Assistant
- * @version 4.2.0
+ * @version 4.2.3
  */
 
 if (!defined('ABSPATH')) {
