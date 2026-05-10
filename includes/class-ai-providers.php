@@ -111,47 +111,15 @@ class TAICS_Provider_Openai {
      * @return array List of available models [{id: '...', name: '...'}, ...]
      * @throws Exception If API call fails
      */
-    public static function get_available_models($api_key) {
-        if (empty($api_key)) {
-            throw new Exception('API key is required');
+    /**
+     * v4.2.0: Delegira na centralni katalog (single source of truth).
+     * @param string $api_key Ignorisano — zadržano radi obrnutne kompatibilnosti.
+     */
+    public static function get_available_models($api_key = '') {
+        if (!class_exists('TAICS_Model_Manager')) {
+            require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
         }
-
-        $response = wp_remote_get('https://api.openai.com/v1/models', array(
-            'headers' => array(
-                'Authorization' => 'Bearer ' . $api_key
-            ),
-            'timeout' => 15
-        ));
-
-        if (is_wp_error($response)) {
-            throw new Exception('Failed to fetch models: ' . esc_html($response->get_error_message()));
-        }
-
-        $body = wp_remote_retrieve_body($response);
-        $data = json_decode($body, true);
-
-        if (!$data || isset($data['error'])) {
-            $error_msg = isset($data['error']['message']) ? $data['error']['message'] : 'Unknown error';
-            throw new Exception('OpenAI API error: ' . esc_html($error_msg));
-        }
-
-        if (!isset($data['data']) || !is_array($data['data'])) {
-            throw new Exception('Unexpected API response format');
-        }
-
-        // Filter and format models - only include GPT models
-        $models = [];
-        foreach ($data['data'] as $model) {
-            if (isset($model['id']) && (strpos($model['id'], 'gpt') !== false)) {
-                $models[] = array(
-                    'id' => sanitize_text_field($model['id']),
-                    'name' => sanitize_text_field($model['id']),
-                    'description' => ''
-                );
-            }
-        }
-
-        return $models;
+        return TAICS_Model_Manager::get_hardcoded_models('openai');
     }
 }
 
@@ -185,48 +153,14 @@ class TAICS_Provider_Anthropic {
         return $content;
     }
 
-    public static function get_available_models($api_key) {
-        // v3.5.0 FIXED: Use format validation instead of expensive API calls
-        if (empty($api_key)) {
-            return array();
+    /**
+     * v4.2.0: Delegira na centralni katalog (single source of truth).
+     */
+    public static function get_available_models($api_key = '') {
+        if (!class_exists('TAICS_Model_Manager')) {
+            require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
         }
-
-        // Quick format validation (no API call)
-        // Support both old and new Anthropic key formats
-        if (!preg_match('/^sk-ant-[a-zA-Z0-9_\-]{30,}$/', $api_key) && !preg_match('/^sk-ant-[a-zA-Z0-9]+$/', $api_key)) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Anthropic API key format validation failed');
-            }
-            return array();
-        }
-
-        // Check cache first (avoid redundant API calls)
-        $cache_key = 'taics_anthropic_models_' . md5($api_key);
-        $cached_models = get_transient($cache_key);
-
-        if ($cached_models !== false) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Anthropic models loaded from cache');
-            }
-            return $cached_models;
-        }
-
-        // Return hardcoded list of known Claude models (Anthropic doesn't provide models endpoint)
-        // v4.1.0: Updated Feb 2026 with latest Claude models
-        $models = array(
-            array('id' => 'claude-opus-4.6', 'name' => 'Claude Opus 4.6 (Latest)', 'description' => 'Premium reasoning - Released Feb 5, 2026'),
-            array('id' => 'claude-sonnet-4.5', 'name' => 'Claude Sonnet 4.5', 'description' => 'Balanced performance and cost'),
-            array('id' => 'claude-haiku-4.5', 'name' => 'Claude Haiku 4.5', 'description' => 'Fast and affordable'),
-            array('id' => 'claude-3-7-sonnet', 'name' => 'Claude 3.7 Sonnet', 'description' => 'Legacy stable'),
-            array('id' => 'claude-sonnet-4', 'name' => 'Claude Sonnet 4', 'description' => 'Previous generation')
-        );
-
-        // Cache for 24 hours
-        set_transient($cache_key, $models, 86400);
-
-        return $models;
+        return TAICS_Model_Manager::get_hardcoded_models('anthropic');
     }
 
 }
@@ -270,59 +204,14 @@ class TAICS_Provider_Google {
         return trim($data['candidates'][0]['content']['parts'][0]['text']);
     }
 
-    public static function get_available_models($api_key) {
-        // v4.0.6: Fetch models from API instead of hardcoded list
-        if (empty($api_key)) {
-            return array();
+    /**
+     * v4.2.0: Delegira na centralni katalog (single source of truth).
+     */
+    public static function get_available_models($api_key = '') {
+        if (!class_exists('TAICS_Model_Manager')) {
+            require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
         }
-
-        // Google Gemini has a models endpoint
-        $response = wp_remote_get('https://generativelanguage.googleapis.com/v1beta/models?key=' . $api_key, array(
-            'timeout' => 15
-        ));
-
-        if (is_wp_error($response)) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Google API error: ' . $response->get_error_message());
-            }
-            return array();
-        }
-
-        $body = wp_remote_retrieve_body($response);
-        $data = json_decode($body, true);
-
-        if (!$data || isset($data['error'])) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                $error_msg = isset($data['error']['message']) ? $data['error']['message'] : 'Unknown error';
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Google API error: ' . $error_msg);
-            }
-            return array();
-        }
-
-        // Parse models from API response
-        $models = array();
-        if (isset($data['models']) && is_array($data['models'])) {
-            foreach ($data['models'] as $model) {
-                if (isset($model['name'])) {
-                    // Extract model ID from name (e.g., "models/gemini-pro" -> "gemini-pro")
-                    $model_id = str_replace('models/', '', $model['name']);
-                    // Only include models that support generateContent
-                    if (isset($model['supportedGenerationMethods']) &&
-                        in_array('generateContent', $model['supportedGenerationMethods'])) {
-                        $models[] = array(
-                            'id' => sanitize_text_field($model_id),
-                            'name' => sanitize_text_field($model_id),
-                            'description' => isset($model['displayName']) ? sanitize_text_field($model['displayName']) : ''
-                        );
-                    }
-                }
-            }
-        }
-
-        // v4.1.0: No hardcoded fallback - models only from API
-        return $models;
+        return TAICS_Model_Manager::get_hardcoded_models('google');
     }
 }
 
@@ -356,56 +245,14 @@ class TAICS_Provider_Deepseek {
         return $content;
     }
 
-    public static function get_available_models($api_key) {
-        // v4.0.6: Fetch models from API instead of hardcoded list
-        if (empty($api_key)) {
-            return array();
+    /**
+     * v4.2.0: Delegira na centralni katalog (single source of truth).
+     */
+    public static function get_available_models($api_key = '') {
+        if (!class_exists('TAICS_Model_Manager')) {
+            require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
         }
-
-        // DeepSeek uses OpenAI-compatible API
-        $response = wp_remote_get('https://api.deepseek.com/v1/models', array(
-            'headers' => array(
-                'Authorization' => 'Bearer ' . $api_key
-            ),
-            'timeout' => 15
-        ));
-
-        if (is_wp_error($response)) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: DeepSeek API error: ' . $response->get_error_message());
-            }
-            return array();
-        }
-
-        $body = wp_remote_retrieve_body($response);
-        $data = json_decode($body, true);
-
-        if (!$data || isset($data['error'])) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                $error_msg = isset($data['error']['message']) ? $data['error']['message'] : 'Unknown error';
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: DeepSeek API error: ' . $error_msg);
-            }
-            return array();
-        }
-
-        // Parse models from API response
-        $models = array();
-        if (isset($data['data']) && is_array($data['data'])) {
-            foreach ($data['data'] as $model) {
-                if (isset($model['id'])) {
-                    $models[] = array(
-                        'id' => sanitize_text_field($model['id']),
-                        'name' => sanitize_text_field($model['id']),
-                        'description' => ''
-                    );
-                }
-            }
-        }
-
-        // v4.1.0: No hardcoded fallback - models only from API
-        return $models;
+        return TAICS_Model_Manager::get_hardcoded_models('deepseek');
     }
 }
 
@@ -439,56 +286,14 @@ class TAICS_Provider_Cohere {
         return $content;
     }
 
-    public static function get_available_models($api_key) {
-        // v4.0.6: Fetch models from API instead of hardcoded list
-        if (empty($api_key)) {
-            return array();
+    /**
+     * v4.2.0: Delegira na centralni katalog (single source of truth).
+     */
+    public static function get_available_models($api_key = '') {
+        if (!class_exists('TAICS_Model_Manager')) {
+            require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
         }
-
-        // Cohere has a models endpoint
-        $response = wp_remote_get('https://api.cohere.ai/v1/models', array(
-            'headers' => array(
-                'Authorization' => 'Bearer ' . $api_key
-            ),
-            'timeout' => 15
-        ));
-
-        if (is_wp_error($response)) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Cohere API error: ' . $response->get_error_message());
-            }
-            return array();
-        }
-
-        $body = wp_remote_retrieve_body($response);
-        $data = json_decode($body, true);
-
-        if (!$data || isset($data['error'])) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                $error_msg = isset($data['message']) ? $data['message'] : 'Unknown error';
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Cohere API error: ' . $error_msg);
-            }
-            return array();
-        }
-
-        // Parse models from API response
-        $models = array();
-        if (isset($data['models']) && is_array($data['models'])) {
-            foreach ($data['models'] as $model) {
-                if (isset($model['name'])) {
-                    $models[] = array(
-                        'id' => sanitize_text_field($model['name']),
-                        'name' => sanitize_text_field($model['name']),
-                        'description' => isset($model['description']) ? sanitize_text_field($model['description']) : ''
-                    );
-                }
-            }
-        }
-
-        // v4.1.0: No hardcoded fallback - models only from API
-        return $models;
+        return TAICS_Model_Manager::get_hardcoded_models('cohere');
     }
 }
 
@@ -523,56 +328,14 @@ class TAICS_Provider_Groq {
         return $content;
     }
 
-    public static function get_available_models($api_key) {
-        // v4.0.6: Fetch models from API instead of hardcoded list
-        if (empty($api_key)) {
-            return array();
+    /**
+     * v4.2.0: Delegira na centralni katalog (single source of truth).
+     */
+    public static function get_available_models($api_key = '') {
+        if (!class_exists('TAICS_Model_Manager')) {
+            require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
         }
-
-        // Groq uses OpenAI-compatible API
-        $response = wp_remote_get('https://api.groq.com/openai/v1/models', array(
-            'headers' => array(
-                'Authorization' => 'Bearer ' . $api_key
-            ),
-            'timeout' => 15
-        ));
-
-        if (is_wp_error($response)) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Groq API error: ' . $response->get_error_message());
-            }
-            return array();
-        }
-
-        $body = wp_remote_retrieve_body($response);
-        $data = json_decode($body, true);
-
-        if (!$data || isset($data['error'])) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                $error_msg = isset($data['error']['message']) ? $data['error']['message'] : 'Unknown error';
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Groq API error: ' . $error_msg);
-            }
-            return array();
-        }
-
-        // Parse models from API response
-        $models = array();
-        if (isset($data['data']) && is_array($data['data'])) {
-            foreach ($data['data'] as $model) {
-                if (isset($model['id'])) {
-                    $models[] = array(
-                        'id' => sanitize_text_field($model['id']),
-                        'name' => sanitize_text_field($model['id']),
-                        'description' => ''
-                    );
-                }
-            }
-        }
-
-        // v4.1.0: No hardcoded fallback - models only from API
-        return $models;
+        return TAICS_Model_Manager::get_hardcoded_models('groq');
     }
 }
 
@@ -607,67 +370,14 @@ class TAICS_Provider_Together {
         return $content;
     }
 
-    public static function get_available_models($api_key) {
-        // v4.0.6: Fetch models from API instead of hardcoded list
-        if (empty($api_key)) {
-            return array();
+    /**
+     * v4.2.0: Delegira na centralni katalog (single source of truth).
+     */
+    public static function get_available_models($api_key = '') {
+        if (!class_exists('TAICS_Model_Manager')) {
+            require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
         }
-
-        // Together AI uses OpenAI-compatible API
-        $response = wp_remote_get('https://api.together.xyz/v1/models', array(
-            'headers' => array(
-                'Authorization' => 'Bearer ' . $api_key
-            ),
-            'timeout' => 15
-        ));
-
-        if (is_wp_error($response)) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Together AI API error: ' . $response->get_error_message());
-            }
-            return array();
-        }
-
-        $body = wp_remote_retrieve_body($response);
-        $data = json_decode($body, true);
-
-        if (!$data || isset($data['error'])) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                $error_msg = isset($data['error']['message']) ? $data['error']['message'] : 'Unknown error';
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Together AI API error: ' . $error_msg);
-            }
-            return array();
-        }
-
-        // Parse models from API response
-        $models = array();
-        if (isset($data['data']) && is_array($data['data'])) {
-            foreach ($data['data'] as $model) {
-                if (isset($model['id'])) {
-                    $models[] = array(
-                        'id' => sanitize_text_field($model['id']),
-                        'name' => sanitize_text_field($model['id']),
-                        'description' => ''
-                    );
-                }
-            }
-        } elseif (is_array($data) && !isset($data['data'])) {
-            // Some APIs return array directly
-            foreach ($data as $model) {
-                if (isset($model['id'])) {
-                    $models[] = array(
-                        'id' => sanitize_text_field($model['id']),
-                        'name' => sanitize_text_field($model['id']),
-                        'description' => ''
-                    );
-                }
-            }
-        }
-
-        // v4.1.0: No hardcoded fallback - models only from API
-        return $models;
+        return TAICS_Model_Manager::get_hardcoded_models('together');
     }
 }
 
@@ -702,56 +412,14 @@ class TAICS_Provider_Mistral {
         return $content;
     }
 
-    public static function get_available_models($api_key) {
-        // v4.0.6: Fetch models from API instead of hardcoded list
-        if (empty($api_key)) {
-            return array();
+    /**
+     * v4.2.0: Delegira na centralni katalog (single source of truth).
+     */
+    public static function get_available_models($api_key = '') {
+        if (!class_exists('TAICS_Model_Manager')) {
+            require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
         }
-
-        // Mistral uses OpenAI-compatible API
-        $response = wp_remote_get('https://api.mistral.ai/v1/models', array(
-            'headers' => array(
-                'Authorization' => 'Bearer ' . $api_key
-            ),
-            'timeout' => 15
-        ));
-
-        if (is_wp_error($response)) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Mistral AI API error: ' . $response->get_error_message());
-            }
-            return array();
-        }
-
-        $body = wp_remote_retrieve_body($response);
-        $data = json_decode($body, true);
-
-        if (!$data || isset($data['error'])) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                $error_msg = isset($data['error']['message']) ? $data['error']['message'] : 'Unknown error';
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: Mistral AI API error: ' . $error_msg);
-            }
-            return array();
-        }
-
-        // Parse models from API response
-        $models = array();
-        if (isset($data['data']) && is_array($data['data'])) {
-            foreach ($data['data'] as $model) {
-                if (isset($model['id'])) {
-                    $models[] = array(
-                        'id' => sanitize_text_field($model['id']),
-                        'name' => sanitize_text_field($model['id']),
-                        'description' => ''
-                    );
-                }
-            }
-        }
-
-        // v4.1.0: No hardcoded fallback - models only from API
-        return $models;
+        return TAICS_Model_Manager::get_hardcoded_models('mistral');
     }
 }
 
@@ -789,56 +457,14 @@ class TAICS_Provider_GLM {
         return $content;
     }
 
-    public static function get_available_models($api_key) {
-        // v4.1.0: Fetch models from API instead of hardcoded list
-        if (empty($api_key)) {
-            return array();
+    /**
+     * v4.2.0: Delegira na centralni katalog (single source of truth).
+     */
+    public static function get_available_models($api_key = '') {
+        if (!class_exists('TAICS_Model_Manager')) {
+            require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
         }
-
-        // GLM uses OpenAI-compatible API
-        $response = wp_remote_get('https://open.bigmodel.cn/api/paas/v4/models', array(
-            'headers' => array(
-                'Authorization' => 'Bearer ' . $api_key
-            ),
-            'timeout' => 15
-        ));
-
-        if (is_wp_error($response)) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: GLM API error: ' . $response->get_error_message());
-            }
-            return array();
-        }
-
-        $body = wp_remote_retrieve_body($response);
-        $data = json_decode($body, true);
-
-        if (!$data || isset($data['error'])) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                $error_msg = isset($data['error']['message']) ? $data['error']['message'] : 'Unknown error';
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log('TAICS: GLM API error: ' . $error_msg);
-            }
-            return array();
-        }
-
-        // Parse models from API response
-        $models = array();
-        if (isset($data['data']) && is_array($data['data'])) {
-            foreach ($data['data'] as $model) {
-                if (isset($model['id'])) {
-                    $models[] = array(
-                        'id' => sanitize_text_field($model['id']),
-                        'name' => sanitize_text_field($model['id']),
-                        'description' => ''
-                    );
-                }
-            }
-        }
-
-        // v4.1.0: No hardcoded fallback - models only from API
-        return $models;
+        return TAICS_Model_Manager::get_hardcoded_models('glm');
     }
 }
 
@@ -849,19 +475,11 @@ class TAICS_AI_Providers {
      * @return array Array of provider => models
      */
     public static function get_all_models() {
-        // v4.1.0: Added GLM (Zhipu AI) provider, removed hardcoded lists
-        // Models are now fetched dynamically from API
-        return array(
-            'openai' => array(),
-            'anthropic' => array(),
-            'google' => array(),
-            'deepseek' => array(),
-            'cohere' => array(),
-            'groq' => array(),
-            'together' => array(),
-            'mistral' => array(),
-            'glm' => array()
-        );
+        // v4.2.0: Delegira na centralni katalog (single source of truth)
+        if (!class_exists('TAICS_Model_Manager')) {
+            require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
+        }
+        return TAICS_Model_Manager::get_all_models();
     }
     
     /**
@@ -959,15 +577,15 @@ class TAICS_AI_Providers {
     public static function get_default_model($provider) {
         // v4.2.0: Return default models for each provider (Updated Feb 2026)
         $defaults = array(
-            'openai' => 'gpt-5.2',
-            'anthropic' => 'claude-4-opus-20260210',
-            'google' => 'gemini-3-pro',
-            'deepseek' => 'deepseek-v3.2',
-            'cohere' => 'command-r7-plus',
-            'groq' => 'llama-4-maverick-17b-it',
+            'openai' => 'gpt-5.5',
+            'anthropic' => 'claude-opus-4-7',
+            'google' => 'gemini-3.1-pro-preview',
+            'deepseek' => 'deepseek-v4-pro',
+            'cohere' => 'command-a-03-2025',
+            'groq' => 'meta-llama/llama-4-scout-17b-16e-instruct',
             'together' => 'meta-llama/Llama-4-Maverick-17B-Instruct',
-            'mistral' => 'mistral-3-large',
-            'glm' => 'glm-5-pro'
+            'mistral' => 'mistral-large-2512',
+            'glm' => 'glm-5.1'
         );
         
         return isset($defaults[$provider]) ? $defaults[$provider] : '';

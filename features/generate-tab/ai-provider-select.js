@@ -48,113 +48,16 @@
         },
         
         loadModels: function() {
-            // v4.2.0: All models are hardcoded - no API calls
-            // Updated February 2026 with latest models
-            this.models = {
-                demo: [
-                    {id: "enhanced-demo-v2", name: "Enhanced Demo v2.0", description: "Smart template system with topic analysis"}
-                ],
-                openai: [
-                    {id: "gpt-5.2", name: "GPT-5.2", description: "Latest flagship model"},
-                    {id: "gpt-5.2-pro", name: "GPT-5.2 Pro", description: "Enhanced reasoning"},
-                    {id: "gpt-5.2-mini", name: "GPT-5.2 Mini", description: "Compact model"},
-                    {id: "gpt-5.1", name: "GPT-5.1", description: "Previous generation"},
-                    {id: "gpt-5.1-pro", name: "GPT-5.1 Pro", description: "Enhanced reasoning"},
-                    {id: "gpt-5.1-mini", name: "GPT-5.1 Mini", description: "Compact model"},
-                    {id: "o3-pro", name: "o3-pro", description: "Advanced reasoning model"},
-                    {id: "o3-mini", name: "o3-mini", description: "Compact reasoning model"},
-                    {id: "o1-pro", name: "o1-pro", description: "Legacy reasoning model"},
-                    {id: "gpt-4o-mini", name: "GPT-4o Mini", description: "Fast multimodal"}
-                ],
-                anthropic: [
-                    {id: "claude-4-opus-20260210", name: "Claude 4 Opus (Feb 2026)", description: "Latest premium model"},
-                    {id: "claude-4-sonnet-20260120", name: "Claude 4 Sonnet (Jan 2026)", description: "Latest balanced model"},
-                    {id: "claude-4-haiku-20260215", name: "Claude 4 Haiku (Feb 2026)", description: "Latest fast model"},
-                    {id: "claude-3.7-sonnet", name: "Claude 3.7 Sonnet", description: "Legacy balanced"},
-                    {id: "claude-3.5-sonnet-latest", name: "Claude 3.5 Sonnet Latest", description: "Legacy model"},
-                    {id: "claude-3.5-haiku-latest", name: "Claude 3.5 Haiku Latest", description: "Legacy fast"},
-                    {id: "claude-3-opus", name: "Claude 3 Opus", description: "Legacy premium"},
-                    {id: "claude-3-sonnet", name: "Claude 3 Sonnet", description: "Legacy balanced"},
-                    {id: "claude-3-haiku", name: "Claude 3 Haiku", description: "Legacy budget"}
-                ],
-                google: [
-                    {id: "gemini-3-pro", name: "Gemini 3 Pro", description: "Latest flagship"},
-                    {id: "gemini-3-flash", name: "Gemini 3 Flash", description: "Fast & efficient"},
-                    {id: "gemini-3-flash-lite", name: "Gemini 3 Flash-Lite", description: "Lightweight"},
-                    {id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", description: "Previous flagship"},
-                    {id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", description: "Previous fast model"},
-                    {id: "gemini-2.0-pro", name: "Gemini 2.0 Pro", description: "Legacy model"},
-                    {id: "gemini-2.0-flash", name: "Gemini 2.0 Flash", description: "Legacy fast"},
-                    {id: "gemini-2.0-flash-lite", name: "Gemini 2.0 Flash-Lite", description: "Legacy lightweight"},
-                    {id: "gemini-1.5-pro", name: "Gemini 1.5 Pro", description: "Legacy model"},
-                    {id: "gemini-1.5-flash", name: "Gemini 1.5 Flash", description: "Legacy fast"}
-                ],
-                deepseek: [
-                    {id: "deepseek-v3.2", name: "DeepSeek V3.2", description: "Latest model"},
-                    {id: "deepseek-v3.1", name: "DeepSeek V3.1", description: "Previous version"},
-                    {id: "deepseek-v3", name: "DeepSeek V3", description: "Legacy model"},
-                    {id: "deepseek-r1", name: "DeepSeek R1", description: "Reasoning model"},
-                    {id: "deepseek-reasoner", name: "DeepSeek Reasoner", description: "Reasoning model"},
-                    {id: "deepseek-chat", name: "DeepSeek Chat", description: "General chat"}
-                ],
-                cohere: [
-                    {id: "command-r7-plus", name: "Command R7 Plus", description: "Latest flagship"},
-                    {id: "command-r7", name: "Command R7", description: "Latest standard"},
-                    {id: "command-r-08-2025", name: "Command R 08-2025", description: "Updated RAG"},
-                    {id: "command-r-plus-08-2025", name: "Command R+ 08-2025", description: "Enhanced RAG"},
-                    {id: "command-r", name: "Command R", description: "RAG model"},
-                    {id: "command-light", name: "Command Light", description: "Fast model"},
-                    {id: "command-nightly", name: "Command Nightly", description: "Bleeding edge"}
-                ],
-                groq: [
-                    {id: "llama-4-maverick-17b-it", name: "Llama 4 Maverick 17B IT", description: "Latest Llama 4"},
-                    {id: "llama-4-scout-17b-it", name: "Llama 4 Scout 17B IT", description: "Efficient Llama 4"},
-                    {id: "llama-3.3-70b-specdec", name: "Llama 3.3 70B SpecDec", description: "Fast inference"},
-                    {id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B Versatile", description: "Flexible model"},
-                    {id: "llama-3.1-8b-instant", name: "Llama 3.1 8B Instant", description: "Ultra fast"},
-                    {id: "llama3-70b-8192-tool-use", name: "Llama 3 70B Tool Use", description: "Function calling"},
-                    {id: "llama3-8b-8192-tool-use", name: "Llama 3 8B Tool Use", description: "Compact tools"},
-                    {id: "gemma2-9b-it", name: "Gemma 2 9B IT", description: "Google model"},
-                    {id: "qwen-2.5-72b", name: "Qwen 2.5 72B", description: "Alibaba model"},
-                    {id: "mixtral-8x7b-32768", name: "Mixtral 8x7B", description: "MoE model"}
-                ],
-                together: [
-                    {id: "meta-llama/Llama-4-Maverick-17B-Instruct", name: "Llama 4 Maverick 17B Instruct", description: "Latest Llama 4"},
-                    {id: "meta-llama/Llama-4-Scout-17B-Instruct", name: "Llama 4 Scout 17B Instruct", description: "Efficient Llama 4"},
-                    {id: "meta-llama/Llama-3.3-70B-Instruct-Turbo", name: "Llama 3.3 70B Turbo", description: "Fast inference"},
-                    {id: "nvidia/Llama-3.1-Nemotron-70B-Instruct", name: "Llama 3.1 Nemotron 70B", description: "NVIDIA optimized"},
-                    {id: "deepseek-ai/DeepSeek-V3", name: "DeepSeek V3", description: "DeepSeek model"},
-                    {id: "Qwen/Qwen3-72B-Instruct", name: "Qwen 3 72B", description: "Latest Qwen"},
-                    {id: "Qwen/Qwen2.5-7B-Instruct", name: "Qwen 2.5 7B", description: "Compact Qwen"},
-                    {id: "mistralai/Mixtral-8x22B-Instruct-v0.1", name: "Mixtral 8x22B", description: "Large MoE"},
-                    {id: "mistralai/Mistral-7B-Instruct-v0.3", name: "Mistral 7B v0.3", description: "Compact model"},
-                    {id: "databricks/dbrx-instruct", name: "DBRX Instruct", description: "Databricks model"}
-                ],
-                mistral: [
-                    {id: "mistral-3-large", name: "Mistral 3 Large", description: "Latest flagship"},
-                    {id: "mistral-3-medium", name: "Mistral 3 Medium", description: "Balanced model"},
-                    {id: "mistral-3-small", name: "Mistral 3 Small", description: "Efficient model"},
-                    {id: "mistral-large-latest", name: "Mistral Large Latest", description: "Latest large model"},
-                    {id: "mistral-large-2411", name: "Mistral Large 2411", description: "November 2024 version"},
-                    {id: "codestral-v3", name: "Codestral V3", description: "Code specialist"},
-                    {id: "ministral-8b-latest", name: "Ministral 8B", description: "Compact model"},
-                    {id: "ministral-3b-latest", name: "Ministral 3B", description: "Ultra compact"},
-                    {id: "open-mistral-nemo", name: "Open Mistral Nemo", description: "Open model"},
-                    {id: "mistral-small-latest", name: "Mistral Small Latest", description: "Fast model"}
-                ],
-                glm: [
-                    {id: "glm-5-pro", name: "GLM-5 Pro", description: "Latest flagship"},
-                    {id: "glm-5-flash", name: "GLM-5 Flash", description: "Fast model"},
-                    {id: "glm-4.7-plus", name: "GLM-4.7 Plus", description: "Enhanced model"},
-                    {id: "glm-4-plus", name: "GLM-4 Plus", description: "Premium model"},
-                    {id: "glm-4-air", name: "GLM-4 Air", description: "Efficient model"},
-                    {id: "glm-4-airx", name: "GLM-4 AirX", description: "Fast model"},
-                    {id: "glm-4-flash", name: "GLM-4 Flash", description: "Ultra fast"},
-                    {id: "glm-4-flashx", name: "GLM-4 FlashX", description: "Fastest model"},
-                    {id: "glm-4-long", name: "GLM-4 Long", description: "Long context"},
-                    {id: "glm-z1-air", name: "GLM-Z1 Air (Reasoning)", description: "Reasoning model"}
-                ]
-            };
+            // v4.2.0: Single source of truth — modeli dolaze iz TAICS_Model_Manager
+            // preko wp_localize_script (videti technodrome-ai-content-assistant.php).
+            // Eliminisana je hardcoded duplikacija od ~110 linija.
+            if (typeof TAICS_MODELS !== 'undefined' && TAICS_MODELS) {
+                this.models = TAICS_MODELS;
+            } else {
+                // Fallback: ako TAICS_MODELS nije lokalizovan, prazno
+                console.warn('TAICS: TAICS_MODELS nije dostupan. Proveriti wp_localize_script u glavnom plugin fajlu.');
+                this.models = {};
+            }
         },
         
         bindEvents: function() {
@@ -284,7 +187,8 @@
 
             if (modelsForProvider && modelsForProvider.length > 0) {
                 modelsForProvider.forEach(model => {
-                    const option = $(`<option value="${model.id}" title="${model.description}">${model.name}</option>`);
+                    const desc = model.description || model.name || '';
+                    const option = $(`<option value="${model.id}" title="${desc}">${model.name}</option>`);
                     modelSelect.append(option);
                 });
 
@@ -314,7 +218,7 @@
             const model = this.findModel(modelId);
                 const descElement = $('#taics-model-description');
             if (model && descElement.length) {
-                    descElement.text(model.description);
+                    descElement.text(model.description || model.name || '');
             } else if (descElement.length) {
                 descElement.text('No description available.');
                 }

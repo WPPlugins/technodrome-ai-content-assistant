@@ -5,6 +5,55 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.2] - 2026-05-10
+
+### Changed - Model Catalog Update (All Providers)
+
+- **OpenAI**: Dodani GPT-5.5, GPT-5.4, GPT-5.4 Pro, GPT-5.4 Mini na vrh liste
+- **Google**: Dodani Gemini 3.1 Pro Preview i Gemini 3.1 Flash-Lite; Gemini 3 Pro označen kao deprecated (Mar 2026); uklonjen lažni Gemini 3 Flash-Lite
+- **DeepSeek**: Dodani DeepSeek V4 Pro i V4 Flash; uklonjen nepostojeći V3.1
+- **Cohere**: Dodan Command A 03-2025 (novi flagship); uklonjeni nepostojeći command-r7/command-r7-plus/command-r-08-2025; ispravni ID-jevi command-r-08-2024 i command-r-plus-08-2024
+- **Groq**: Ispravljeni Llama 4 ID-jevi (bili potpuno pogrešni): `llama-4-maverick-17b-it` → `meta-llama/llama-4-maverick-17b-128e-instruct`; Scout ispravljen analogno; Maverick označen kao deprecated (Feb 2026); uklonjeni nepostojeći tool-use varijanti
+- **Mistral**: Dodan `mistral-large-2512` (Mistral Large 3, nov flagship); dodani `ministral-14b-2512`, `ministral-8b-2512`, `ministral-3b-2512`, `codestral-2501`; uklonjeni nepostojeći `mistral-3-large/medium/small` i `codestral-v3`
+- **GLM**: Dodani `glm-5.1` (novi flagship) i `glm-5-turbo`
+- **Default modeli ažurirani**: openai→gpt-5.5, google→gemini-3.1-pro-preview, deepseek→deepseek-v4-pro, cohere→command-a-03-2025, groq→meta-llama/llama-4-scout-17b-16e-instruct, mistral→mistral-large-2512, glm→glm-5.1
+
+---
+
+## [4.2.1] - 2026-05-10
+
+### Fixed
+- **Anthropic Model IDs Corrected**: Replaced fake/speculative IDs (`claude-4-opus-20260210`, `claude-4-sonnet-20260120`, `claude-4-haiku-20260215`) with real Anthropic API IDs (`claude-opus-4-7`, `claude-sonnet-4-6`, `claude-haiku-4-5-20251001`)
+- **Anthropic Incomplete IDs Fixed**: `claude-3.7-sonnet` → `claude-3-7-sonnet-20250219`, `claude-3-opus` → `claude-3-opus-20240229`, `claude-3-sonnet` → `claude-3-sonnet-20240229`, `claude-3-haiku` → `claude-3-haiku-20240307`
+- **Anthropic Default Model Fixed**: `get_default_model('anthropic')` now returns `claude-opus-4-7` (was: non-existent `claude-4-opus-20260210`)
+
+---
+
+## [4.2.0] - 2026-05-10
+
+### Changed - Single Source of Truth Refactor
+
+This release completes the model catalog unification started in v4.1.5. Models are now defined in **only one place** (`TAICS_Model_Manager::get_hardcoded_models()`), eliminating drift between frontend and backend lists.
+
+- **JS Model Duplicate Eliminated**: `features/generate-tab/ai-provider-select.js` no longer contains its own ~110-line hardcoded model list. Frontend now reads `TAICS_MODELS` JS object injected via `wp_localize_script` from the centralized `TAICS_Model_Manager`.
+- **Provider Class Methods Wrap Model_Manager**: All 9 `TAICS_Provider_*::get_available_models()` static methods (OpenAI, Anthropic, Google, DeepSeek, Cohere, Groq, Together, Mistral, GLM) are now thin wrappers delegating to `TAICS_Model_Manager::get_hardcoded_models($provider)`. Removed ~700 lines of duplicate API-fetching code that was never called.
+- **Generate.php Fallback Simplified**: Hardcoded `$taics_ai_models` fallback in `dashboard/modules/generate-tab/generate.php` removed; pulls directly from `TAICS_Model_Manager::get_all_models()`.
+- **Master class `TAICS_AI_Providers::get_all_models()` populated**: Was returning empty arrays as a stub; now returns the full catalog via Model Manager.
+- **`get_ai_models()` in main plugin**: Hardcoded ~130-line array replaced with a wrapper that combines `TAICS_Model_Manager::get_all_models()` with `TAICS_AI_Providers::get_provider_names()`.
+- **Template safe for both formats**: `generate.php` model dropdown template now handles both legacy (string IDs) and new (`{id, name}` objects) formats via inline check.
+
+### Result
+
+- Adding a new model now requires editing **one file only**: `includes/class-model-manager.php` (was 5 files in v4.1.5).
+- Net code reduction: **~950 lines removed** across PHP and JS, replaced by ~50 lines of delegation/wrapping.
+- Frontend and backend lists can no longer drift apart.
+
+### Migration
+
+No DB or settings changes. Existing API keys and saved profiles work unchanged. Updating from 4.1.x is in-place.
+
+---
+
 ## [4.1.5] - 2026-04-10
 
 ### Security

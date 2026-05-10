@@ -3,7 +3,7 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 4.1.5
+ * Version: 4.2.2
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -29,7 +29,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('TAICS_VERSION', '4.1.5');
+define('TAICS_VERSION', '4.2.2');
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -155,6 +155,7 @@ class TAICS_Plugin {
         // Core classes
         require_once TAICS_PLUGIN_DIR . 'includes/class-content-generator.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-ai-providers.php';
+        require_once TAICS_PLUGIN_DIR . 'includes/class-model-manager.php'; // Centralni katalog modela (single source of truth)
         require_once TAICS_PLUGIN_DIR . 'includes/class-ai-image-generator.php'; // AI Image Generation (v3.3.0)
         require_once TAICS_PLUGIN_DIR . 'includes/class-profile-manager.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-template-manager.php';
@@ -432,6 +433,16 @@ class TAICS_Plugin {
                 wp_localize_script($script, 'taics_generate', $localized_data);
             }
         }
+
+        // v4.2.0: Single source of truth — proslediti centralni model katalog u JS
+        // Eliminisan hardcoded duplikat iz ai-provider-select.js (ranije L50-158)
+        if (class_exists('TAICS_Model_Manager') && wp_script_is('taics-ai-provider-select', 'enqueued')) {
+            wp_localize_script(
+                'taics-ai-provider-select',
+                'TAICS_MODELS',
+                TAICS_Model_Manager::get_all_models()
+            );
+        }
     }
 
     /**
@@ -559,142 +570,33 @@ class TAICS_Plugin {
     }
 
     /**
-     * Get AI models
-     * v4.2.0: Hardcoded model lists only - no API calls
-     * Updated Feb 2026 with latest models
+     * Get AI models — v4.2.0: Single source of truth (TAICS_Model_Manager).
+     * Eliminisan hardcoded duplikat (~130 linija).
+     * Format: ['provider' => ['name' => 'Display Name', 'models' => ['id' => 'Display']]]
      */
     private function get_ai_models() {
-        return array(
-            'openai' => array(
-                'name' => 'OpenAI',
-                'models' => array(
-                    'gpt-5.2' => 'GPT-5.2',
-                    'gpt-5.2-pro' => 'GPT-5.2 Pro',
-                    'gpt-5.2-mini' => 'GPT-5.2 Mini',
-                    'gpt-5.1' => 'GPT-5.1',
-                    'gpt-5.1-pro' => 'GPT-5.1 Pro',
-                    'gpt-5.1-mini' => 'GPT-5.1 Mini',
-                    'o3-pro' => 'O3 Pro',
-                    'o3-mini' => 'O3 Mini',
-                    'o1-pro' => 'O1 Pro',
-                    'gpt-4o-mini' => 'GPT-4o Mini'
-                )
-            ),
-            'anthropic' => array(
-                'name' => 'Anthropic',
-                'models' => array(
-                    'claude-4-opus-20260210' => 'Claude 4 Opus (Feb 2026)',
-                    'claude-4-sonnet-20260120' => 'Claude 4 Sonnet (Jan 2026)',
-                    'claude-4-haiku-20260215' => 'Claude 4 Haiku (Feb 2026)',
-                    'claude-3.7-sonnet' => 'Claude 3.7 Sonnet',
-                    'claude-3.5-sonnet-latest' => 'Claude 3.5 Sonnet Latest',
-                    'claude-3.5-haiku-latest' => 'Claude 3.5 Haiku Latest',
-                    'claude-3-opus' => 'Claude 3 Opus',
-                    'claude-3-sonnet' => 'Claude 3 Sonnet',
-                    'claude-3-haiku' => 'Claude 3 Haiku'
-                )
-            ),
-            'google' => array(
-                'name' => 'Google',
-                'models' => array(
-                    'gemini-3-pro' => 'Gemini 3 Pro',
-                    'gemini-3-flash' => 'Gemini 3 Flash',
-                    'gemini-3-flash-lite' => 'Gemini 3 Flash-Lite',
-                    'gemini-2.5-pro' => 'Gemini 2.5 Pro',
-                    'gemini-2.5-flash' => 'Gemini 2.5 Flash',
-                    'gemini-2.0-pro' => 'Gemini 2.0 Pro',
-                    'gemini-2.0-flash' => 'Gemini 2.0 Flash',
-                    'gemini-2.0-flash-lite' => 'Gemini 2.0 Flash-Lite',
-                    'gemini-1.5-pro' => 'Gemini 1.5 Pro',
-                    'gemini-1.5-flash' => 'Gemini 1.5 Flash'
-                )
-            ),
-            'deepseek' => array(
-                'name' => 'DeepSeek',
-                'models' => array(
-                    'deepseek-v3.2' => 'DeepSeek V3.2',
-                    'deepseek-v3.1' => 'DeepSeek V3.1',
-                    'deepseek-v3' => 'DeepSeek V3',
-                    'deepseek-r1' => 'DeepSeek R1',
-                    'deepseek-reasoner' => 'DeepSeek Reasoner',
-                    'deepseek-chat' => 'DeepSeek Chat'
-                )
-            ),
-            'cohere' => array(
-                'name' => 'Cohere',
-                'models' => array(
-                    'command-r7-plus' => 'Command R7 Plus',
-                    'command-r7' => 'Command R7',
-                    'command-r-08-2025' => 'Command R 08-2025',
-                    'command-r-plus-08-2025' => 'Command R+ 08-2025',
-                    'command-r' => 'Command R',
-                    'command-light' => 'Command Light',
-                    'command-nightly' => 'Command Nightly'
-                )
-            ),
-            'groq' => array(
-                'name' => 'Groq',
-                'models' => array(
-                    'llama-4-maverick-17b-it' => 'Llama 4 Maverick 17B IT',
-                    'llama-4-scout-17b-it' => 'Llama 4 Scout 17B IT',
-                    'llama-3.3-70b-specdec' => 'Llama 3.3 70B SpecDec',
-                    'llama-3.3-70b-versatile' => 'Llama 3.3 70B Versatile',
-                    'llama-3.1-8b-instant' => 'Llama 3.1 8B Instant',
-                    'llama3-70b-8192-tool-use' => 'Llama 3 70B Tool Use',
-                    'llama3-8b-8192-tool-use' => 'Llama 3 8B Tool Use',
-                    'gemma2-9b-it' => 'Gemma 2 9B IT',
-                    'qwen-2.5-72b' => 'Qwen 2.5 72B',
-                    'mixtral-8x7b-32768' => 'Mixtral 8x7B'
-                )
-            ),
-            'together' => array(
-                'name' => 'Together AI',
-                'models' => array(
-                    'meta-llama/Llama-4-Maverick-17B-Instruct' => 'Llama 4 Maverick 17B Instruct',
-                    'meta-llama/Llama-4-Scout-17B-Instruct' => 'Llama 4 Scout 17B Instruct',
-                    'meta-llama/Llama-3.3-70B-Instruct-Turbo' => 'Llama 3.3 70B Turbo',
-                    'nvidia/Llama-3.1-Nemotron-70B-Instruct' => 'Llama 3.1 Nemotron 70B',
-                    'deepseek-ai/DeepSeek-V3' => 'DeepSeek V3',
-                    'Qwen/Qwen3-72B-Instruct' => 'Qwen 3 72B',
-                    'Qwen/Qwen2.5-7B-Instruct' => 'Qwen 2.5 7B',
-                    'mistralai/Mixtral-8x22B-Instruct-v0.1' => 'Mixtral 8x22B',
-                    'mistralai/Mistral-7B-Instruct-v0.3' => 'Mistral 7B v0.3',
-                    'databricks/dbrx-instruct' => 'DBRX Instruct'
-                )
-            ),
-            'mistral' => array(
-                'name' => 'Mistral AI',
-                'models' => array(
-                    'mistral-3-large' => 'Mistral 3 Large',
-                    'mistral-3-medium' => 'Mistral 3 Medium',
-                    'mistral-3-small' => 'Mistral 3 Small',
-                    'mistral-large-latest' => 'Mistral Large Latest',
-                    'mistral-large-2411' => 'Mistral Large 2411',
-                    'codestral-v3' => 'Codestral V3',
-                    'ministral-8b-latest' => 'Ministral 8B',
-                    'ministral-3b-latest' => 'Ministral 3B',
-                    'open-mistral-nemo' => 'Open Mistral Nemo',
-                    'mistral-small-latest' => 'Mistral Small Latest'
-                )
-            ),
-            'glm' => array(
-                'name' => 'GLM (Zhipu AI)',
-                'models' => array(
-                    'glm-5-pro' => 'GLM-5 Pro',
-                    'glm-5-flash' => 'GLM-5 Flash',
-                    'glm-4.7-plus' => 'GLM-4.7 Plus',
-                    'glm-4-plus' => 'GLM-4 Plus',
-                    'glm-4-air' => 'GLM-4 Air',
-                    'glm-4-airx' => 'GLM-4 AirX',
-                    'glm-4-flash' => 'GLM-4 Flash',
-                    'glm-4-flashx' => 'GLM-4 FlashX',
-                    'glm-4-long' => 'GLM-4 Long',
-                    'glm-z1-air' => 'GLM-Z1 Air'
-                )
-            )
-        );
-    }
+        if (!class_exists('TAICS_Model_Manager')) {
+            require_once TAICS_PLUGIN_DIR . 'includes/class-model-manager.php';
+        }
 
+        $all_models = TAICS_Model_Manager::get_all_models();
+        $provider_names = class_exists('TAICS_AI_Providers')
+            ? TAICS_AI_Providers::get_provider_names()
+            : array();
+
+        $result = array();
+        foreach ($all_models as $provider_key => $models_list) {
+            $models_assoc = array();
+            foreach ($models_list as $m) {
+                $models_assoc[$m['id']] = $m['name'];
+            }
+            $result[$provider_key] = array(
+                'name' => isset($provider_names[$provider_key]) ? $provider_names[$provider_key] : ucfirst($provider_key),
+                'models' => $models_assoc
+            );
+        }
+        return $result;
+    }
 
     /**
      * Plugin activation

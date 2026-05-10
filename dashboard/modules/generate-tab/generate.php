@@ -73,21 +73,15 @@ if (class_exists('TAICS_Language_Handler')) {
     }
 }
 
-// v4.2.0: Hardcoded model lists only - no API calls
-// Updated Feb 2026 with latest models
-if (!isset($taics_ai_models)) {
-    $taics_ai_models = array(
-        'demo' => array('Enhanced Demo v2.0'),
-        'openai' => array('gpt-5.2', 'gpt-5.2-pro', 'gpt-5.2-mini', 'gpt-5.1', 'gpt-5.1-pro', 'gpt-5.1-mini', 'o3-pro', 'o3-mini', 'o1-pro', 'gpt-4o-mini'),
-        'anthropic' => array('claude-4-opus-20260210', 'claude-4-sonnet-20260120', 'claude-4-haiku-20260215', 'claude-3.7-sonnet', 'claude-3.5-sonnet-latest', 'claude-3.5-haiku-latest', 'claude-3-opus', 'claude-3-sonnet', 'claude-3-haiku'),
-        'google' => array('gemini-3-pro', 'gemini-3-flash', 'gemini-3-flash-lite', 'gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.0-pro', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-pro', 'gemini-1.5-flash'),
-        'deepseek' => array('deepseek-v3.2', 'deepseek-v3.1', 'deepseek-v3', 'deepseek-r1', 'deepseek-reasoner', 'deepseek-chat'),
-        'cohere' => array('command-r7-plus', 'command-r7', 'command-r-08-2025', 'command-r-plus-08-2025', 'command-r', 'command-light', 'command-nightly'),
-        'groq' => array('llama-4-maverick-17b-it', 'llama-4-scout-17b-it', 'llama-3.3-70b-specdec', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'llama3-70b-8192-tool-use', 'llama3-8b-8192-tool-use', 'gemma2-9b-it', 'qwen-2.5-72b', 'mixtral-8x7b-32768'),
-        'together' => array('meta-llama/Llama-4-Maverick-17B-Instruct', 'meta-llama/Llama-4-Scout-17B-Instruct', 'meta-llama/Llama-3.3-70B-Instruct-Turbo', 'nvidia/Llama-3.1-Nemotron-70B-Instruct', 'deepseek-ai/DeepSeek-V3', 'Qwen/Qwen3-72B-Instruct', 'Qwen/Qwen2.5-7B-Instruct', 'mistralai/Mixtral-8x22B-Instruct-v0.1', 'mistralai/Mistral-7B-Instruct-v0.3', 'databricks/dbrx-instruct'),
-        'mistral' => array('mistral-3-large', 'mistral-3-medium', 'mistral-3-small', 'mistral-large-latest', 'mistral-large-2411', 'codestral-v3', 'ministral-8b-latest', 'ministral-3b-latest', 'open-mistral-nemo', 'mistral-small-latest'),
-        'glm' => array('glm-5-pro', 'glm-5-flash', 'glm-4.7-plus', 'glm-4-plus', 'glm-4-air', 'glm-4-airx', 'glm-4-flash', 'glm-4-flashx', 'glm-4-long', 'glm-z1-air')
-    );
+// v4.2.0: Single source of truth — modeli dolaze iz TAICS_Model_Manager.
+// Eliminisana hardcoded lista (~15 linija) — sada se gradi iz centralnog kataloga.
+// dashboard.php već poziva TAICS_AI_Providers::get_all_models() (koji deleguje na
+// TAICS_Model_Manager). Ako iz nekog razloga nije postavljen, fallback ovde:
+if (!isset($taics_ai_models) || empty(array_filter($taics_ai_models))) {
+    if (!class_exists('TAICS_Model_Manager')) {
+        require_once TAICS_PLUGIN_DIR . 'includes/class-model-manager.php';
+    }
+    $taics_ai_models = TAICS_Model_Manager::get_all_models();
 }
 
 // Get user plan for feature restrictions
@@ -334,8 +328,14 @@ foreach ($taics_languages as $taics_lang) {
                                 <?php foreach ($taics_ai_models as $taics_provider => $taics_models): ?>
                                     <optgroup label="<?php echo esc_attr(ucfirst($taics_provider)); ?>">
                                         <?php foreach ($taics_models as $taics_model): ?>
-                                            <option value="<?php echo esc_attr($taics_model); ?>" data-provider="<?php echo esc_attr($taics_provider); ?>">
-                                                <?php echo esc_html($taics_model); ?>
+                                            <?php
+                                            // v4.2.0: Model je {id, name} objekat iz TAICS_Model_Manager
+                                            // (legacy fallback: stari format gde je $taics_model bio string)
+                                            $taics_model_id = is_array($taics_model) ? $taics_model['id'] : $taics_model;
+                                            $taics_model_name = is_array($taics_model) ? $taics_model['name'] : $taics_model;
+                                            ?>
+                                            <option value="<?php echo esc_attr($taics_model_id); ?>" data-provider="<?php echo esc_attr($taics_provider); ?>">
+                                                <?php echo esc_html($taics_model_name); ?>
                                             </option>
                                         <?php endforeach; ?>
                                     </optgroup>
