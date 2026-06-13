@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.8.6] - 2026-06-13
+
+### Changed - WordPress 7.0 Compatibility Release
+
+- Updated plugin version metadata from `4.2.3` to `4.8.6` so the WordPress release line matches Joomla
+- Updated plugin headers and WordPress.org readme metadata to `Tested up to: 7.0`
+- Aligned internal version markers and release documentation for cleaner maintenance
+- Performed local compatibility audit of the plugin bootstrap/admin flow against WordPress 7.0 expectations; no immediate version-gated breakage found in the current codebase
+- Replaced the old mixed model catalog with a June 2026 article-only shortlist for WordPress
+- Removed `groq` and `glm` from the main provider dropdown for this release to reduce dead-end article selections
+- Switched the default provider flow from Google to OpenAI and added legacy profile model/provider normalization
+
+---
+
 ## [4.2.3] - 2026-05-10
 
 ### Changed - Model Catalog Update (All Providers)

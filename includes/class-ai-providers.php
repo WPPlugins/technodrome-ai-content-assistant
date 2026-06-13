@@ -14,7 +14,7 @@ class TAICS_Provider_Openai {
     public static function generate($args) {
         $prompt = TAICS_Content_Generator::build_prompt($args);
         $request_data = array(
-            'model' => $args['model'] ?: 'gpt-4o',
+            'model' => $args['model'] ?: 'gpt-4o-mini',
             'messages' => array(array('role' => 'user', 'content' => $prompt)),
             'max_tokens' => intval($args['word_count']) * 5, // v4.1.2: Increased from *3 to *5 for non-English languages
             'temperature' => 0.7
@@ -127,7 +127,7 @@ class TAICS_Provider_Anthropic {
     public static function generate($args) {
         $prompt = TAICS_Content_Generator::build_prompt($args);
         $request_data = array(
-            'model' => $args['model'] ?: 'claude-3-5-sonnet-20241022',
+            'model' => $args['model'] ?: 'claude-sonnet-4-6',
             'max_tokens' => intval($args['word_count']) * 5, // v4.1.2: Increased from *3 to *5 for non-English languages
             'messages' => array(array('role' => 'user', 'content' => $prompt))
         );
@@ -176,7 +176,7 @@ class TAICS_Provider_Google {
             )
         );
         
-        $model = $args['model'] ?: 'gemini-1.5-pro';
+        $model = $args['model'] ?: 'gemini-2.5-flash';
         $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . $model . ':generateContent?key=' . $args['api_key'];
 
         $response = wp_remote_post($url, array(
@@ -260,7 +260,7 @@ class TAICS_Provider_Cohere {
     public static function generate($args) {
         $prompt = TAICS_Content_Generator::build_prompt($args);
         $request_data = array(
-            'model' => $args['model'] ?: 'command-r-plus',
+            'model' => $args['model'] ?: 'command-a-03-2025',
             'message' => $prompt,
             'max_tokens' => intval($args['word_count']) * 5, // v4.1.2: Increased from *3 to *5 for non-English languages
             'temperature' => 0.7
@@ -344,7 +344,7 @@ class TAICS_Provider_Together {
         // v3.5.0: Together AI - Open models and variety
         $prompt = TAICS_Content_Generator::build_prompt($args);
         $request_data = array(
-            'model' => $args['model'] ?: 'meta-llama/Meta-Llama-3.1-405B-Instruct',
+            'model' => $args['model'] ?: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
             'messages' => array(array('role' => 'user', 'content' => $prompt)),
             'max_tokens' => intval($args['word_count']) * 5, // v4.1.2: Increased from *3 to *5 for non-English languages
             'temperature' => 0.7
@@ -488,17 +488,14 @@ class TAICS_AI_Providers {
      * @return array Array of provider => display name
      */
     public static function get_provider_names() {
-        // v4.1.0: Added GLM (Zhipu AI) provider
         return array(
             'openai' => esc_html__('OpenAI', 'technodrome-ai-content-assistant'),
             'anthropic' => esc_html__('Anthropic', 'technodrome-ai-content-assistant'),
             'google' => esc_html__('Google', 'technodrome-ai-content-assistant'),
             'deepseek' => esc_html__('DeepSeek', 'technodrome-ai-content-assistant'),
             'cohere' => esc_html__('Cohere', 'technodrome-ai-content-assistant'),
-            'groq' => esc_html__('Groq', 'technodrome-ai-content-assistant'),
             'together' => esc_html__('Together AI', 'technodrome-ai-content-assistant'),
             'mistral' => esc_html__('Mistral AI', 'technodrome-ai-content-assistant'),
-            'glm' => esc_html__('GLM (Zhipu AI)', 'technodrome-ai-content-assistant'),
             'demo' => esc_html__('Demo Mode', 'technodrome-ai-content-assistant')
         );
     }
@@ -575,17 +572,15 @@ class TAICS_AI_Providers {
      * @return string Default model name
      */
     public static function get_default_model($provider) {
-        // v4.2.0: Return default models for each provider (Updated Feb 2026)
+        // v4.8.6: Article-only defaults aligned with the curated June 2026 shortlist.
         $defaults = array(
-            'openai' => 'gpt-5.5',
-            'anthropic' => 'claude-opus-4-7',
-            'google' => 'gemini-3.1-pro-preview',
-            'deepseek' => 'deepseek-v4-pro',
+            'openai' => 'gpt-4o-mini',
+            'anthropic' => 'claude-sonnet-4-6',
+            'google' => 'gemini-2.5-flash',
+            'deepseek' => 'deepseek-chat',
             'cohere' => 'command-a-03-2025',
-            'groq' => 'meta-llama/llama-4-scout-17b-16e-instruct',
-            'together' => 'meta-llama/Llama-4-Maverick-17B-Instruct',
+            'together' => 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
             'mistral' => 'mistral-large-2512',
-            'glm' => 'glm-5.1'
         );
         
         return isset($defaults[$provider]) ? $defaults[$provider] : '';

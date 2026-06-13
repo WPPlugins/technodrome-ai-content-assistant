@@ -13,7 +13,7 @@
 
     const TAICS_AI_Provider_Select = {
         
-        currentProvider: 'google',
+        currentProvider: '',
         models: {},
         apiKeys: {},
         isInitializing: false,
@@ -30,7 +30,7 @@
             this.loadModels();
 
             // Check if already initialized - don't reset provider on tab switch
-            if (this.currentProvider && this.currentProvider !== 'google' && $('#taics-ai-provider').length) {
+            if (this.currentProvider && $('#taics-ai-provider').length) {
                 // Update model options with newly loaded models
                 this.updateModelOptions();
                 this.bindEvents(); // Just rebind events on tab switch
@@ -38,10 +38,9 @@
                 return;
             }
 
-            // Set default provider and update UI accordingly
-            this.currentProvider = 'google'; // Default provider
-            $('#taics-ai-provider').val(this.currentProvider); // Ensure UI reflects default
-            this.updateModelOptions(); // Update models for the default provider
+            // Initial state follows the current DOM selection until Profile 1 loads.
+            this.currentProvider = $('#taics-ai-provider').val() || 'google';
+            this.updateModelOptions();
             this.updateProviderDisplay(); // Update API key section visibility
             this.bindEvents();
             this.isInitializing = false;
@@ -114,6 +113,124 @@
 
             $(document).trigger('taics_provider_changed', [this.currentProvider]);
             $(document).trigger('taics_api_status_check');
+        },
+
+        normalizeLegacySelection: function(provider, model) {
+            const normalized = {
+                provider: provider || $('#taics-ai-provider').val() || 'google',
+                model: model || ''
+            };
+
+            const legacyProviderMap = {
+                groq: 'together',
+                glm: 'openai'
+            };
+
+            if (legacyProviderMap[normalized.provider]) {
+                normalized.provider = legacyProviderMap[normalized.provider];
+            }
+
+            const legacyModelMap = {
+                openai: {
+                    'gpt-5.5': 'gpt-4o-mini',
+                    'gpt-5.4': 'gpt-4o-mini',
+                    'gpt-5.4-pro': 'gpt-4o-mini',
+                    'gpt-5.2': 'gpt-4o-mini',
+                    'gpt-5.2-pro': 'gpt-4o-mini',
+                    'gpt-5.2-mini': 'gpt-4o-mini',
+                    'gpt-5.1': 'gpt-4o-mini',
+                    'gpt-5.1-pro': 'gpt-4o-mini',
+                    'gpt-5.1-mini': 'gpt-4o-mini',
+                    'o3-pro': 'gpt-4o-mini',
+                    'o3-mini': 'gpt-4o-mini',
+                    'o1-pro': 'gpt-4o-mini',
+                    'glm-5.1': 'gpt-4o-mini',
+                    'glm-5-turbo': 'gpt-4o-mini',
+                    'glm-5-pro': 'gpt-4o-mini',
+                    'glm-5-flash': 'gpt-4o-mini',
+                    'glm-4.7-plus': 'gpt-4o-mini',
+                    'glm-4-plus': 'gpt-4o-mini',
+                    'glm-4-air': 'gpt-4o-mini',
+                    'glm-4-airx': 'gpt-4o-mini',
+                    'glm-4-flash': 'gpt-4o-mini',
+                    'glm-4-flashx': 'gpt-4o-mini',
+                    'glm-4-long': 'gpt-4o-mini',
+                    'glm-z1-air': 'gpt-4o-mini'
+                },
+                anthropic: {
+                    'claude-opus-4-7': 'claude-sonnet-4-6',
+                    'claude-3-7-sonnet-20250219': 'claude-sonnet-4-6',
+                    'claude-3-5-sonnet-20241022': 'claude-sonnet-4-6',
+                    'claude-3-5-haiku-20241022': 'claude-haiku-4-5-20251001',
+                    'claude-3-opus-20240229': 'claude-sonnet-4-6',
+                    'claude-3-sonnet-20240229': 'claude-sonnet-4-6',
+                    'claude-3-haiku-20240307': 'claude-haiku-4-5-20251001'
+                },
+                google: {
+                    'gemini-3.1-pro-preview': 'gemini-2.5-flash',
+                    'gemini-3.1-flash-lite': 'gemini-2.5-flash-lite',
+                    'gemini-3-flash': 'gemini-3.5-flash',
+                    'gemini-3-pro': 'gemini-2.5-pro',
+                    'gemini-3-flash-lite': 'gemini-2.5-flash-lite',
+                    'gemini-2.0-pro': 'gemini-2.5-pro',
+                    'gemini-2.0-flash': 'gemini-2.5-flash',
+                    'gemini-2.0-flash-lite': 'gemini-2.5-flash-lite',
+                    'gemini-1.5-pro': 'gemini-2.5-pro',
+                    'gemini-1.5-flash': 'gemini-2.5-flash'
+                },
+                deepseek: {
+                    'deepseek-v4-pro': 'deepseek-chat',
+                    'deepseek-v4-flash': 'deepseek-chat',
+                    'deepseek-v3.2': 'deepseek-chat',
+                    'deepseek-v3': 'deepseek-chat',
+                    'deepseek-r1': 'deepseek-chat',
+                    'deepseek-reasoner': 'deepseek-chat'
+                },
+                cohere: {
+                    'command-r-plus-08-2024': 'command-r-plus',
+                    'command-r-08-2024': 'command-r',
+                    'command-light': 'command-a-03-2025',
+                    'command-nightly': 'command-a-03-2025'
+                },
+                together: {
+                    'meta-llama/Llama-4-Maverick-17B-Instruct': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'meta-llama/Llama-4-Scout-17B-Instruct': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'nvidia/Llama-3.1-Nemotron-70B-Instruct': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'deepseek-ai/DeepSeek-V3': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'Qwen/Qwen3-72B-Instruct': 'Qwen/Qwen3.7-Max',
+                    'Qwen/Qwen2.5-7B-Instruct': 'Qwen/Qwen3.7-Max',
+                    'mistralai/Mixtral-8x22B-Instruct-v0.1': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'mistralai/Mistral-7B-Instruct-v0.3': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'databricks/dbrx-instruct': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'meta-llama/llama-4-scout-17b-16e-instruct': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'meta-llama/llama-4-maverick-17b-128e-instruct': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'llama-3.3-70b-versatile': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'llama-3.3-70b-specdec': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'llama-3.1-8b-instant': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'gemma2-9b-it': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+                    'qwen-2.5-72b': 'Qwen/Qwen3.7-Max',
+                    'mixtral-8x7b-32768': 'meta-llama/Llama-3.3-70B-Instruct-Turbo'
+                },
+                mistral: {
+                    'mistral-large-2411': 'mistral-large-2512',
+                    'ministral-8b-2512': 'ministral-14b-2512',
+                    'ministral-3b-2512': 'ministral-14b-2512',
+                    'codestral-2501': 'mistral-small-latest',
+                    'ministral-8b-latest': 'ministral-14b-2512',
+                    'ministral-3b-latest': 'ministral-14b-2512',
+                    'open-mistral-nemo': 'mistral-small-latest'
+                }
+            };
+
+            const providerModels = this.models[normalized.provider] || [];
+            const providerHasModel = providerModels.some(entry => entry.id === normalized.model);
+
+            if (!providerHasModel) {
+                const mappedModel = legacyModelMap[normalized.provider] && legacyModelMap[normalized.provider][normalized.model];
+                normalized.model = mappedModel || '';
+            }
+
+            return normalized;
         },
         
         handleModelChange: function(e) {
@@ -256,10 +373,6 @@
                     name: 'Cohere',
                     link: 'https://dashboard.cohere.ai'
                 },
-                groq: {
-                    name: 'Groq',
-                    link: 'https://console.groq.com/keys'
-                },
                 together: {
                     name: 'Together AI',
                     link: 'https://www.together.ai/settings/keys'
@@ -267,10 +380,6 @@
                 mistral: {
                     name: 'Mistral AI',
                     link: 'https://console.mistral.ai/keys'
-                },
-                glm: {
-                    name: 'GLM (Zhipu AI)',
-                    link: 'https://open.bigmodel.cn'
                 }
             };
 
@@ -338,10 +447,8 @@
                 google: /^[A-Za-z0-9_\-]{20,}$/,
                 deepseek: deepseekCheck,
                 cohere: /^[a-zA-Z0-9\-_]{30,}$/,
-                groq: /^[a-zA-Z0-9_\-]{20,}$/,
                 together: (key) => /^[a-f0-9]{32,}$/i.test(key) || /^[a-zA-Z0-9]{50,}$/.test(key),
-                mistral: /^[a-zA-Z0-9]{32,}$/,
-                glm: /^[a-zA-Z0-9_\-]{30,}$/
+                mistral: /^[a-zA-Z0-9]{32,}$/
             };
 
             const format = formats[this.currentProvider];
@@ -485,9 +592,11 @@
             }
 
             const aiSettings = profileData.ai_settings || {};
-            const provider = aiSettings.ai_provider || 'google'; // Default to google if not set
-            const model = aiSettings.ai_model || '';
-            const apiKey = aiSettings.api_key || '';
+            const originalProvider = aiSettings.ai_provider || $('#taics-ai-provider').val() || 'google';
+            const normalized = this.normalizeLegacySelection(originalProvider, aiSettings.ai_model || '');
+            const provider = normalized.provider;
+            const model = normalized.model;
+            const apiKey = originalProvider !== provider ? '' : (aiSettings.api_key || '');
             
             // DVT v4.0.5.2: Log API key loading for debugging
             console.log('TAICS: syncWithProfileData - API Key from profile: ' + (apiKey ? apiKey.substring(0, 10) + '...' : 'EMPTY'));
@@ -512,7 +621,7 @@
             // v3.5.0: Expanded support beyond OpenAI
             const imageCapabilities = {
                 openai: {
-                    capable: ['gpt-5.2', 'gpt-5.2-pro', 'gpt-5.2-mini', 'gpt-5.1', 'gpt-5.1-pro', 'gpt-5.1-mini', 'gpt-4o-mini'],
+                    capable: ['gpt-4o-mini'],
                     message: 'OpenAI GPT models can generate images with DALL-E 3'
                 },
                 anthropic: {
@@ -520,8 +629,8 @@
                     message: 'Anthropic Claude currently does not support image generation'
                 },
                 google: {
-                    capable: ['gemini-3-pro', 'gemini-3-flash', 'gemini-2.5-pro', 'gemini-2.5-flash'], // Gemini 2.x/3.x supports images
-                    message: 'Gemini 2.x/3.x models support multimodal image generation'
+                    capable: [],
+                    message: 'Gemini models are not offered here for AI image generation in the article-only release'
                 },
                 deepseek: {
                     capable: [], // DeepSeek does not support image generation
@@ -531,21 +640,13 @@
                     capable: [], // Cohere does not support image generation
                     message: 'Cohere models do not support image generation'
                 },
-                groq: {
-                    capable: [], // Groq focuses on inference speed, not image generation
-                    message: 'Groq models do not support image generation'
-                },
                 together: {
-                    capable: ['meta-llama/Llama-4-Maverick-17B-Instruct'], // Limited image support through Together
-                    message: 'This model may support image generation through Together AI'
+                    capable: [],
+                    message: 'Together AI models are kept here only for text article generation'
                 },
                 mistral: {
                     capable: [], // Mistral does not support image generation
                     message: 'Mistral models do not support image generation'
-                },
-                glm: {
-                    capable: [], // GLM does not support image generation yet
-                    message: 'GLM models do not support image generation'
                 }
             };
 

@@ -5,7 +5,7 @@
         activeProfile: 1,
         profiles: {},
         isInitialized: false,
-        currentProvider: 'google',
+        currentProvider: '',
         apiKeys: {},
         isInitializing: false,
         isFirstProfileLoad: true, // Track if this is the first profile load (on page init)
@@ -110,7 +110,7 @@
                 window.TAICS_AI_Provider_Select.updateProviderDisplay();
             } else {
                 const provider = this.currentProvider;
-                if (provider === 'google') {
+                if (provider === 'google' || provider === 'openai') {
                 $('#taics-api-key-container').show();
                 } else if (provider === 'demo') {
                     $('#taics-api-key-container').hide();
@@ -350,7 +350,7 @@
         loadGenerateTabData: function(profileData) {
             const aiSettings = profileData.ai_settings || {};
 
-            let savedProvider = aiSettings.ai_provider || 'google';
+            let savedProvider = aiSettings.ai_provider || $('#taics-ai-provider').val() || 'google';
             let savedModel = aiSettings.ai_model || '';
             let savedApiKey = aiSettings.api_key || '';
 
@@ -517,14 +517,14 @@
                 const profileData = this.deepCopyProfile(this.profiles[this.activeProfile]);
                 if (profileData && profileData.ai_settings) {
                     window.TAICS_AI_Provider_Select.updateProviderAndModel(
-                        profileData.ai_settings.ai_provider || 'google',
+                        profileData.ai_settings.ai_provider || $('#taics-ai-provider').val() || 'google',
                         profileData.ai_settings.ai_model || '',
                         profileData.ai_settings.api_key || ''
                     );
                 }
             } else {
                 // Fallback: just clear the fields if modules not available
-                $('#taics-ai-provider').val('google');
+                $('#taics-ai-provider').val($('#taics-ai-provider option:selected').val() || 'google');
                 $('#taics-ai-model').val('');
                 $('#taics-api-key').val('');
             }

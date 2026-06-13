@@ -302,17 +302,13 @@ foreach ($taics_languages as $taics_lang) {
                         </label>
                         <select id="taics-ai-provider" class="taics-field">
                             <option value="demo"><?php esc_html_e('Demo Mode', 'technodrome-ai-content-assistant'); ?></option>
-                            <option value="openai"><?php esc_html_e('OpenAI (GPT)', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="openai" selected><?php esc_html_e('OpenAI (GPT)', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="anthropic"><?php esc_html_e('Anthropic (Claude)', 'technodrome-ai-content-assistant'); ?></option>
-                            <option value="google" selected><?php esc_html_e('Google (Gemini)', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="google"><?php esc_html_e('Google (Gemini)', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="deepseek"><?php esc_html_e('DeepSeek', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="cohere"><?php esc_html_e('Cohere', 'technodrome-ai-content-assistant'); ?></option>
-                            <!-- v3.5.0: New providers -->
-                            <option value="groq"><?php esc_html_e('Groq (Ultra-Fast)', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="together"><?php esc_html_e('Together AI (Open Models)', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="mistral"><?php esc_html_e('Mistral AI', 'technodrome-ai-content-assistant'); ?></option>
-                            <!-- v4.1.0: GLM (Zhipu AI) provider -->
-                            <option value="glm"><?php esc_html_e('GLM (Zhipu AI)', 'technodrome-ai-content-assistant'); ?></option>
                         </select>
         </div>
 
@@ -375,9 +371,9 @@ foreach ($taics_languages as $taics_lang) {
                 <div class="taics-settings-row taics-full-width taics-api-field show">
                     <div class="taics-provider-info-compact">
                         <span class="taics-provider-name" id="taics-provider-name">
-                            ⭐ <span id="taics-provider-display-name"><?php esc_html_e('Google Gemini', 'technodrome-ai-content-assistant'); ?></span>
+                            ⭐ <span id="taics-provider-display-name"><?php esc_html_e('OpenAI', 'technodrome-ai-content-assistant'); ?></span>
                         </span>
-                        <a href="https://makersuite.google.com/app/apikey"
+                        <a href="https://platform.openai.com/api-keys"
                            id="taics-get-api-key"
                            class="taics-provider-link"
                            target="_blank"
@@ -464,28 +460,38 @@ if (is_admin() && wp_script_is('taics-dashboard-js', 'enqueued')) {
             ),
             'openai' => array(
                 'name' => __('OpenAI GPT', 'technodrome-ai-content-assistant'),
-                'description' => __('Most advanced language models from OpenAI', 'technodrome-ai-content-assistant'),
+                'description' => __('Curated article-first OpenAI text models', 'technodrome-ai-content-assistant'),
                 'url' => 'https://platform.openai.com/api-keys'
             ),
             'anthropic' => array(
                 'name' => __('Anthropic Claude', 'technodrome-ai-content-assistant'),
-                'description' => __('Constitutional AI designed for safety and helpfulness', 'technodrome-ai-content-assistant'),
+                'description' => __('Curated Claude text models for article generation', 'technodrome-ai-content-assistant'),
                 'url' => 'https://console.anthropic.com/keys'
             ),
             'google' => array(
                 'name' => __('Google Gemini', 'technodrome-ai-content-assistant'),
-                'description' => __("Google's most capable AI model", 'technodrome-ai-content-assistant'),
+                'description' => __('Small curated Gemini text shortlist for article workflows', 'technodrome-ai-content-assistant'),
                 'url' => 'https://makersuite.google.com/app/apikey'
             ),
             'deepseek' => array(
                 'name' => __('DeepSeek AI', 'technodrome-ai-content-assistant'),
-                'description' => __('Advanced reasoning and coding capabilities', 'technodrome-ai-content-assistant'),
+                'description' => __('Article-focused DeepSeek text model shortlist', 'technodrome-ai-content-assistant'),
                 'url' => 'https://platform.deepseek.com/api_keys'
             ),
             'cohere' => array(
                 'name' => __('Cohere AI', 'technodrome-ai-content-assistant'),
-                'description' => __('Enterprise-grade language models', 'technodrome-ai-content-assistant'),
+                'description' => __('Curated Cohere text-only shortlist for content writing', 'technodrome-ai-content-assistant'),
                 'url' => 'https://dashboard.cohere.ai/api-keys'
+            ),
+            'together' => array(
+                'name' => __('Together AI', 'technodrome-ai-content-assistant'),
+                'description' => __('Small curated open-model shortlist for article generation', 'technodrome-ai-content-assistant'),
+                'url' => 'https://www.together.ai/settings/keys'
+            ),
+            'mistral' => array(
+                'name' => __('Mistral AI', 'technodrome-ai-content-assistant'),
+                'description' => __('Curated Mistral text models kept for article workflows', 'technodrome-ai-content-assistant'),
+                'url' => 'https://console.mistral.ai/keys'
             )
         ),
         'messages' => array(

@@ -2,26 +2,26 @@
 Contributors: technodrome
 Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
-Tested up to: 6.9
+Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 4.2.3
+Stable tag: 4.8.6
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Generate high-quality AI content with multiple providers, custom profiles, templates, and content rules.
+Generate high-quality AI content with curated article-first AI providers, custom profiles, templates, and content rules.
 
 == Description ==
 
-Technodrome AI Content Assistant is a powerful WordPress plugin that enables you to generate high-quality AI-powered content using multiple AI providers including OpenAI (GPT), Anthropic (Claude), Google (Gemini), DeepSeek, Cohere, Groq, Together AI, and Mistral AI.
+Technodrome AI Content Assistant is a powerful WordPress plugin that enables you to generate high-quality AI-powered content using curated article-first AI providers including OpenAI (GPT), Anthropic (Claude), Google (Gemini), DeepSeek, Cohere, Together AI, and Mistral AI.
 
 ### Key Features
 
-*   **Multiple AI Providers**: Choose from 8+ AI providers with access to the latest models (GPT-5, Claude 4, Gemini 2.5, DeepSeek R1, etc.)
+*   **Curated AI Providers**: Choose from a smaller article-first provider lineup with carefully shortlisted text models
 *   **Profile System**: Save and manage multiple content generation profiles with custom settings
 *   **Layout Templates**: 6 professional templates with drag-and-drop builder for custom layouts
 *   **Content Rules**: Create custom rules for headings, guidelines, and writing style
 *   **40+ Languages**: Generate content in any language with native-quality output
-*   **Multi-Provider AI Models**: Access hundreds of AI models from different providers
+*   **Article-Only Model Catalog**: Avoid confusing image, audio, reasoning-only, deprecated, and code-first model clutter
 *   **AutoSave Revolution**: Automatic profile saving and content history
 
 ### NEW in v4.0.0 - AI + Video Context Generation
@@ -39,6 +39,12 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 4.  Start generating AI content!
 
 == Changelog ==
+
+= 4.8.6 (2026-06-13) =
+*   **COMPATIBILITY**: Verified administrative plugin flow against WordPress 7.0 release expectations and updated plugin metadata to `Tested up to: 7.0`
+*   **VERSION ALIGNMENT**: WordPress plugin version synchronized to `4.8.6` so it matches the Joomla release line
+*   **MODEL CLEANUP**: Switched WordPress to a curated June 2026 article-only shortlist and removed confusing legacy providers/models from the main dropdown
+*   **MAINTENANCE**: Internal version markers and changelog files aligned for cleaner future releases
 
 = 4.2.3 (2026-05-10) =
 *   **FIX**: Anthropic model IDs corrected (claude-opus-4-7, claude-sonnet-4-6, claude-haiku-4-5-20251001)
@@ -184,7 +190,7 @@ The core plugin is free. Video URL and Video Channel Context modes require a PRE
 
 = Which AI providers are supported? =
 
-OpenAI (GPT), Anthropic (Claude), Google (Gemini), DeepSeek, Cohere, Groq, Together AI, and Mistral AI.
+OpenAI (GPT), Anthropic (Claude), Google (Gemini), DeepSeek, Cohere, Together AI, and Mistral AI.
 
 == Screenshots ==
 

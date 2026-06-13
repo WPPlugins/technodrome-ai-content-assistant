@@ -1,5 +1,18 @@
 # Changelog - Technodrome AI Content Assistant
 
+## Version 4.8.6 - 2026-06-13
+
+### WORDPRESS 7.0 COMPATIBILITY + VERSION ALIGNMENT
+- **Version Sync:** WordPress plugin version aligned to `4.8.6` to match the Joomla release line
+- **Metadata Update:** `Tested up to` updated from `6.9` to `7.0`
+- **Maintenance Cleanup:** Internal version markers and release notes synchronized for future updates
+- **Audit:** Local bootstrap/admin compatibility review completed with no immediate WordPress 7.0 blockers found
+- **Article-Only Catalog:** WordPress main dropdown now uses a curated June 2026 text/article shortlist
+- **Provider Cleanup:** `Groq` and `GLM` removed from the main provider selector for this release
+- **Safer Defaults:** Default provider switched from Google to OpenAI, with legacy profile selections normalized to supported article models
+
+---
+
 ## Version 4.0.6 - 2026-02-15
 
 ### DYNAMIC AI MODELS (API FETCH)
