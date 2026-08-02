@@ -334,4 +334,3 @@ if (is_admin()) {
     ";
     wp_add_inline_script('taics-dashboard-js', $cache_button_script);
 }
-?>

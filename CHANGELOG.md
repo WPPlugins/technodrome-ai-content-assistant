@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.9.1] - 2026-08-02
+
+### Fixed
+- **Critical: "Cannot modify header information - headers already sent" on activation.** A UTF-8 byte order mark (`EF BB BF`) preceded the opening `<?php` tag in 10 PHP files, including the main plugin file. PHP emitted those three bytes as output on line 1, before WordPress could send cookies/headers, breaking `wp-login.php` and `wp-admin` while the plugin was active. All BOMs removed; every non-empty PHP file now begins with the exact bytes `<?php`.
+- Removed trailing `?>` close tags from 4 files. `includes/class-profile-manager.php` was a second active output source: its closing tag was followed by `
+
+
+`, emitting 6 bytes on every `init`.
+- Moved the `ABSPATH` direct-access guard to the top of the main plugin file so it runs before any other statement.
+
+### Removed
+- Deleted 4 empty (0-byte) dead files that were loaded on every request via `require_once`: `class-database.php`, `class-history-manager.php`, `class-security.php`, `class-websources.php`. Their `require_once` calls were removed from `load_dependencies()`. The only reference to any of them (`TAICS_Database`) is already guarded by `class_exists()`, so activation is unaffected.
+
+---
+## [4.9.0] - 2026-07-11
+
+### Changed
+- Aligned WordPress provider defaults and model catalog with the published Joomla 4.9.0 release line.
+- Added a central HTTP transport layer for AI providers and dynamic model discovery, keeping SSL verification enabled and using a narrow IPv4 retry only after hosting-level connection failures.
+- Updated Google default generation to `gemini-3.5-flash`, Anthropic default to `claude-sonnet-5`, and OpenAI default to the GPT-5.6 family.
+
+### Fixed
+- Restored the missing `TAICS_Photo_Manager` implementation so photo upload/delete no longer fatal-errors.
+- Hardened image upload validation with server-side MIME detection, `getimagesize()`, `wp_check_filetype_and_ext()`, and server-selected extensions.
+- Improved OpenAI image generation support for GPT Image models and both `url` and `b64_json` responses.
+- Routed provider API errors through a shared parser so users see real network/API messages instead of generic failures.
+
+### Removed
+- Removed browser debug output from distributed assets and cleaned the stale video manager backup file.
+
+---
 ## [4.8.6] - 2026-06-13
 
 ### Changed - WordPress 7.0 Compatibility Release
@@ -266,3 +297,6 @@ When using Video Context modes, only ONE video slot is active:
 | AI + Video URL Context | 🔓 Active | 🔒 Locked |
 | AI + Video Channel Context | 🔒 Locked | 🔓 Active |
 | Regular modes | 🎬 Normal | 🎬 Normal |
+
+
+

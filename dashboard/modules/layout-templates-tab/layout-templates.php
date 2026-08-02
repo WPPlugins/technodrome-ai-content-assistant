@@ -442,18 +442,18 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
 <!-- Inline Script for Video Slots - Bypassing Module System -->
 <script type="text/javascript">
 jQuery(document).ready(function($) {
-    console.log('[VIDEO INLINE SCRIPT] Initializing direct video slot handlers...');
+    (window.taicsDebugLog || function(){} )('[VIDEO INLINE SCRIPT] Initializing direct video slot handlers...');
     
     // Check if we're in video context transformation mode
     const isVideoContextMode = window.taicsIsVideoContextActive && window.taicsIsVideoContextActive();
     if (isVideoContextMode) {
-        console.log('[VIDEO INLINE SCRIPT] Video context mode active - transformation will handle slots, skipping inline handlers.');
+        (window.taicsDebugLog || function(){} )('[VIDEO INLINE SCRIPT] Video context mode active - transformation will handle slots, skipping inline handlers.');
         return; // Exit if transformation mode is active
     }
 
     // Function to toggle video input fields
     function toggleVideoInputFields(slotNum, show) {
-        console.log(`[VIDEO INLINE SCRIPT] Toggling inputs for slot ${slotNum}, show: ${show}`);
+        (window.taicsDebugLog || function(){} )(`[VIDEO INLINE SCRIPT] Toggling inputs for slot ${slotNum}, show: ${show}`);
         const urlField = $(`#video-url-${slotNum}`).closest('.taics-video-url-field');
         const titleField = $(`#video-title-${slotNum}`).closest('.taics-video-title-field');
         
@@ -482,14 +482,14 @@ jQuery(document).ready(function($) {
             }
         };
 
-        console.log('[VIDEO INLINE SCRIPT] Saving video data:', videoData);
+        (window.taicsDebugLog || function(){} )('[VIDEO INLINE SCRIPT] Saving video data:', videoData);
 
         $.ajax({
             url: window.taicsData.ajax_url,
             type: 'POST',
             data: videoData,
             success: function(response) {
-                console.log('[VIDEO INLINE SCRIPT] Save response:', response);
+                (window.taicsDebugLog || function(){} )('[VIDEO INLINE SCRIPT] Save response:', response);
                 if (response.success) {
                     // Update preview on successful save
                     updateVideoPreview(slotNum, { url: url, title: title });
@@ -536,7 +536,7 @@ jQuery(document).ready(function($) {
         if ($(e.target).closest('button, input').length > 0) {
             return;
         }
-        console.log('[VIDEO INLINE SCRIPT] Video slot card clicked!');
+        (window.taicsDebugLog || function(){} )('[VIDEO INLINE SCRIPT] Video slot card clicked!');
         const slotNum = $(this).data('slot');
         const $urlInput = $(`#video-url-${slotNum}`);
         const isCurrentlyVisible = $urlInput.is(':visible');
@@ -554,7 +554,7 @@ jQuery(document).ready(function($) {
         }
         e.stopPropagation();
         const slotNum = $(this).data('slot');
-        console.log(`[VIDEO INLINE SCRIPT] Select Video button clicked for slot ${slotNum}`);
+        (window.taicsDebugLog || function(){} )(`[VIDEO INLINE SCRIPT] Select Video button clicked for slot ${slotNum}`);
         toggleVideoInputFields(slotNum, true);
         $(`#video-url-${slotNum}`).focus();
     });
@@ -563,7 +563,7 @@ jQuery(document).ready(function($) {
     $('.taics-btn-remove[data-slot]').on('click', function(e) {
         e.stopPropagation();
         const slotNum = $(this).data('slot');
-        console.log(`[VIDEO INLINE SCRIPT] Remove button clicked for slot ${slotNum}`);
+        (window.taicsDebugLog || function(){} )(`[VIDEO INLINE SCRIPT] Remove button clicked for slot ${slotNum}`);
         
         $(`#video-url-${slotNum}`).val('');
         $(`#video-title-${slotNum}`).val('');
@@ -607,6 +607,6 @@ jQuery(document).ready(function($) {
         });
     }
 
-    console.log('[VIDEO INLINE SCRIPT] Direct video slot handlers initialized.');
+    (window.taicsDebugLog || function(){} )('[VIDEO INLINE SCRIPT] Direct video slot handlers initialized.');
 });
 </script>

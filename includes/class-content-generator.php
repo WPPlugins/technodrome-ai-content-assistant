@@ -541,27 +541,37 @@ class TAICS_Content_Generator {
 
                 // Only generate if provider supports it
                 if (TAICS_AI_Image_Generator::supports_image_generation($ai_provider)) {
-                    $ai_image_message = 'Generating AI image with DALL-E 3...';
+                    $ai_image_message = 'Generating AI image with OpenAI Images...';
 
                     // Build image prompt from topic and article content
                     $image_prompt = 'A high-quality, professional, photorealistic image representing: ' . sanitize_text_field($args['topic']) . '. The image should be clear, well-lit, and suitable for use as a featured image in a blog article.';
-
-                    // Generate image via DALL-E 3
+                    // Generate image via OpenAI Images API
                     $image_args = array(
                         'prompt' => $image_prompt,
                         'api_key' => $api_key,
-                        'provider' => $ai_provider
+                        'provider' => $ai_provider,
+                        'image_model' => $args['ai_image']['model'] ?? 'gpt-image-1',
+                        'image_size' => $args['ai_image']['size'] ?? '1024x1024',
+                        'image_quality' => $args['ai_image']['quality'] ?? 'auto'
                     );
                     $image_result = TAICS_AI_Image_Generator::generate_image($image_args);
                     $ai_image_message = 'Saving AI image to media library...';
 
                     // Save to WordPress Media Library
                     $current_user = wp_get_current_user();
-                    $ai_generated_image_id = TAICS_AI_Image_Generator::save_to_media_library(
-                        $image_result['url'],
-                        $args['topic'],
-                        $current_user->ID
-                    );
+                    if (!empty($image_result['b64_json'])) {
+                        $ai_generated_image_id = TAICS_AI_Image_Generator::save_base64_to_media_library(
+                            $image_result['b64_json'],
+                            $args['topic'],
+                            $current_user->ID
+                        );
+                    } else {
+                        $ai_generated_image_id = TAICS_AI_Image_Generator::save_to_media_library(
+                            $image_result['url'],
+                            $args['topic'],
+                            $current_user->ID
+                        );
+                    }
                     $ai_image_message = 'AI image successfully generated and saved!';
                 } else {
                     $ai_image_message = 'Provider ' . $ai_provider . ' does not support image generation - skipping.';

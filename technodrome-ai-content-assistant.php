@@ -3,7 +3,7 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 4.8.6
+ * Version: 4.9.1
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -18,18 +18,18 @@
  * @since 1.0.0
  */
 
+// Prevent direct access - must be the first executable statement
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 if (defined('TAICS_PLUGIN_LOADED')) {
     return; // Prevent double loading
 }
 define('TAICS_PLUGIN_LOADED', true);
 
-// Prevent direct access
-if (!defined('ABSPATH')) {
-    exit;
-}
-
 // Plugin constants
-define('TAICS_VERSION', '4.8.6');
+define('TAICS_VERSION', '4.9.1');
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -153,22 +153,19 @@ class TAICS_Plugin {
      */
     private function load_dependencies() {
         // Core classes
+        require_once TAICS_PLUGIN_DIR . 'includes/class-http-transport.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-content-generator.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-ai-providers.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-model-manager.php'; // Centralni katalog modela (single source of truth)
         require_once TAICS_PLUGIN_DIR . 'includes/class-ai-image-generator.php'; // AI Image Generation (v3.3.0)
         require_once TAICS_PLUGIN_DIR . 'includes/class-profile-manager.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-template-manager.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-history-manager.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-language-handler.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-settings.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-ajax-handler.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-database.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-security.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-license-manager.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-photo-manager.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-video-manager.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-websources.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-scheduler.php';
         require_once TAICS_PLUGIN_DIR . 'includes/class-channel-monitor.php';
 
@@ -666,7 +663,7 @@ class TAICS_Plugin {
             wp_mkdir_p($taics_dir);
             
             // Create .htaccess for security
-            $htaccess_content = "Options -Indexes\nDeny from all\n";
+            $htaccess_content = "Options -Indexes\n<FilesMatch \"\\.php$\">\nDeny from all\n</FilesMatch>\n";
             $wp_filesystem = $this->get_wp_filesystem();
             if ($wp_filesystem) {
                 $wp_filesystem->put_contents($taics_dir . '.htaccess', $htaccess_content);

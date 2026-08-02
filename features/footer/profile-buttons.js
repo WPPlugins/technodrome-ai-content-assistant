@@ -1,4 +1,4 @@
-(function($) {
+﻿(function($) {
     'use strict';
 
     const TAICS_Profile_Buttons = {
@@ -40,7 +40,7 @@
             this.loadSavedSettings();
             this.loadProfiles();
             this.setDefaultActiveProfile();
-            console.log('TAICS Profile Buttons initialized successfully');
+            (window.taicsDebugLog || function(){} )('TAICS Profile Buttons initialized successfully');
         },
 
         bindEvents: function() {
@@ -212,7 +212,7 @@
             
             // KRITIČNO: Spreči brzu promenu profila ako je prethodna promena još uvek u toku
             if (this.isProfileSwitching) {
-                console.log('TAICS: Profile switch ignored - switching already in progress');
+                (window.taicsDebugLog || function(){} )('TAICS: Profile switch ignored - switching already in progress');
                 return;
             }
             
@@ -811,7 +811,7 @@
             } else if (window.TAICS_Dashboard && typeof window.TAICS_Dashboard.showNotification === 'function') {
                 window.TAICS_Dashboard.showNotification(message, type);
             } else {
-                console.log(`${type.toUpperCase()}: ${message}`);
+                (window.taicsDebugLog || function(){} )(`${type.toUpperCase()}: ${message}`);
             }
         },
 
@@ -823,7 +823,7 @@
             // DVT v4.0.5.1: EXTRA SAFETY - Double check profile switching flag
             // Even if isProfileSwitching is somehow not set, this provides additional protection
             if (this.isProfileSwitching) {
-                console.log('TAICS: AutoSave BLOCKED - profile switching in progress (' + fieldPath + ')');
+                (window.taicsDebugLog || function(){} )('TAICS: AutoSave BLOCKED - profile switching in progress (' + fieldPath + ')');
                 return;
             }
             
@@ -841,7 +841,7 @@
 
         performAutoSave: function() {
             if (this.autoSaveInProgress) {
-                console.log('TAICS: AutoSave already in progress, skipping...');
+                (window.taicsDebugLog || function(){} )('TAICS: AutoSave already in progress, skipping...');
                 return;
             }
 
@@ -861,8 +861,8 @@
             formData.append('profile_data', JSON.stringify(profileData));
             formData.append('changed_field', changedField);
 
-            console.log('TAICS AutoSave - Profile number:', this.activeProfile);
-            console.log('TAICS AutoSave - Field changed:', changedField);
+            (window.taicsDebugLog || function(){} )('TAICS AutoSave - Profile number:', this.activeProfile);
+            (window.taicsDebugLog || function(){} )('TAICS AutoSave - Field changed:', changedField);
 
             $.ajax({
                 url: this.getAjaxUrl(),
@@ -965,3 +965,4 @@
     window.TAICS_Profile_Buttons = TAICS_Profile_Buttons;
 
 })(jQuery);
+

@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 4.8.6
+Stable tag: 4.9.1
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,17 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 
 == Changelog ==
 
+= 4.9.1 (2026-08-02) =
+*   **CRITICAL FIX**: Removed UTF-8 BOM from 10 PHP files (including the main plugin file) that emitted output on line 1 and caused "Cannot modify header information - headers already sent", breaking wp-login.php and wp-admin while the plugin was active.
+*   **FIX**: Removed trailing `?>` close tags from 4 files; `class-profile-manager.php` was emitting 6 bytes of trailing whitespace on every request.
+*   **HARDENING**: `ABSPATH` direct-access guard moved to the top of the main plugin file.
+*   **CLEANUP**: Removed 4 empty dead class files that were loaded on every request via `require_once`.
+
+= 4.9.0 (2026-07-11) =
+*   **PROVIDER UPDATE**: Model catalog and defaults aligned with Joomla 4.9.0, including GPT-5.6, Claude 5, and Gemini 3.5 Flash defaults.
+*   **CONNECTIVITY**: Added central HTTP transport with SSL verification and targeted IPv4 retry for hosting-level traffic/network failures.
+*   **SECURITY**: Photo uploads now use server-side MIME/image validation and server-selected extensions.
+*   **FIX**: Restored missing Photo Manager implementation and improved OpenAI image generation for URL/base64 responses.
 = 4.8.6 (2026-06-13) =
 *   **COMPATIBILITY**: Verified administrative plugin flow against WordPress 7.0 release expectations and updated plugin metadata to `Tested up to: 7.0`
 *   **VERSION ALIGNMENT**: WordPress plugin version synchronized to `4.8.6` so it matches the Joomla release line
@@ -203,3 +214,5 @@ OpenAI (GPT), Anthropic (Claude), Google (Gemini), DeepSeek, Cohere, Together AI
 == License ==
 
 This plugin is licensed under GPL v2 or later. See LICENSE file for details.
+
+

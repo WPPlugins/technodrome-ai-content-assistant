@@ -1,4 +1,4 @@
-(function($) {
+﻿(function($) {
     'use strict';
 
         window.TAICS_Schedule_Picker = {
@@ -29,7 +29,7 @@
             const activeProfileId = $('.taics-profile-btn-wide.active').data('profile');
 
             // Debug: Log values to console
-            console.log('Schedule click debug:', {
+            (window.taicsDebugLog || function(){} )('Schedule click debug:', {
                 title: title,
                 date: date,
                 time: time,
@@ -148,4 +148,5 @@
     };
 
 })(jQuery);
+
 

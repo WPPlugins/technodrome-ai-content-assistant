@@ -1,3 +1,17 @@
+## Version 4.9.1 - 2026-08-02
+
+- CRITICAL FIX: Removed UTF-8 BOM from 10 PHP files (including the main plugin file) that caused "Cannot modify header information - headers already sent" and broke wp-login.php and wp-admin.
+- Removed trailing "?>" close tags from 4 files, including class-profile-manager.php which emitted 6 bytes of whitespace on every init.
+- Moved ABSPATH guard to the top of the main plugin file.
+- Removed 4 empty dead class files that were loaded on every request.
+
+## Version 4.9.0 - 2026-07-11
+
+- Provider defaults and central model catalog aligned with Joomla 4.9.0.
+- Added central HTTP transport with SSL verification, WordPress proxy/CA behavior, and IPv4 retry for hosting-level connection failures.
+- Fixed missing Photo Manager class and hardened image upload validation.
+- Added GPT Image model handling for URL and base64 image responses.
+- Removed console debug output and stale backup file from the package.
 # Changelog - Technodrome AI Content Assistant
 
 ## Version 4.8.6 - 2026-06-13
@@ -462,3 +476,4 @@
 - Basic AI article generation
 - Simple profile management
 - Basic layout and interface
+

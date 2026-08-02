@@ -1,4 +1,4 @@
-/**
+﻿/**
  * TAICS Web Sources Input Module
  * Manages web sources list with simple URL validation and traffic light indicators
  * Part of Content Rules Tab (PREMIUM feature)
@@ -61,7 +61,7 @@
                     const $item = $(element);
                     const $input = $item.find('.taics-web-source-input');
                     const $light = $item.find('.taics-url-status-light');
-                    console.log('Source item:', index, {
+                    (window.taicsDebugLog || function(){} )('Source item:', index, {
                         value: $input.val(),
                         status: $light.attr('class'),
                         disabled: $input.prop('disabled')
@@ -489,10 +489,6 @@
                 }
             });
 
-            // v3.4.2: Debug logging for profile-save verification
-            if (window.console && window.console.log && window.taicsData && window.taicsData.debug_enabled) {
-            }
-
             return sources;
         },
 
@@ -705,3 +701,5 @@
     });
 
 })(jQuery);
+
+

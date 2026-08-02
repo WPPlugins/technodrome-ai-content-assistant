@@ -1,4 +1,4 @@
-(function($) {
+﻿(function($) {
     'use strict';
 
     const TAICS_Profile_Name_Sync = {
@@ -63,7 +63,7 @@
         // DVT v4.0.5.2: Update ALL profile button labels based on their Structure Names
         updateAllProfileButtonLabels: function() {
             if (!window.TAICS_Profile_Buttons || !window.TAICS_Profile_Buttons.profiles) {
-                console.log('TAICS: profiles not loaded yet, skipping');
+                (window.taicsDebugLog || function(){} )('TAICS: profiles not loaded yet, skipping');
                 return;
             }
             
@@ -81,7 +81,7 @@
             // DVT v4.0.5.2: Add defensive check - ensure button element exists
             const $profileBtn = $(`.taics-profile-btn-wide[data-profile="${profileNumber}"]`);
             if ($profileBtn.length === 0) {
-                console.log('TAICS: Button for profile ' + profileNumber + ' does not exist yet, skipping label update');
+                (window.taicsDebugLog || function(){} )('TAICS: Button for profile ' + profileNumber + ' does not exist yet, skipping label update');
                 return;
             }
             
@@ -210,3 +210,4 @@
     window.TAICS_Profile_Name_Sync = TAICS_Profile_Name_Sync;
 
 })(jQuery);
+

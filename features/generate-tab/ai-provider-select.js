@@ -1,4 +1,4 @@
-/**
+﻿/**
  * TAICS AI Provider Select Handler - Hardcoded Models Only
  * 
  * @package TAICS_Content_Assistant
@@ -120,11 +120,7 @@
                 provider: provider || $('#taics-ai-provider').val() || 'google',
                 model: model || ''
             };
-
-            const legacyProviderMap = {
-                groq: 'together',
-                glm: 'openai'
-            };
+            const legacyProviderMap = {};
 
             if (legacyProviderMap[normalized.provider]) {
                 normalized.provider = legacyProviderMap[normalized.provider];
@@ -132,51 +128,51 @@
 
             const legacyModelMap = {
                 openai: {
-                    'gpt-5.5': 'gpt-4o-mini',
-                    'gpt-5.4': 'gpt-4o-mini',
-                    'gpt-5.4-pro': 'gpt-4o-mini',
-                    'gpt-5.2': 'gpt-4o-mini',
-                    'gpt-5.2-pro': 'gpt-4o-mini',
-                    'gpt-5.2-mini': 'gpt-4o-mini',
-                    'gpt-5.1': 'gpt-4o-mini',
-                    'gpt-5.1-pro': 'gpt-4o-mini',
-                    'gpt-5.1-mini': 'gpt-4o-mini',
-                    'o3-pro': 'gpt-4o-mini',
-                    'o3-mini': 'gpt-4o-mini',
-                    'o1-pro': 'gpt-4o-mini',
-                    'glm-5.1': 'gpt-4o-mini',
-                    'glm-5-turbo': 'gpt-4o-mini',
-                    'glm-5-pro': 'gpt-4o-mini',
-                    'glm-5-flash': 'gpt-4o-mini',
-                    'glm-4.7-plus': 'gpt-4o-mini',
-                    'glm-4-plus': 'gpt-4o-mini',
-                    'glm-4-air': 'gpt-4o-mini',
-                    'glm-4-airx': 'gpt-4o-mini',
-                    'glm-4-flash': 'gpt-4o-mini',
-                    'glm-4-flashx': 'gpt-4o-mini',
-                    'glm-4-long': 'gpt-4o-mini',
-                    'glm-z1-air': 'gpt-4o-mini'
+                    'legacy-openai': 'gpt-5.6-sol',
+                    'legacy-openai': 'gpt-5.6-sol',
+                    'legacy-openai': 'gpt-5.6-sol',
+                    'legacy-openai': 'gpt-5.6-sol',
+                    'legacy-openai': 'gpt-5.6-sol',
+                    'legacy-openai': 'gpt-5.6-sol',
+                    'legacy-openai': 'gpt-5.6-sol',
+                    'legacy-openai': 'gpt-5.6-sol',
+                    'legacy-openai': 'gpt-5.6-sol',
+                    'legacy-openai-reasoning': 'gpt-5.6-sol',
+                    'legacy-openai-reasoning': 'gpt-5.6-sol',
+                    'legacy-openai-reasoning': 'gpt-5.6-sol',
+                    'legacy-glm': 'glm-5.1',
+                    'legacy-glm': 'glm-5.1',
+                    'legacy-glm': 'glm-5.1',
+                    'legacy-glm': 'glm-5.1',
+                    'legacy-glm': 'glm-5.1',
+                    'legacy-glm': 'glm-5.1',
+                    'legacy-glm': 'glm-5.1',
+                    'legacy-glm': 'glm-5.1',
+                    'legacy-glm': 'glm-5.1',
+                    'legacy-glm': 'glm-5.1',
+                    'legacy-glm': 'glm-5.1',
+                    'legacy-glm': 'glm-5.1'
                 },
                 anthropic: {
-                    'claude-opus-4-7': 'claude-sonnet-4-6',
-                    'claude-3-7-sonnet-20250219': 'claude-sonnet-4-6',
-                    'claude-3-5-sonnet-20241022': 'claude-sonnet-4-6',
+                    'legacy-claude': 'claude-sonnet-5',
+                    'legacy-claude': 'claude-sonnet-5',
+                    'legacy-claude': 'claude-sonnet-5',
                     'claude-3-5-haiku-20241022': 'claude-haiku-4-5-20251001',
-                    'claude-3-opus-20240229': 'claude-sonnet-4-6',
-                    'claude-3-sonnet-20240229': 'claude-sonnet-4-6',
+                    'legacy-claude': 'claude-sonnet-5',
+                    'legacy-claude': 'claude-sonnet-5',
                     'claude-3-haiku-20240307': 'claude-haiku-4-5-20251001'
                 },
                 google: {
-                    'gemini-3.1-pro-preview': 'gemini-2.5-flash',
-                    'gemini-3.1-flash-lite': 'gemini-2.5-flash-lite',
+                    'gemini-3.1-pro-preview': 'gemini-3.5-flash',
+                    'gemini-3.1-flash-lite': 'gemini-3.1-flash-lite',
                     'gemini-3-flash': 'gemini-3.5-flash',
-                    'gemini-3-pro': 'gemini-2.5-pro',
-                    'gemini-3-flash-lite': 'gemini-2.5-flash-lite',
+                    'gemini-3-pro': 'gemini-3.5-flash',
+                    'gemini-3-flash-lite': 'gemini-3.1-flash-lite',
                     'gemini-2.0-pro': 'gemini-2.5-pro',
-                    'gemini-2.0-flash': 'gemini-2.5-flash',
-                    'gemini-2.0-flash-lite': 'gemini-2.5-flash-lite',
+                    'gemini-2.0-flash': 'gemini-3.5-flash',
+                    'gemini-2.0-flash-lite': 'gemini-3.1-flash-lite',
                     'gemini-1.5-pro': 'gemini-2.5-pro',
-                    'gemini-1.5-flash': 'gemini-2.5-flash'
+                    'gemini-1.5-flash': 'gemini-3.5-flash'
                 },
                 deepseek: {
                     'deepseek-v4-pro': 'deepseek-chat',
@@ -582,7 +578,7 @@
 
         syncWithProfileData: function(profileData) {
             if (!profileData) {
-                console.log('TAICS: syncWithProfileData - no profile data provided');
+                (window.taicsDebugLog || function(){} )('TAICS: syncWithProfileData - no profile data provided');
                 return;
             }
 
@@ -599,7 +595,7 @@
             const apiKey = originalProvider !== provider ? '' : (aiSettings.api_key || '');
             
             // DVT v4.0.5.2: Log API key loading for debugging
-            console.log('TAICS: syncWithProfileData - API Key from profile: ' + (apiKey ? apiKey.substring(0, 10) + '...' : 'EMPTY'));
+            (window.taicsDebugLog || function(){} )('TAICS: syncWithProfileData - API Key from profile: ' + (apiKey ? apiKey.substring(0, 10) + '...' : 'EMPTY'));
             
             this.updateProviderAndModel(provider, model, apiKey);
 
@@ -621,8 +617,8 @@
             // v3.5.0: Expanded support beyond OpenAI
             const imageCapabilities = {
                 openai: {
-                    capable: ['gpt-4o-mini'],
-                    message: 'OpenAI GPT models can generate images with DALL-E 3'
+                    capable: ['gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'gpt-5.4', 'gpt-4o-mini'],
+                    message: 'OpenAI models can generate images with the OpenAI Images API'
                 },
                 anthropic: {
                     capable: [], // Claude does not generate images yet
@@ -726,3 +722,7 @@
     window.TAICS_AI_Provider_Select = TAICS_AI_Provider_Select;
 
 })(jQuery);
+
+
+
+

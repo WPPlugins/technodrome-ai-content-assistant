@@ -137,4 +137,3 @@ class TAICS_Language_Handler {
         return $js_languages;
     }
 }
-

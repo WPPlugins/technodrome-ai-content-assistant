@@ -884,19 +884,44 @@ class TAICS_Ajax_Handler {
                 exit;
             }
             
+            $image_info = @getimagesize($file_tmp_name);
+            if (!$image_info || empty($image_info['mime'])) {
+                wp_send_json_error(esc_html__('Invalid image file.', 'technodrome-ai-content-assistant'));
+                exit;
+            }
+
+            $detected_type = '';
+            if (class_exists('finfo')) {
+                $finfo = new finfo(FILEINFO_MIME_TYPE);
+                $detected_type = $finfo->file($file_tmp_name);
+            }
+            if (empty($detected_type)) {
+                $detected_type = $image_info['mime'];
+            }
+
+            $allowed_types = array(
+                'image/jpeg' => 'jpg',
+                'image/png'  => 'png',
+                'image/gif'  => 'gif',
+                'image/webp' => 'webp',
+            );
+            if (!isset($allowed_types[$detected_type]) || $detected_type !== $image_info['mime']) {
+                wp_send_json_error(esc_html__('Invalid file type. Only images are allowed.', 'technodrome-ai-content-assistant'));
+                exit;
+            }
+
+            $safe_base_name = sanitize_file_name(pathinfo($file_name, PATHINFO_FILENAME));
+            if ($safe_base_name === '') {
+                $safe_base_name = 'taics-image';
+            }
+
             $uploaded_file = [
-                'name' => $file_name,
-                'type' => $file_type,
+                'name' => $safe_base_name . '.' . $allowed_types[$detected_type],
+                'type' => $detected_type,
                 'tmp_name' => $file_tmp_name,
                 'error' => $file_error,
                 'size' => $file_size
             ];
-            
-            $allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-            if (!in_array($uploaded_file['type'], $allowed_types, true)) {
-                wp_send_json_error(esc_html__('Invalid file type. Only images are allowed.', 'technodrome-ai-content-assistant'));
-                exit;
-            }
         
             if ($uploaded_file['size'] > 5 * 1024 * 1024) {
                 wp_send_json_error(esc_html__('File too large. Maximum size is 5MB.', 'technodrome-ai-content-assistant'));

@@ -506,4 +506,3 @@ if (is_admin() && wp_script_is('taics-dashboard-js', 'enqueued')) {
         )
     ));
 }
-?>
