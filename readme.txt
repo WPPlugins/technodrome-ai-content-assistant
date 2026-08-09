@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 4.9.1
+Stable tag: 5.0.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,15 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 4.  Start generating AI content!
 
 == Changelog ==
+
+= 5.0.0 (2026-08-09) =
+*   **NEW - Images in your articles**: new **Auto** mode lets the same AI model that writes the article also draw the picture, in a single call. OpenAI uses the Responses API `image_generation` tool; Google Gemini uses native image output (`responseModalities`). Gemini is now an image-capable provider - previously selecting it disabled image generation entirely.
+*   **NEW - Resolution and Quality controls**: pick 1024x1024 / 1792x1024 / 1024x1792 / 1280x720 / 720x1280, plus a separate **Quality** setting (Low / Standard / High) that maps to the provider's own quality scale. Also a 2-row **Image Description** box and a **Style** picker.
+*   **FIX - Retired default model**: `dall-e-3` was retired by OpenAI on 2026-03-04 but was still the default image model, so image generation failed by default. Replaced with **GPT Image 2**; old profiles holding `dall-e-3` are transparently remapped instead of erroring.
+*   **CHANGED - UI**: **AI Image Generation** moved out of the Generate tab into the **Content Rules** tab (right column, above Web Sources) as a highlighted, FREE section with light and dark mode styling. The AI Provider panel is reordered into its logical setup sequence: **1. AI Provider - 2. API Key - 3. AI Model**.
+*   **FIX - Auto mode failed with an error naming the old image model**: the main model was read from the wrong array key so Auto always used a hardcoded fallback, and the resolution list offered sizes the image models reject. Resolutions are now clamped to what the chosen model supports, and Auto falls back to `gpt-image-2` when the chat model returns no image (the GPT-5.6 Luna/Terra/Sol variants do not drive the image tool).
+*   **CHANGED - Switch and settings split by purpose**: the plain YES/NO switch sits in the Generate tab, row 3 next to AI Model (refresh | AI Model | switch | AI IMAGE); the settings stay in Content Rules and are dimmed, not hidden, while the switch is off. A new refresh button reloads the provider's model list without a page reload.
+*   **CHANGED - Capability detection**: image support is now decided per provider instead of a hardcoded per-model whitelist that went stale with every new model release.
 
 = 4.9.1 (2026-08-02) =
 *   **CRITICAL FIX**: Removed UTF-8 BOM from 10 PHP files (including the main plugin file) that emitted output on line 1 and caused "Cannot modify header information - headers already sent", breaking wp-login.php and wp-admin while the plugin was active.

@@ -5,6 +5,52 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.0] - 2026-08-09
+
+### Major Release — Images in your articles
+
+For the first time the plugin can generate an image for the article without
+needing a separate, dedicated image provider. Version bumped to 5.0.0 because
+the image pipeline is new behaviour, not a fix.
+
+### Added (Auto mode — one call, text + image)
+- New **Auto — use main AI model** option in the Image Model dropdown, and it is now the default. In Auto mode the same model that writes the article also produces the image, so the picture reflects the article that was just written instead of being drawn blind from a short prompt.
+- **OpenAI**: uses the Responses API (`/v1/responses`) with the built-in `image_generation` tool, so a GPT model (GPT-5.6 and family) returns text and image data from a single request.
+- **Google Gemini**: uses `generateContent` with `responseModalities: ["IMAGE"]` and reads the returned `inlineData` base64 payload. Gemini is now listed as an image-capable provider — previously selecting it disabled image generation entirely.
+- Both paths reuse the existing Media Library code, so generated images are saved and attached as the featured image exactly as before.
+
+### Added (resolution + quality controls)
+- **Resolution** now offers 16:9 (1280x720) and 9:16 (720x1280) in addition to square/wide/tall.
+- New **Quality** field (Low / Standard / High), separate from pixel resolution. It maps to the provider's own quality parameter — `low`/`medium`/`high` for the GPT Image family — so cost can be traded against detail without changing image size. The field hides itself for providers that do not support it.
+- New **Image Description** box (2 rows) and **Style** picker, both saved in the profile. An empty description falls back to the article topic.
+
+### Changed (model list brought up to date)
+- **`dall-e-3` was retired by OpenAI on 2026-03-04** but was still the plugin's default image model — meaning image generation failed by default for anyone who had not changed it. It is now transparently remapped to `gpt-image-2` at generation time, so existing profiles keep working.
+- Added **GPT Image 2** (released 2026-04-21) as the current dedicated image model. DALL-E 2 is kept in the list, labelled Legacy.
+- Image capability is now decided **per provider** rather than by a hardcoded per-model whitelist, which went stale every time a new model shipped.
+
+### Changed (UI reorganization)
+- Moved **AI Image Generation** out of the Generate tab's AI Provider panel into the **Content Rules** tab, right column, directly **above Web Sources**.
+- The image section is highlighted in light blue and marked **FREE** — it is not license-gated, unlike the PREMIUM fields around it. Styling is defined for both light and dark mode so labels, inputs and hints stay readable in each.
+- Reordered the AI Provider panel into the logical setup sequence: **1. AI Provider → 2. API Key → 3. AI Model**. Models are fetched from the provider using the key, so the key now comes before the model list instead of after it.
+- All new controls are constrained to the dashboard column ("fit to field") — long option labels are clipped rather than widening the column, hints wrap inside the field, and the description box resizes vertically only.
+
+### Changed (switch and settings split by purpose)
+- The plain **YES/NO switch** sits in the Generate tab, in row 3 next to the AI Model, because "do I want a picture for THIS article" is a generation-time decision. Row 3 reads left to right: **refresh models | AI Model | switch | AI IMAGE**. The refresh button is deliberately at the opposite end from the switch so the two cannot be mistaken for each other.
+- All the **settings** (description, model, resolution, quality, style) stay in the Content Rules tab, since they are profile settings. That panel is dimmed rather than hidden while the switch is off, so settings remain readable and editable, and it shows an ON/OFF badge plus a hint pointing at the switch.
+- The switch itself now signals **availability with a coloured ring**, separately from the on/off state: a **green ring** means this provider can generate images (shown even while the switch is off, so you know the option is there), a **green ring with a green track** means it is switched on, and a **red ring with a grey track** means the provider cannot make images and the switch is locked. The ring is drawn with `box-shadow`, so it adds no width and cannot push the row out of line.
+- New **refresh button** reloads the provider's model list without a page reload, keeping the current selection when it still exists.
+- Row 3 is laid out so only the model select shrinks; long model names are clipped instead of pushing the switch off the line, and the row wraps to two lines on narrow screens.
+
+### Fixed
+- **Auto mode produced no image and an error naming the old image model.** Two separate causes: the main model was read from `$args['model']`, but the selected model actually lives at `$args['ai_settings']['ai_model']` — so every Auto request silently went to a hardcoded fallback model instead of the user's; and the resolution list offered sizes (1792x1024, 1280x720, 720x1280) that the GPT Image models and DALL-E 2 reject outright, which is a hard API error.
+- **Auto now always produces an image.** Testing confirmed the GPT-5.6 Luna/Terra/Sol chat models return no image from the Responses API image tool. Instead of failing the article, Auto now falls back to `gpt-image-2` when the chat model returns nothing or errors.
+- Requested resolutions are clamped to the nearest ratio the chosen model actually supports (wide → 1536x1024, tall → 1024x1536, DALL-E 2 → square), so no dashboard choice can produce an API error.
+- Removed the dead `build_image_prompt()` method and stale DALL-E wording left over from the old image pipeline.
+- Per-article image settings are now sent with the generate request (`ai_image_options`), so changing a dropdown applies to that article even if autosave has not persisted the profile yet.
+- Profile storage extended with the image `prompt` field and updated defaults (`model: auto`, `quality: standard`, `style: photo`), replacing the old `realistic` style value that no dropdown option matched.
+
+---
 ## [4.9.1] - 2026-08-02
 
 ### Fixed

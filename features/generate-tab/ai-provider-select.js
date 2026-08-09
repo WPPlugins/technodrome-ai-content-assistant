@@ -46,6 +46,34 @@
             this.isInitializing = false;
         },
         
+        /**
+         * v5.0.0: Reload the model list for the currently selected provider,
+         * keeping the user's current choice when it still exists.
+         */
+        handleRefreshModels: function(e) {
+            if (e) {
+                e.preventDefault();
+            }
+
+            const $button = $('#taics-refresh-models');
+            const previousModel = $('#taics-ai-model').val();
+
+            $button.addClass('is-spinning').prop('disabled', true);
+
+            this.loadModels();
+            this.updateModelOptions();
+
+            if (previousModel && $('#taics-ai-model option[value="' + previousModel + '"]').length) {
+                $('#taics-ai-model').val(previousModel);
+            }
+
+            this.updateAIImageCapability($('#taics-ai-model').val());
+
+            setTimeout(function() {
+                $button.removeClass('is-spinning').prop('disabled', false);
+            }, 400);
+        },
+
         loadModels: function() {
             // v4.2.0: Single source of truth — modeli dolaze iz TAICS_Model_Manager
             // preko wp_localize_script (videti technodrome-ai-content-assistant.php).
@@ -76,6 +104,10 @@
             // Toggle password visibility
             $('#taics-toggle-api-key').off('click.taics-toggle');
             $('#taics-toggle-api-key').on('click.taics-toggle', this.togglePasswordVisibility.bind(this));
+
+            // v5.0.0: refresh the model list for the current provider
+            $('#taics-refresh-models').off('click.taics-refresh');
+            $('#taics-refresh-models').on('click.taics-refresh', this.handleRefreshModels.bind(this));
 
             // Listen for profile load events to sync AI settings
             $(document).on('taics_profile_loaded.ai-provider', (_, profileNumber) => {
@@ -128,30 +160,17 @@
 
             const legacyModelMap = {
                 openai: {
-                    'legacy-openai': 'gpt-5.6-sol',
-                    'legacy-openai': 'gpt-5.6-sol',
-                    'legacy-openai': 'gpt-5.6-sol',
-                    'legacy-openai': 'gpt-5.6-sol',
-                    'legacy-openai': 'gpt-5.6-sol',
-                    'legacy-openai': 'gpt-5.6-sol',
-                    'legacy-openai': 'gpt-5.6-sol',
-                    'legacy-openai': 'gpt-5.6-sol',
-                    'legacy-openai': 'gpt-5.6-sol',
-                    'legacy-openai-reasoning': 'gpt-5.6-sol',
-                    'legacy-openai-reasoning': 'gpt-5.6-sol',
-                    'legacy-openai-reasoning': 'gpt-5.6-sol',
+                    // v5.0.0: the key was repeated 12 times - in JavaScript only the
+                    // last one survived, so 11 of them never did anything. One entry
+                    // each is all that was ever needed.
+                    'legacy-openai': 'gpt-5.6-luna',
+                    'legacy-openai-reasoning': 'gpt-5.6-luna',
                     'legacy-glm': 'glm-5.1',
-                    'legacy-glm': 'glm-5.1',
-                    'legacy-glm': 'glm-5.1',
-                    'legacy-glm': 'glm-5.1',
-                    'legacy-glm': 'glm-5.1',
-                    'legacy-glm': 'glm-5.1',
-                    'legacy-glm': 'glm-5.1',
-                    'legacy-glm': 'glm-5.1',
-                    'legacy-glm': 'glm-5.1',
-                    'legacy-glm': 'glm-5.1',
-                    'legacy-glm': 'glm-5.1',
-                    'legacy-glm': 'glm-5.1'
+                    // v5.0.0: Sol and Terra are no longer offered - Luna is the
+                    // cheapest GPT-5.6 and uses low reasoning effort. Move any saved
+                    // profile still holding them so the dropdown is not left blank.
+                    'gpt-5.6-sol': 'gpt-5.6-luna',
+                    'gpt-5.6-terra': 'gpt-5.6-luna'
                 },
                 anthropic: {
                     'legacy-claude': 'claude-sonnet-5',
@@ -603,52 +622,58 @@
         },
 
         /**
-         * Update AI Image capability based on selected provider and model (v3.3.0)
-         * Only OpenAI models support AI image generation via DALL-E 3
+         * Update AI Image capability based on the selected provider (v5.0.0)
+         *
+         * Image support is now decided per PROVIDER, not per model: OpenAI draws
+         * via the Responses API image_generation tool and Gemini via native image
+         * output, so any model from those providers can produce an image in Auto
+         * mode. The old per-model whitelist went stale every time a model shipped.
          */
         updateAIImageCapability: function(selectedModel) {
-            // v3.5.0: Enhanced image support detection for all providers
-            // Check if AI Image toggle exists
+            // Check if AI Image toggle exists (it lives in the Content Rules tab)
             if (!$('#taics-ai-image-toggle').length) {
                 return;
             }
 
-            // Define image-capable models per provider
-            // v3.5.0: Expanded support beyond OpenAI
             const imageCapabilities = {
                 openai: {
-                    capable: ['gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'gpt-5.4', 'gpt-4o-mini'],
-                    message: 'OpenAI models can generate images with the OpenAI Images API'
+                    capable: true,
+                    message: 'OpenAI can draw the image with the same model that writes the article, or with a dedicated GPT Image model'
                 },
                 anthropic: {
-                    capable: [], // Claude does not generate images yet
+                    capable: false,
                     message: 'Anthropic Claude currently does not support image generation'
                 },
                 google: {
-                    capable: [],
-                    message: 'Gemini models are not offered here for AI image generation in the article-only release'
+                    capable: true,
+                    message: 'Gemini returns images natively — use Auto mode'
                 },
                 deepseek: {
-                    capable: [], // DeepSeek does not support image generation
+                    capable: false,
                     message: 'DeepSeek models do not support image generation'
                 },
                 cohere: {
-                    capable: [], // Cohere does not support image generation
+                    capable: false,
                     message: 'Cohere models do not support image generation'
                 },
                 together: {
-                    capable: [],
+                    capable: false,
                     message: 'Together AI models are kept here only for text article generation'
                 },
                 mistral: {
-                    capable: [], // Mistral does not support image generation
+                    capable: false,
                     message: 'Mistral models do not support image generation'
                 }
             };
 
-            // Get provider capabilities
-            const providerCapabilities = imageCapabilities[this.currentProvider] || { capable: [], message: 'Image generation not supported' };
-            const supportsImages = providerCapabilities.capable.includes(selectedModel);
+            const providerCapabilities = imageCapabilities[this.currentProvider] || { capable: false, message: 'Image generation not supported' };
+            const supportsImages = providerCapabilities.capable === true;
+
+            // Keep the option fields in step with the provider (quality field,
+            // Gemini's Auto-only model list)
+            if (window.TAICS_AI_Image_Toggle && typeof window.TAICS_AI_Image_Toggle.syncQualityVisibility === 'function') {
+                window.TAICS_AI_Image_Toggle.syncQualityVisibility();
+            }
 
             // Get UI elements
             const $toggle = $('#taics-ai-image-toggle');
@@ -656,9 +681,17 @@
             const $icon = $capability.find('.taics-capability-icon');
             const $text = $capability.find('.taics-capability-text');
 
+            const $caption = $toggle.closest('.taics-model-image-line').find('.taics-ai-image-caption');
+
             if (supportsImages) {
                 // Enable toggle
                 $toggle.prop('disabled', false);
+
+                // v5.0.0: green ring = this provider CAN make images. The ring is
+                // independent of the on/off state, so the user sees availability
+                // even while the switch is still off.
+                $toggle.addClass('taics-image-available').removeClass('taics-image-unavailable');
+                $caption.addClass('is-available').removeClass('is-unavailable');
 
                 // Update capability message - supported
                 $capability
@@ -667,11 +700,9 @@
                     .prop('title', providerCapabilities.message); // v3.5.0: Add tooltip
 
                 $icon.text('✅');
-                $text.text('This model supports AI image generation');
+                $text.text('This provider can generate images alongside the article');
                 $toggle.prop('title', 'Enable AI-generated images for this article'); // v3.5.0: Tooltip on toggle
 
-                // Show visual indicator
-                $toggle.css('opacity', '1');
 
                 // Enable toggle in AI Image module if exists
                 if (window.TAICS_AI_Image_Toggle) {
@@ -682,6 +713,10 @@
                 // Disable toggle
                 $toggle.prop('disabled', true);
 
+                // v5.0.0: red ring + grey track = locked, nothing to switch on
+                $toggle.addClass('taics-image-unavailable').removeClass('taics-image-available');
+                $caption.addClass('is-unavailable').removeClass('is-available');
+
                 // Update capability message - not supported
                 $capability
                     .removeClass('supported')
@@ -689,11 +724,9 @@
                     .prop('title', providerCapabilities.message); // v3.5.0: Add tooltip explaining why
 
                 $icon.text('❌');
-                $text.text('This model does NOT support AI image generation');
-                $toggle.prop('title', 'Image generation not available for this model'); // v3.5.0: Tooltip on toggle
+                $text.text('This provider does NOT support AI image generation');
+                $toggle.prop('title', 'Image generation not available for this provider'); // v3.5.0: Tooltip on toggle
 
-                // Show visual indicator of disabled state
-                $toggle.css('opacity', '0.5');
 
                 // Disable toggle in AI Image module if exists
                 if (window.TAICS_AI_Image_Toggle) {

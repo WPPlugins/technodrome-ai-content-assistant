@@ -600,7 +600,9 @@
                     api_key: currentApiKey
                 },
                 ai_image: (window.TAICS_AI_Image_Toggle && typeof window.TAICS_AI_Image_Toggle.getValue === 'function') ?
-                          window.TAICS_AI_Image_Toggle.getValue() : { enabled: false, count: 1, style: 'realistic' },
+                          window.TAICS_AI_Image_Toggle.getValue()
+                          // v5.0.0: fallback must match the new defaults
+                          : { enabled: false, count: 1, style: 'photo', model: 'auto', size: '1024x1024', quality: 'standard', prompt: '' },
                 default_tone: (window.TAICS_Default_Tone && typeof window.TAICS_Default_Tone.getValue === 'function') ?
                               window.TAICS_Default_Tone.getValue() : 'article-specific',
                 content_rules: {
@@ -774,7 +776,9 @@
                     api_key: currentApiKey
                 },
                 ai_image: (window.TAICS_AI_Image_Toggle && typeof window.TAICS_AI_Image_Toggle.getValue === 'function') ?
-                          window.TAICS_AI_Image_Toggle.getValue() : { enabled: false, count: 1, style: 'realistic' },
+                          window.TAICS_AI_Image_Toggle.getValue()
+                          // v5.0.0: fallback must match the new defaults
+                          : { enabled: false, count: 1, style: 'photo', model: 'auto', size: '1024x1024', quality: 'standard', prompt: '' },
                 default_tone: (window.TAICS_Default_Tone && typeof window.TAICS_Default_Tone.getValue === 'function') ?
                               window.TAICS_Default_Tone.getValue() : 'article-specific',
                 content_rules: {

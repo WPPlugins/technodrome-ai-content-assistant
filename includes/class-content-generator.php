@@ -541,18 +541,33 @@ class TAICS_Content_Generator {
 
                 // Only generate if provider supports it
                 if (TAICS_AI_Image_Generator::supports_image_generation($ai_provider)) {
-                    $ai_image_message = 'Generating AI image with OpenAI Images...';
+                    // v5.0.0: in Auto mode the article's own model draws the image
+                    $image_model = $args['ai_image']['model'] ?? 'auto';
+                    $ai_image_message = ($image_model === 'auto' || $image_model === '')
+                        ? 'Generating image with the article model...'
+                        : 'Generating AI image with ' . $image_model . '...';
 
-                    // Build image prompt from topic and article content
-                    $image_prompt = 'A high-quality, professional, photorealistic image representing: ' . sanitize_text_field($args['topic']) . '. The image should be clear, well-lit, and suitable for use as a featured image in a blog article.';
-                    // Generate image via OpenAI Images API
+                    // v5.0.0: honour the user's own description and style choice
+                    // v5.0.0: in the video modes the video title describes the
+                    // subject better than the topic field
+                    $image_prompt = TAICS_AI_Image_Generator::build_prompt(
+                        TAICS_AI_Image_Generator::resolve_subject($args),
+                        $args['ai_image']['prompt'] ?? '',
+                        $args['ai_image']['style'] ?? 'photo'
+                    );
+
                     $image_args = array(
                         'prompt' => $image_prompt,
                         'api_key' => $api_key,
                         'provider' => $ai_provider,
-                        'image_model' => $args['ai_image']['model'] ?? 'gpt-image-1',
+                        'image_model' => $image_model,
                         'image_size' => $args['ai_image']['size'] ?? '1024x1024',
-                        'image_quality' => $args['ai_image']['quality'] ?? 'auto'
+                        'image_quality' => $args['ai_image']['quality'] ?? 'standard',
+                        // The model that wrote the article — used by the Auto path.
+                        // NOTE: the selected model lives under ai_settings.ai_model,
+                        // NOT $args['model'] — reading the wrong key silently sent
+                        // every Auto request to the hardcoded fallback model.
+                        'main_model' => $ai_args['model'] ?? ($args['ai_settings']['ai_model'] ?? '')
                     );
                     $image_result = TAICS_AI_Image_Generator::generate_image($image_args);
                     $ai_image_message = 'Saving AI image to media library...';

@@ -103,6 +103,12 @@
                 active_profile_id: activeProfileId,
                 publish: publish,
                 generate_ai_image: generateAIImage, // AI Image Generation flag (v3.3.0)
+                // v5.0.0: send the current image model/resolution/quality/style/description
+                // so a dropdown change applies to THIS article even before autosave
+                // has written it into the profile
+                ai_image_options: (window.TAICS_AI_Image_Toggle && typeof window.TAICS_AI_Image_Toggle.getOptions === 'function')
+                    ? JSON.stringify(window.TAICS_AI_Image_Toggle.getOptions())
+                    : '',
                 generation_mode: generationMode,
                 video_context_mode: videoContextMode, // v4.0.0: Video URL or Channel context
                 photos: photos, // Add collected photos
@@ -158,6 +164,7 @@
                 active_profile_id: generationData.active_profile_id,
                 publish: generationData.publish,
                 generate_ai_image: generationData.generate_ai_image, // AI Image Generation flag (v3.3.0)
+                ai_image_options: generationData.ai_image_options, // v5.0.0: per-article image settings
                 generation_mode: generationData.generation_mode, // v4.0.0: Include generation mode
                 video_context_mode: generationData.video_context_mode, // v4.0.0: Video URL or Channel context
                 photos: generationData.photos, // Pass photos to backend

@@ -2,12 +2,13 @@
 /**
  * AI Image Generator Service Class
  *
- * Centralized service for AI image generation across all providers
- * Handles DALL-E 3 image generation, WordPress Media Library integration,
- * and featured image attachment.
+ * Centralized service for AI image generation across all providers.
+ * v5.0.0: routes Auto mode to the article's own model (OpenAI Responses API
+ * image tool, or Gemini native image output) and handles WordPress Media
+ * Library integration and featured image attachment.
  *
  * @package TAICS_Content_Assistant
- * @version 4.9.0
+ * @version 5.0.0
  */
 
 if (!defined('ABSPATH')) {
@@ -21,12 +22,15 @@ class TAICS_AI_Image_Generator {
      *
      * @param array $args {
      *     @type string $prompt      The image generation prompt
-     *     @type string $provider    The AI provider (currently only 'openai' supported)
+     *     @type string $provider    The AI provider ('openai' or 'google')
      *     @type string $api_key     The API key for the provider
+     *     @type string $image_model The image model, or 'auto' for the article's model
+     *     @type string $main_model  The model that wrote the article (Auto mode)
      * }
      * @return array {
-     *     @type string $url            Temporary URL of generated image
-     *     @type string $revised_prompt The prompt DALL-E actually used
+     *     @type string $url            Temporary URL of the generated image, if any
+     *     @type string $b64_json       Base64 image bytes, if returned inline
+     *     @type string $revised_prompt The prompt the provider actually used
      * }
      * @throws Exception If provider doesn't support images or generation fails
      */
@@ -41,10 +45,17 @@ class TAICS_AI_Image_Generator {
             throw new Exception('Provider ' . esc_html($args['provider']) . ' does not support image generation');
         }
 
+        require_once plugin_dir_path(__FILE__) . 'class-ai-providers.php';
+
         // Route to provider-specific implementation
         if ($args['provider'] === 'openai') {
-            require_once plugin_dir_path(__FILE__) . 'class-ai-providers.php';
             return TAICS_Provider_Openai::generate_image($args);
+        }
+
+        // v5.0.0: Gemini returns images natively from generateContent, so there is
+        // no separate "image model" to pick — it is always the Auto path.
+        if ($args['provider'] === 'google') {
+            return TAICS_Provider_Google::generate_image_native($args);
         }
 
         throw new Exception('Unsupported provider for image generation');
@@ -57,9 +68,103 @@ class TAICS_AI_Image_Generator {
      * @return bool True if provider supports image generation
      */
     public static function supports_image_generation($provider) {
-        // Currently only OpenAI (DALL-E 3) is supported
-        $supported_providers = array('openai');
+        // v5.0.0: Gemini added — it produces images natively via responseModalities
+        $supported_providers = array('openai', 'google');
         return in_array($provider, $supported_providers, true);
+    }
+
+    /**
+     * Build the final image prompt from the user's description, the article
+     * topic and the chosen style.
+     *
+     * v5.0.0: in Auto mode this prompt is handed to the same model that just
+     * wrote the article, so it can be an instruction rather than a full
+     * standalone description.
+     *
+     * @param string $topic       Article topic.
+     * @param string $description Optional user instruction from the dashboard.
+     * @param string $style       Style key from the Style dropdown.
+     * @return string The prompt to send.
+     */
+    /**
+     * What is the image actually about?
+     *
+     * In the video-driven generation modes the article is built from a video, so
+     * the video's own title describes the subject far better than the topic field
+     * (which the user often leaves as a short note). Everywhere else the article
+     * title is the subject.
+     *
+     * @param array $args The generation payload.
+     * @return string The subject, or '' when nothing usable was supplied.
+     */
+    public static function resolve_subject($args) {
+        $mode = isset($args['generation_mode']) ? (string) $args['generation_mode'] : '';
+        $video_modes = array('ai-video-url-context', 'ai-channel-context', 'video_url', 'channel');
+
+        if (in_array($mode, $video_modes, true)) {
+            foreach (array('video_title', 'videoTitle') as $key) {
+                $video_title = isset($args[$key]) ? trim((string) $args[$key]) : '';
+
+                if ($video_title !== '' && strcasecmp($video_title, 'Video') !== 0) {
+                    return $video_title;
+                }
+            }
+
+            // Video metadata may arrive nested
+            if (!empty($args['video_context_metadata']['title'])) {
+                return trim((string) $args['video_context_metadata']['title']);
+            }
+        }
+
+        foreach (array('topic', 'title') as $key) {
+            $value = isset($args[$key]) ? trim((string) $args[$key]) : '';
+
+            if ($value !== '') {
+                return $value;
+            }
+        }
+
+        return '';
+    }
+
+    public static function build_prompt($topic, $description = '', $style = 'photo') {
+        $description = trim(wp_strip_all_tags((string) $description));
+        $subject = trim(wp_strip_all_tags((string) $topic));
+
+        if ($description === '') {
+            // No description: draw the subject itself (the video title in the
+            // video-driven modes, otherwise the article title).
+            $prompt = 'A high-quality, professional image representing: ' . sanitize_text_field($subject)
+                . '. The image should be clear, well-lit, and suitable for use as a featured image in a blog article.';
+        } else {
+            // Description given: use it, and add the subject as extra context so
+            // the image comes out MORE precise, not less.
+            $prompt = $description;
+
+            if ($subject !== '') {
+                $prompt .= "\n\nThe image accompanies an article about: " . sanitize_text_field($subject) . '.';
+            }
+        }
+
+        $style_map = array(
+            'photo'        => 'photorealistic photograph',
+            'illustration' => 'digital art illustration',
+            'abstract'     => 'abstract artwork',
+            'painting'     => 'oil painting',
+            'sketch'       => 'pencil sketch',
+            'anime'        => 'anime/manga art style',
+            'realistic'    => 'photorealistic photograph',
+        );
+
+        $style_key = sanitize_text_field((string) $style);
+        if (isset($style_map[$style_key])) {
+            $prompt .= "\n\nStyle: " . $style_map[$style_key] . '.';
+        }
+
+        // Never let the model bake captions into the picture
+        $prompt .= ' Do not include any text, watermarks or logos in the image.';
+
+        return $prompt;
     }
 
     /**
@@ -189,23 +294,4 @@ class TAICS_AI_Image_Generator {
         return $result;
     }
 
-    /**
-     * Build an optimized image prompt from article topic
-     *
-     * @param string $topic           The article topic
-     * @param string $article_content Optional article content for context
-     * @return string The optimized prompt for DALL-E
-     */
-    private static function build_image_prompt($topic, $article_content = '') {
-        // Start with base prompt
-        $prompt = 'A high-quality, professional, photorealistic image representing: ' . sanitize_text_field($topic);
-
-        // Add style directives for better results
-        $prompt .= '. The image should be clear, well-lit, and suitable for use as a featured image in a blog article.';
-
-        // Optional: Future enhancement - analyze article content for additional context
-        // For now, keep it simple with just the topic
-
-        return $prompt;
-    }
 }

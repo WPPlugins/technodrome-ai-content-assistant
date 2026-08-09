@@ -293,8 +293,9 @@ foreach ($taics_languages as $taics_lang) {
             </div>
             
             <div class="taics-settings-content">
-                <!-- AI Provider Selection -->
-                <div class="taics-settings-row">
+                <!-- v5.0.0: logical top-to-bottom order -> pick provider, enter key, THEN load models -->
+                <!-- STEP 1: AI Provider -->
+                <div class="taics-settings-row taics-full-width">
                     <div class="taics-form-group">
                         <label for="taics-ai-provider">
                             🚀
@@ -310,36 +311,8 @@ foreach ($taics_languages as $taics_lang) {
                             <option value="together"><?php esc_html_e('Together AI (Open Models)', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="mistral"><?php esc_html_e('Mistral AI', 'technodrome-ai-content-assistant'); ?></option>
                         </select>
-        </div>
-
-                    <div class="taics-form-group">
-                        <label for="taics-ai-model">
-                            ⚙️
-                            <?php esc_html_e('3. AI Model', 'technodrome-ai-content-assistant'); ?>
-                        </label>
-                        <select id="taics-ai-model" class="taics-field">
-                            <!-- v4.1.0: Models loaded dynamically from API, no hardcoded defaults -->
-                            <option value="" selected><?php esc_html_e('Select a model...', 'technodrome-ai-content-assistant'); ?></option>
-                            <?php if (!empty($taics_ai_models)): ?>
-                                <?php foreach ($taics_ai_models as $taics_provider => $taics_models): ?>
-                                    <optgroup label="<?php echo esc_attr(ucfirst($taics_provider)); ?>">
-                                        <?php foreach ($taics_models as $taics_model): ?>
-                                            <?php
-                                            // v4.2.0: Model je {id, name} objekat iz TAICS_Model_Manager
-                                            // (legacy fallback: stari format gde je $taics_model bio string)
-                                            $taics_model_id = is_array($taics_model) ? $taics_model['id'] : $taics_model;
-                                            $taics_model_name = is_array($taics_model) ? $taics_model['name'] : $taics_model;
-                                            ?>
-                                            <option value="<?php echo esc_attr($taics_model_id); ?>" data-provider="<?php echo esc_attr($taics_provider); ?>">
-                                                <?php echo esc_html($taics_model_name); ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </optgroup>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                        </select>
-        </div>
-    </div>
+                    </div>
+                </div>
 
                 <!-- API Key Field (hidden for demo mode) -->
                 <div class="taics-settings-row taics-full-width taics-api-field show">
@@ -366,7 +339,79 @@ foreach ($taics_languages as $taics_lang) {
                         </small>
                     </div>
                 </div>
-                
+
+                <!-- STEP 3: AI Model (loaded using the key entered above) + the
+                     per-article AI Image switch. v5.0.0: the switch lives here
+                     because "do I want a picture for THIS article" is a
+                     generation-time decision; the image settings themselves are
+                     profile settings and live in the Content Rules tab. -->
+                <div class="taics-settings-row taics-full-width taics-model-image-row">
+                    <div class="taics-form-group">
+                        <label for="taics-ai-model">
+                            ⚙️
+                            <?php esc_html_e('3. AI Model', 'technodrome-ai-content-assistant'); ?>
+                        </label>
+
+                        <!-- One line: refresh | model | switch | AI IMAGE -->
+                        <div class="taics-model-image-line">
+
+                        <button type="button"
+                                class="taics-refresh-models"
+                                id="taics-refresh-models"
+                                title="<?php esc_attr_e('Reload the model list from the provider', 'technodrome-ai-content-assistant'); ?>"
+                                aria-label="<?php esc_attr_e('Refresh AI models', 'technodrome-ai-content-assistant'); ?>">
+                            🔄
+                        </button>
+
+                        <select id="taics-ai-model" class="taics-field">
+                            <!-- v4.1.0: Models loaded dynamically from API, no hardcoded defaults -->
+                            <option value="" selected><?php esc_html_e('Select a model...', 'technodrome-ai-content-assistant'); ?></option>
+                            <?php if (!empty($taics_ai_models)): ?>
+                                <?php foreach ($taics_ai_models as $taics_provider => $taics_models): ?>
+                                    <optgroup label="<?php echo esc_attr(ucfirst($taics_provider)); ?>">
+                                        <?php foreach ($taics_models as $taics_model): ?>
+                                            <?php
+                                            // v4.2.0: Model je {id, name} objekat iz TAICS_Model_Manager
+                                            // (legacy fallback: stari format gde je $taics_model bio string)
+                                            $taics_model_id = is_array($taics_model) ? $taics_model['id'] : $taics_model;
+                                            $taics_model_name = is_array($taics_model) ? $taics_model['name'] : $taics_model;
+                                            ?>
+                                            <option value="<?php echo esc_attr($taics_model_id); ?>" data-provider="<?php echo esc_attr($taics_provider); ?>">
+                                                <?php echo esc_html($taics_model_name); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </optgroup>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </select>
+
+                        <!-- AI Image switch: plain YES/NO. Model, resolution,
+                             quality and style are set in the Content Rules tab. -->
+                        <button type="button"
+                                class="taics-toggle-switch taics-toggle-off"
+                                id="taics-ai-image-toggle"
+                                data-state="off"
+                                disabled
+                                aria-label="<?php esc_attr_e('Toggle AI Image Generation', 'technodrome-ai-content-assistant'); ?>">
+                            <div class="taics-toggle-slider"></div>
+                        </button>
+
+                        <span class="taics-ai-image-caption">
+                            🎨 <?php esc_html_e('AI IMAGE', 'technodrome-ai-content-assistant'); ?>
+                            <span class="taics-toggle-status">NO</span>
+                        </span>
+
+                        </div><!-- /taics-model-image-line -->
+
+                        <small class="taics-ai-image-capability not-supported" id="taics-ai-image-capability">
+                            <span class="taics-capability-icon">❌</span>
+                            <span class="taics-capability-text">
+                                <?php esc_html_e('This provider does NOT support AI image generation', 'technodrome-ai-content-assistant'); ?>
+                            </span>
+                        </small>
+                    </div>
+                </div>
+
                 <!-- Provider Information - Compact Single Line -->
                 <div class="taics-settings-row taics-full-width taics-api-field show">
                     <div class="taics-provider-info-compact">
@@ -383,34 +428,7 @@ foreach ($taics_languages as $taics_lang) {
                     </div>
                 </div>
 
-                <!-- AI Image Generation Toggle (v3.3.0) -->
-                <div class="taics-settings-row taics-full-width taics-ai-image-section">
-                    <div class="taics-ai-image-control">
-                        <div class="taics-ai-image-header">
-                            <label for="taics-ai-image-toggle" class="taics-toggle-label">
-                                🎨
-                                <?php esc_html_e('AI Image Generation', 'technodrome-ai-content-assistant'); ?>
-                            </label>
-                            <div class="taics-toggle-container">
-                                <button type="button"
-                                        class="taics-toggle-switch taics-toggle-off"
-                                        id="taics-ai-image-toggle"
-                                        data-state="off"
-                                        disabled
-                                        aria-label="<?php esc_attr_e('Toggle AI Image Generation', 'technodrome-ai-content-assistant'); ?>">
-                                    <div class="taics-toggle-slider"></div>
-                                </button>
-                                <span class="taics-toggle-status">NO</span>
-                            </div>
-                        </div>
-                        <div class="taics-ai-image-capability not-supported" id="taics-ai-image-capability">
-                            <span class="taics-capability-icon">❌</span>
-                            <span class="taics-capability-text">
-                                <?php esc_html_e('This model does NOT support AI image generation', 'technodrome-ai-content-assistant'); ?>
-                            </span>
-                        </div>
-                    </div>
-                </div>
+                <!-- NOTE v5.0.0: AI Image Generation moved to the Content Rules tab (column 2, above Web Sources) -->
             </div>
         </div>
     </div>

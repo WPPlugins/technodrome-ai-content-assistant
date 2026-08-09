@@ -27,15 +27,18 @@ class TAICS_Model_Manager {
                 return array(array('id' => 'enhanced-demo-v2', 'name' => 'Enhanced Demo v2.0'));
             case 'openai':
                 return array(
-                    array('id' => 'gpt-5.6-sol', 'name' => 'GPT-5.6 Sol'),
-                    array('id' => 'gpt-5.6-terra', 'name' => 'GPT-5.6 Terra'),
-                    array('id' => 'gpt-5.6-luna', 'name' => 'GPT-5.6 Luna'),
+                    // v5.0.0: of the GPT-5.6 variants only Luna is offered - it is
+                    // the cheapest and uses low reasoning effort, so it does not
+                    // burn the token budget thinking before writing the article.
+                    array('id' => 'gpt-5.6-luna', 'name' => 'GPT-5.6 Luna (Fast, cheapest)'),
                     array('id' => 'gpt-5.5', 'name' => 'GPT-5.5'),
                     array('id' => 'gpt-5.4', 'name' => 'GPT-5.4'),
                     array('id' => 'gpt-4o-mini', 'name' => 'GPT-4o Mini'),
                 );
             case 'anthropic':
                 return array(
+                    // v5.0.0: Claude Opus 5 was missing from this list entirely
+                    array('id' => 'claude-opus-5', 'name' => 'Claude Opus 5'),
                     array('id' => 'claude-sonnet-5', 'name' => 'Claude Sonnet 5'),
                     array('id' => 'claude-fable-5', 'name' => 'Claude Fable 5'),
                     array('id' => 'claude-opus-4-8', 'name' => 'Claude Opus 4.8'),

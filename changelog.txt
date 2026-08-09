@@ -1,3 +1,36 @@
+## Version 5.0.0 - 2026-08-09
+
+Major release - images in your articles.
+
+SAFETY (why 4.9.1 could lock people out of wp-admin, and why 5.0.0 cannot)
+- load_dependencies() used 16 bare require_once calls. If an update left ANY of those files missing or unreadable, PHP raised a fatal error on every single request - including wp-login.php and wp-admin - locking the owner out of their own site. Every dependency is now checked with is_readable() first; a missing file makes the plugin switch itself OFF and show an admin notice naming the missing files, instead of taking WordPress down.
+- init_plugin() now aborts cleanly when dependencies are incomplete, so no hook is registered against a class that was never loaded.
+
+- NEW: Auto mode - the same AI model that writes the article also generates the image, in one call. OpenAI via the Responses API image_generation tool, Google Gemini via native image output (responseModalities).
+- NEW: Gemini is now an image-capable provider. Previously selecting it disabled image generation entirely.
+- NEW: Resolution now includes 16:9 (1280x720) and 9:16 (720x1280) alongside square/wide/tall.
+- NEW: Quality setting (Low / Standard / High), separate from pixel resolution, mapped to each provider's own quality scale.
+- NEW: Image Description box (2 rows) and Style picker moved into the dashboard.
+- FIX: dall-e-3 was retired by OpenAI on 2026-03-04 but was still the default image model, so image generation failed by default. Replaced with GPT Image 2; existing profiles are remapped transparently.
+- CHANGED: AI Image Generation moved from the Generate tab to the Content Rules tab (right column, above Web Sources), highlighted as a FREE feature with light and dark mode styling.
+- CHANGED: AI Provider panel reordered into 1. AI Provider - 2. API Key - 3. AI Model.
+- CHANGED: Image capability is now detected per provider instead of a per-model whitelist that went stale with each model release.
+- CHANGED: All new controls are constrained to the dashboard column, so longer option labels cannot widen or break the layout.
+- CHANGED: The YES/NO switch sits in the Generate tab, row 3 next to AI Model (refresh | AI Model | switch | AI IMAGE); the settings stay in Content Rules and are dimmed, not hidden, while the switch is off.
+- NEW: The AI Image switch shows availability with a coloured ring, separate from on/off: green ring = provider can make images (even while off), green ring + green track = on, red ring + grey track = locked.
+- NEW: Refresh button reloads the provider's model list without a page reload, keeping the current selection.
+- FIX: Auto mode produced no image and an error naming the old image model. The main model was read from the wrong array key, so every Auto request used a hardcoded fallback model; and the resolution list offered sizes the image models reject.
+- FIX: Auto now falls back to gpt-image-2 when the chat model returns no image - the GPT-5.6 Luna/Terra/Sol variants do not drive the image tool.
+- FIX: Requested resolutions are clamped to the nearest ratio the chosen model supports, so no dashboard choice can cause an API error.
+- CLEANUP: Removed the dead build_image_prompt() method and stale DALL-E wording.
+- FIX: Only gpt-4o-mini could write an article. The GPT-5 family and the o-series reject 'max_tokens' and custom 'temperature' - they require 'max_completion_tokens' - so every GPT-5.4/5.5/5.6 request returned HTTP 400. The payload is now built per model family, and only for OpenAI's own endpoint.
+- FIX: Reasoning budget raised for the GPT-5 family. Reasoning tokens are billed against the same allowance, so a tight budget could be spent entirely on thinking and return an empty message with finish_reason "length". That case is now reported in plain words instead of "unexpected response format".
+- FIX: OpenAI grants image-model access per PROJECT, so a valid key can answer "Project proj_... does not have access to model gpt-image-2". The image fallback now walks gpt-image-2 -> gpt-image-1 -> gpt-image-1-mini -> dall-e-2 instead of giving up on the first refusal.
+- CHANGED: Auto is now the default image resolution and sends no size parameter at all - an explicit size is the only thing that can cause an "unsupported size" error, and the model's own default is also the cheapest in tokens.
+- CHANGED: Claude Opus 5 added to the Anthropic model list (it was missing).
+- CHANGED: Of the GPT-5.6 variants only Luna is offered. It is the cheapest and uses low reasoning effort, so it does not spend the token budget thinking before it writes.
+- CHANGED: With the image description empty the picture is drawn from the subject - the video title in the video modes, the article title otherwise. With a description supplied, the subject is appended as extra context so the image is more precise, not less.
+
 ## Version 4.9.1 - 2026-08-02
 
 - CRITICAL FIX: Removed UTF-8 BOM from 10 PHP files (including the main plugin file) that caused "Cannot modify header information - headers already sent" and broke wp-login.php and wp-admin.

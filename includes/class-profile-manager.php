@@ -59,10 +59,12 @@ class TAICS_Profile_Manager {
         'ai_image' => array(  // NOVO: AI Image generation settings
             'enabled' => false,  // Toggle state (prebačeno iz localStorage)
             'count' => 1,        // Broj AI slika (1-3)
-            'style' => 'realistic',  // Stil AI slike
-            'model' => 'gpt-image-1',
-            'size' => '1024x1024',
-            'quality' => 'auto'
+            'style' => 'photo',  // Stil AI slike
+            // v5.0.0: 'auto' = the model that writes the article also draws the image
+            'model' => 'auto',
+            'size' => 'auto',
+            'quality' => 'standard',
+            'prompt' => ''       // v5.0.0: user's own image description
         ),
         'extras' => array(
             'schedule_publishing' => '',
@@ -228,10 +230,12 @@ class TAICS_Profile_Manager {
                         $sanitized[$key] = array(
                             'enabled' => isset($current_ai_image['enabled']) ? (bool)$current_ai_image['enabled'] : false,
                             'count' => isset($current_ai_image['count']) ? intval($current_ai_image['count']) : 1,
-                            'style' => isset($current_ai_image['style']) ? sanitize_text_field($current_ai_image['style']) : 'realistic',
-                            'model' => isset($current_ai_image['model']) ? sanitize_text_field($current_ai_image['model']) : 'gpt-image-1',
+                            'style' => isset($current_ai_image['style']) ? sanitize_text_field($current_ai_image['style']) : 'photo',
+                            // v5.0.0: 'auto' keeps image generation on the article's own model
+                            'model' => isset($current_ai_image['model']) ? sanitize_text_field($current_ai_image['model']) : 'auto',
                             'size' => isset($current_ai_image['size']) ? sanitize_text_field($current_ai_image['size']) : '1024x1024',
-                            'quality' => isset($current_ai_image['quality']) ? sanitize_text_field($current_ai_image['quality']) : 'auto'
+                            'quality' => isset($current_ai_image['quality']) ? sanitize_text_field($current_ai_image['quality']) : 'standard',
+                            'prompt' => isset($current_ai_image['prompt']) ? sanitize_textarea_field($current_ai_image['prompt']) : ''
                         );
                         break;
                     default:

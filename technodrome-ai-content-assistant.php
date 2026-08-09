@@ -3,7 +3,7 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 4.9.1
+ * Version: 5.0.0
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -29,7 +29,7 @@ if (defined('TAICS_PLUGIN_LOADED')) {
 define('TAICS_PLUGIN_LOADED', true);
 
 // Plugin constants
-define('TAICS_VERSION', '4.9.1');
+define('TAICS_VERSION', '5.0.0');
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -64,6 +64,13 @@ class TAICS_Plugin {
     /**
      * Constructor
      */
+    /**
+     * Dependency files that could not be loaded (v5.0.0).
+     *
+     * @var array
+     */
+    private $missing_files = array();
+
     private function __construct() {
         $this->check_requirements();
         $this->init_hooks();
@@ -124,9 +131,12 @@ class TAICS_Plugin {
         }
         $initialized = true;
 
-        // Load required files
-        $this->load_dependencies();
-        
+        // Load required files - bail out cleanly if any are missing, so a broken
+        // update cannot fatal the site (v5.0.0)
+        if (!$this->load_dependencies()) {
+            return;
+        }
+
         // Initialize components
         if (class_exists('TAICS_Ajax_Handler')) {
             TAICS_Ajax_Handler::init();
@@ -152,25 +162,74 @@ class TAICS_Plugin {
      * Load plugin dependencies
      */
     private function load_dependencies() {
-        // Core classes
-        require_once TAICS_PLUGIN_DIR . 'includes/class-http-transport.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-content-generator.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-ai-providers.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-model-manager.php'; // Centralni katalog modela (single source of truth)
-        require_once TAICS_PLUGIN_DIR . 'includes/class-ai-image-generator.php'; // AI Image Generation (v3.3.0)
-        require_once TAICS_PLUGIN_DIR . 'includes/class-profile-manager.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-template-manager.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-language-handler.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-settings.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-ajax-handler.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-license-manager.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-photo-manager.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-video-manager.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-scheduler.php';
-        require_once TAICS_PLUGIN_DIR . 'includes/class-channel-monitor.php';
+        // v5.0.0 SAFETY: a bare require_once on a file that a partial or
+        // interrupted update left missing is a FATAL ERROR on every request -
+        // including wp-login.php and wp-admin - which locks the owner out of
+        // their own site. Every dependency is now checked first, and a missing
+        // file degrades the plugin to inert instead of taking the site down.
+        $required = array(
+            'includes/class-http-transport.php',
+            'includes/class-content-generator.php',
+            'includes/class-ai-providers.php',
+            'includes/class-model-manager.php',      // Centralni katalog modela (single source of truth)
+            'includes/class-ai-image-generator.php', // AI Image Generation (v3.3.0)
+            'includes/class-profile-manager.php',
+            'includes/class-template-manager.php',
+            'includes/class-language-handler.php',
+            'includes/class-settings.php',
+            'includes/class-ajax-handler.php',
+            'includes/class-license-manager.php',
+            'includes/class-photo-manager.php',
+            'includes/class-video-manager.php',
+            'includes/class-scheduler.php',
+            'includes/class-channel-monitor.php',
+            'includes/lib/action-scheduler/action-scheduler.php',
+        );
 
-        // Load Action Scheduler library
-        require_once TAICS_PLUGIN_DIR . 'includes/lib/action-scheduler/action-scheduler.php';
+        $missing = array();
+
+        foreach ($required as $relative_path) {
+            $full_path = TAICS_PLUGIN_DIR . $relative_path;
+
+            if (!is_readable($full_path)) {
+                $missing[] = $relative_path;
+                continue;
+            }
+
+            require_once $full_path;
+        }
+
+        if (!empty($missing)) {
+            $this->missing_files = $missing;
+            add_action('admin_notices', array($this, 'missing_files_notice'));
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Tell the administrator which files are missing, instead of a white screen.
+     */
+    public function missing_files_notice(): void {
+        if (!current_user_can('activate_plugins')) {
+            return;
+        }
+
+        echo '<div class="notice notice-error"><p><strong>'
+            . esc_html__('AI Content Assistant could not start.', 'technodrome-ai-content-assistant')
+            . '</strong> '
+            . esc_html__('These plugin files are missing or unreadable, most likely from an interrupted update. Reinstall the plugin to restore them:', 'technodrome-ai-content-assistant')
+            . '</p><ul style="list-style:disc;margin-left:20px">';
+
+        foreach ($this->missing_files as $file) {
+            echo '<li><code>' . esc_html($file) . '</code></li>';
+        }
+
+        echo '</ul><p>'
+            . esc_html__('The rest of your site is unaffected - the plugin has switched itself off rather than break WordPress.', 'technodrome-ai-content-assistant')
+            . '</p></div>';
     }
 
     /**

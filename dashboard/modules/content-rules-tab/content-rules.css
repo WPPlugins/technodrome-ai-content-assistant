@@ -613,3 +613,227 @@
         padding: 12px;
     }
 }
+/* ============================================================
+   v5.0.0 - AI IMAGE GENERATION
+   Moved here from the Generate tab. Highlighted in light blue
+   because it is a FREE feature sitting next to PREMIUM ones.
+   ============================================================ */
+
+.taics-ai-image-highlight {
+    background: #e8f2ff;
+    border: 1px solid #4a90d9;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 6px rgba(74, 144, 217, 0.14);
+    color: #14304d;
+}
+
+.taics-ai-image-highlight label,
+.taics-ai-image-highlight .taics-toggle-label {
+    color: #14304d;
+    font-weight: 600;
+}
+
+.taics-free-badge {
+    background: linear-gradient(135deg, #34c759, #1e9e46);
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-left: 6px;
+}
+
+.taics-ai-image-highlight .taics-ai-image-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    margin-bottom: 8px;
+}
+
+.taics-ai-image-highlight .taics-toggle-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+}
+
+.taics-ai-image-highlight .taics-toggle-container,
+.taics-ai-image-highlight .taics-free-badge {
+    flex: 0 0 auto;
+}
+
+.taics-ai-image-highlight .taics-ai-image-capability {
+    font-size: 11px;
+    line-height: 1.35;
+    margin-bottom: 8px;
+    overflow-wrap: break-word;
+}
+
+.taics-ai-image-highlight .taics-ai-image-capability.supported {
+    color: #1e7a3c;
+}
+
+.taics-ai-image-highlight .taics-ai-image-capability.not-supported {
+    color: #9a4b12;
+}
+
+.taics-ai-image-row {
+    margin-bottom: 10px;
+    min-width: 0;
+}
+
+.taics-ai-image-row:last-child {
+    margin-bottom: 0;
+}
+
+.taics-ai-image-row label {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 4px;
+}
+
+.taics-ai-image-highlight .taics-field-help {
+    color: #3d6284;
+    font-size: 11px;
+    line-height: 1.3;
+    display: block;
+    margin-top: 3px;
+}
+
+/* ---------- DARK MODE ---------- */
+body.taics-dark-mode .taics-ai-image-highlight {
+    background: #16283d;
+    border-color: #3d7ab8;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    color: #eaf4ff;
+}
+
+body.taics-dark-mode .taics-ai-image-highlight label,
+body.taics-dark-mode .taics-ai-image-highlight .taics-toggle-label {
+    color: #eaf4ff;
+}
+
+body.taics-dark-mode .taics-ai-image-highlight .taics-field {
+    background: #0d1826;
+    border-color: #2f5a85;
+    color: #ffffff;
+}
+
+body.taics-dark-mode .taics-ai-image-highlight .taics-field:focus {
+    border-color: #7cb8f0;
+    box-shadow: 0 0 0 2px rgba(124, 184, 240, 0.25);
+}
+
+body.taics-dark-mode .taics-ai-image-highlight .taics-field-help {
+    color: #b9d6f2;
+}
+
+body.taics-dark-mode .taics-ai-image-highlight .taics-ai-image-capability.supported {
+    color: #7ee2a0;
+}
+
+body.taics-dark-mode .taics-ai-image-highlight .taics-ai-image-capability.not-supported {
+    color: #ffc48a;
+}
+
+/* ---------- FIT TO FIELD ----------
+   The Auto/quality labels are longer than the old ones. These rules keep
+   every control inside the dashboard column so nothing overflows or
+   stretches the layout. */
+
+.taics-ai-image-highlight,
+.taics-ai-image-highlight * {
+    box-sizing: border-box;
+}
+
+.taics-ai-image-highlight .taics-field,
+.taics-ai-image-highlight select.taics-field,
+.taics-ai-image-highlight textarea.taics-field {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    display: block;
+}
+
+/* Selects clip the label instead of pushing the column wider */
+.taics-ai-image-highlight select.taics-field {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    padding-right: 26px;
+}
+
+/* Description box keeps its 2 rows and never grows sideways */
+.taics-ai-image-highlight textarea.taics-ai-image-prompt {
+    resize: vertical;
+    min-height: 48px;
+    max-height: 140px;
+    line-height: 1.35;
+}
+
+.taics-ai-image-options {
+    max-width: 100%;
+    overflow-x: hidden;
+    margin-top: 6px;
+}
+
+/* ============================================================
+   v5.0.0 - settings panel state
+   The YES/NO switch lives in the Generate tab; this panel is
+   dimmed (not hidden) while images are switched off, so the
+   settings stay readable and editable.
+   ============================================================ */
+
+.taics-ai-image-highlight .taics-ai-image-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-weight: 600;
+}
+
+.taics-ai-image-state {
+    flex: 0 0 auto;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #d5dde5;
+    color: #4a5b6b;
+}
+
+.taics-ai-image-state.is-on {
+    background: #34c759;
+    color: #ffffff;
+}
+
+.taics-ai-image-switch-hint {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.taics-ai-image-highlight.is-inactive .taics-ai-image-options {
+    opacity: 0.55;
+}
+
+body.taics-dark-mode .taics-ai-image-state {
+    background: #2f4256;
+    color: #b9d6f2;
+}
+
+body.taics-dark-mode .taics-ai-image-state.is-on {
+    background: #2e9e56;
+    color: #ffffff;
+}

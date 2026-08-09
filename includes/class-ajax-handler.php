@@ -238,8 +238,35 @@ class TAICS_Ajax_Handler {
             $ai_image_settings = isset($profile['ai_image']) ? $profile['ai_image'] : [
                 'enabled' => false,
                 'count' => 1,
-                'style' => 'realistic'
+                'style' => 'photo',
+                'model' => 'auto',
+                'size' => 'auto',
+                'quality' => 'standard',
+                'prompt' => ''
             ];
+
+            // v5.0.0: the dashboard may send image settings for THIS article that the
+            // profile has not been autosaved with yet — those win over the stored ones.
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce already verified at the top of this handler
+            if (isset($_POST['ai_image_options'])) {
+                // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce already verified at the top of this handler
+                $posted_image_options = json_decode(
+                    sanitize_textarea_field(wp_unslash($_POST['ai_image_options'])),
+                    true
+                );
+
+                if (is_array($posted_image_options)) {
+                    foreach (['model', 'size', 'quality', 'style'] as $image_key) {
+                        if (!empty($posted_image_options[$image_key])) {
+                            $ai_image_settings[$image_key] = sanitize_text_field($posted_image_options[$image_key]);
+                        }
+                    }
+
+                    if (isset($posted_image_options['prompt'])) {
+                        $ai_image_settings['prompt'] = sanitize_textarea_field($posted_image_options['prompt']);
+                    }
+                }
+            }
 
             $args['videos'] = $profile_videos;
             $args['ai_image'] = $ai_image_settings;

@@ -1,9 +1,11 @@
 /**
  * AI Image Toggle Module
- * Handles the AI Image Generation toggle button in Generate tab
+ * v5.0.0: the YES/NO switch lives in the Generate tab next to the AI Model,
+ * while its settings (description, model, resolution, quality, style) live in
+ * the Content Rules tab. This module owns both ends.
  *
  * @package TAICS_Content_Assistant
- * @version 3.3.0
+ * @version 5.0.0
  */
 
 (function($) {
@@ -20,6 +22,7 @@
          */
         init: function() {
             this.bindEvents();
+            this.syncOptionsVisibility();
             // DO NOT loadInitialState() here - it causes race condition with profile loading
             // Toggle state will be set by syncWithProfileData() after profile loads
         },
@@ -52,6 +55,71 @@
                     }
                 }
             });
+
+            // v5.0.0: the option fields are part of the profile too. Event delegation
+            // is used because these live in another tab that may render later.
+            $(document).on('change input', self.OPTION_SELECTOR, function() {
+                self.syncQualityVisibility();
+                $(document).trigger('taics_ai_image_toggled.autosave', [self.isImageEnabled]);
+            });
+
+            // v5.0.0: keep the option list in step with the chosen AI provider
+            $(document).on('taics:provider-changed', function() {
+                self.syncQualityVisibility();
+            });
+        },
+
+        /**
+         * Fields that make up the image settings block
+         */
+        OPTION_SELECTOR: '#taics-ai-image-prompt, #taics-ai-image-model, ' +
+            '#taics-ai-image-size, #taics-ai-image-quality, #taics-ai-image-style',
+
+        /**
+         * Reflect the switch state in the settings panel.
+         *
+         * v5.0.0: the switch lives in the Generate tab while the settings live in
+         * Content Rules, so the panel is dimmed rather than hidden - a user who
+         * opened that tab to edit the settings should still see them.
+         */
+        syncOptionsVisibility: function() {
+            const $panel = $('.taics-ai-image-highlight');
+            const $state = $('#taics-ai-image-state');
+
+            if ($panel.length) {
+                $panel.toggleClass('is-inactive', !this.isImageEnabled);
+            }
+
+            if ($state.length) {
+                $state
+                    .text(this.isImageEnabled ? 'ON' : 'OFF')
+                    .toggleClass('is-on', this.isImageEnabled);
+            }
+
+            this.syncQualityVisibility();
+        },
+
+        /**
+         * Quality/detail only applies to the OpenAI and Gemini image pipelines.
+         * Hide it elsewhere instead of offering a setting that does nothing.
+         */
+        syncQualityVisibility: function() {
+            const provider = $('#taics-ai-provider').val() || '';
+            const supportsQuality = (provider === 'openai' || provider === 'google');
+
+            $('#taics-ai-image-quality').closest('.taics-ai-image-row').toggle(supportsQuality);
+
+            // Gemini has no separate image model to pick - Auto is the only path
+            const $model = $('#taics-ai-image-model');
+
+            if (provider === 'google') {
+                $model.find('option').each(function() {
+                    $(this).prop('disabled', $(this).val() !== 'auto');
+                });
+                $model.val('auto');
+            } else {
+                $model.find('option').prop('disabled', false);
+            }
         },
 
         /**
@@ -68,6 +136,7 @@
 
             // Update UI
             this.updateToggleUI();
+            this.syncOptionsVisibility();
 
             // AUTOSAVE REVOLUCIJA: Triggeruj autosave event umesto localStorage
             $(document).trigger('taics_ai_image_toggled.autosave', [this.isImageEnabled]);
@@ -81,7 +150,8 @@
          */
         updateToggleUI: function() {
             const $toggle = $('#taics-ai-image-toggle');
-            const $statusText = $toggle.siblings('.taics-toggle-status');
+            // v5.0.0: the YES/NO label sits in the caption next to the switch
+            const $statusText = $toggle.closest('.taics-model-image-line').find('.taics-toggle-status');
 
             if (this.isImageEnabled) {
                 // ON state
@@ -113,6 +183,7 @@
                 // Default to OFF if no profile data
                 this.isImageEnabled = false;
                 this.updateToggleUI();
+                this.syncOptionsVisibility();
                 return;
             }
 
@@ -120,17 +191,72 @@
             this.isImageEnabled = aiImageEnabled;
             this.updateToggleUI();
 
+            // v5.0.0: restore the saved model/resolution/quality/style/description
+            this.applyOptions(profileData.ai_image);
+            this.syncOptionsVisibility();
+        },
+
+        /**
+         * Write saved option values back into the form.
+         * Falls back to the field's current value when the profile has no entry,
+         * so a saved profile from an older version does not blank the controls.
+         *
+         * @param {Object} aiImage Saved ai_image settings
+         */
+        applyOptions: function(aiImage) {
+            if (!aiImage || typeof aiImage !== 'object') {
+                return;
+            }
+
+            const fields = {
+                '#taics-ai-image-prompt': aiImage.prompt,
+                '#taics-ai-image-model': aiImage.model,
+                '#taics-ai-image-size': aiImage.size,
+                '#taics-ai-image-quality': aiImage.quality,
+                '#taics-ai-image-style': aiImage.style
+            };
+
+            Object.keys(fields).forEach(function(selector) {
+                const value = fields[selector];
+                const $field = $(selector);
+
+                if (!$field.length || typeof value === 'undefined' || value === null) {
+                    return;
+                }
+
+                // For selects, only apply a value the dropdown actually offers
+                if ($field.is('select') && !$field.find('option[value="' + value + '"]').length) {
+                    return;
+                }
+
+                $field.val(value);
+            });
+        },
+
+        /**
+         * Read the current option values out of the form
+         *
+         * @returns {Object}
+         */
+        getOptions: function() {
+            return {
+                prompt: $('#taics-ai-image-prompt').val() || '',
+                model: $('#taics-ai-image-model').val() || 'auto',
+                size: $('#taics-ai-image-size').val() || 'auto',
+                quality: $('#taics-ai-image-quality').val() || 'standard',
+                style: $('#taics-ai-image-style').val() || 'photo'
+            };
         },
 
         /**
          * Get AI Image state (used by profile-buttons.js)
          */
         getValue: function() {
-            return {
+            // v5.0.0: the profile now carries the full image configuration
+            return $.extend({
                 enabled: this.isImageEnabled,
-                count: 1,  // Default to 1 image
-                style: 'realistic'  // Default style
-            };
+                count: 1  // Default to 1 image
+            }, this.getOptions());
         },
 
         /**
@@ -148,6 +274,10 @@
                 this.isImageEnabled = enabled;
                 this.updateToggleUI();
             }
+
+            // v5.0.0: restore the option fields alongside the toggle state
+            this.applyOptions(aiImageData);
+            this.syncOptionsVisibility();
         },
 
         /**
@@ -160,6 +290,7 @@
             // But keep for backward compatibility if called from legacy code
             this.isImageEnabled = false;
             this.updateToggleUI();
+            this.syncOptionsVisibility();
         },
 
         /**
@@ -198,6 +329,7 @@
             if (this.isImageEnabled) {
                 this.isImageEnabled = false;
                 this.updateToggleUI();
+                this.syncOptionsVisibility();
             }
         },
 
@@ -206,6 +338,7 @@
          */
         cleanup: function() {
             $('#taics-ai-image-toggle').off('click keydown');
+            $(document).off('change input', this.OPTION_SELECTOR);
         }
     };
 
