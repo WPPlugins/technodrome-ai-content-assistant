@@ -755,7 +755,7 @@ class TAICS_Ajax_Handler {
             $user_plan = $license_data['plan'] ?? 'free';
 
             if (!$show_credits && $user_plan === 'free') {
-                wp_send_json_error(esc_html__('Removing credits requires PRO or PREMIUM plan', 'technodrome-ai-content-assistant'));
+                wp_send_json_error(esc_html__('Removing credits requires PREMIUM plan', 'technodrome-ai-content-assistant'));
                 exit;
             }
 
@@ -1092,11 +1092,11 @@ class TAICS_Ajax_Handler {
             exit;
         }
 
-        // License Check
+        // License Check (v6.0.0: scheduler is PREMIUM-only)
         require_once plugin_dir_path(__FILE__) . 'class-license-manager.php';
         $license_manager = TAICS_License_Manager::get_instance();
         if (!$license_manager->has_feature_access('schedule_publishing')) {
-            wp_send_json_error(esc_html__('This feature requires a PRO or PREMIUM license.', 'technodrome-ai-content-assistant'));
+            wp_send_json_error(esc_html__('This feature requires a PREMIUM license.', 'technodrome-ai-content-assistant'));
             exit;
         }
 

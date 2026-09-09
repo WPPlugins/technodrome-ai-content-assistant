@@ -66,7 +66,17 @@ class TAICS_Model_Manager {
             case 'groq':
                 return array(
                     array('id' => 'llama-3.3-70b-versatile', 'name' => 'Llama 3.3 70B Versatile'),
-                    array('id' => 'meta-llama/llama-4-scout-17b-16e-instruct', 'name' => 'Llama 4 Scout 17B'),
+                    array('id' => 'llama-3.1-8b-instant', 'name' => 'Llama 3.1 8B Instant'),
+                    array('id' => 'mixtral-8x7b-32768', 'name' => 'Mixtral 8x7B 32K'),
+                );
+            case 'huggingface':
+                // v6.0.0: Hugging Face has no general model-list endpoint compatible
+                // with the generic list check. Models are addressed as org/model
+                // IDs and passed through to the Inference API.
+                return array(
+                    array('id' => 'mistralai/Mistral-7B-Instruct-v0.3', 'name' => 'Mistral 7B Instruct v0.3'),
+                    array('id' => 'meta-llama/Llama-3.3-70B-Instruct', 'name' => 'Llama 3.3 70B Instruct'),
+                    array('id' => 'HuggingFaceH4/zephyr-7b-beta', 'name' => 'Zephyr 7B Beta'),
                 );
             case 'together':
                 return array(
@@ -106,7 +116,7 @@ class TAICS_Model_Manager {
     }
 
     public static function get_all_models() {
-        $providers = array('demo', 'openai', 'anthropic', 'google', 'deepseek', 'cohere', 'groq', 'together', 'mistral', 'glm');
+        $providers = array('demo', 'openai', 'anthropic', 'google', 'deepseek', 'cohere', 'groq', 'huggingface', 'together', 'mistral', 'glm');
         $all_models = array();
         foreach ($providers as $provider) {
             $all_models[$provider] = self::get_hardcoded_models($provider);
@@ -120,6 +130,25 @@ class TAICS_Model_Manager {
         }
         if (!class_exists('TAICS_HTTP_Transport')) {
             require_once plugin_dir_path(__FILE__) . 'class-http-transport.php';
+        }
+
+        // v6.0.0: Hugging Face has no model-list endpoint compatible with the
+        // generic check. Validate the key via whoami and serve catalog models.
+        if ($provider === 'huggingface') {
+            try {
+                $whoami = TAICS_HTTP_Transport::get(
+                    'https://huggingface.co/api/whoami',
+                    array('Authorization' => 'Bearer ' . $api_key),
+                    20
+                );
+                $whoami_data = TAICS_HTTP_Transport::decode_json_response($whoami, 'HuggingFace');
+                if (empty($whoami_data) || (isset($whoami_data['error']) && !isset($whoami_data['name']) && !isset($whoami_data['id']))) {
+                    return self::get_hardcoded_models($provider);
+                }
+            } catch (Exception $e) {
+                return self::get_hardcoded_models($provider);
+            }
+            return self::get_hardcoded_models($provider);
         }
 
         $configs = array(

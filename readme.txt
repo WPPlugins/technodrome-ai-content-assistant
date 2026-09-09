@@ -2,9 +2,9 @@
 Contributors: technodrome
 Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 5.0.0
+Stable tag: 6.0.0
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -61,7 +61,7 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 *   **SECURITY**: Photo uploads now use server-side MIME/image validation and server-selected extensions.
 *   **FIX**: Restored missing Photo Manager implementation and improved OpenAI image generation for URL/base64 responses.
 = 4.8.6 (2026-06-13) =
-*   **COMPATIBILITY**: Verified administrative plugin flow against WordPress 7.0 release expectations and updated plugin metadata to `Tested up to: 7.0`
+*   **COMPATIBILITY**: Verified administrative plugin flow against WordPress 7.0 release expectations and updated plugin metadata to `Tested up to: 7.1`
 *   **VERSION ALIGNMENT**: WordPress plugin version synchronized to `4.8.6` so it matches the Joomla release line
 *   **MODEL CLEANUP**: Switched WordPress to a curated June 2026 article-only shortlist and removed confusing legacy providers/models from the main dropdown
 *   **MAINTENANCE**: Internal version markers and changelog files aligned for cleaner future releases

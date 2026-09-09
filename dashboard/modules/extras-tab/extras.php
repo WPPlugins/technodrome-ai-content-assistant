@@ -40,7 +40,7 @@ if (isset($taics_categories)) {
             <h2>
                 📅 
                 <?php esc_html_e('Schedule Publishing', 'technodrome-ai-content-assistant'); ?>
-                <span class="taics-pro-badge">PRO</span>
+                <span class="taics-pro-badge">PREMIUM</span>
             </h2>
             <p><?php esc_html_e('Schedule your AI-generated articles for automatic publishing at specific dates and times.', 'technodrome-ai-content-assistant'); ?></p>
         </div>

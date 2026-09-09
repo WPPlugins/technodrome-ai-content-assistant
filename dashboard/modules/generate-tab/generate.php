@@ -308,6 +308,8 @@ foreach ($taics_languages as $taics_lang) {
                             <option value="google"><?php esc_html_e('Google (Gemini)', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="deepseek"><?php esc_html_e('DeepSeek', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="cohere"><?php esc_html_e('Cohere', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="groq"><?php esc_html_e('Groq', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="huggingface"><?php esc_html_e('Hugging Face', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="together"><?php esc_html_e('Together AI (Open Models)', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="mistral"><?php esc_html_e('Mistral AI', 'technodrome-ai-content-assistant'); ?></option>
                         </select>

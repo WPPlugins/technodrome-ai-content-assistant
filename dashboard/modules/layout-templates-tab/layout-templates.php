@@ -255,13 +255,13 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                     </div>
                 </label>
 
-                <!-- Template 2: Single Image Layout (PRO) -->
+                <!-- Template 2: Single Image Layout (FREE) -->
                 <label class="taics-template-card taics-template-pro <?php echo $taics_selected_template == 2 ? 'selected' : ''; ?>"
-                     data-template="2" data-photos="1" data-plan="pro">
+                     data-template="2" data-photos="1" data-plan="free">
                      <input type="radio" name="layout_template" value="2" <?php checked($taics_selected_template, 2); ?> class="taics-hidden-radio">
                     <div class="taics-template-header">
                         <span class="taics-template-number">2</span>
-                        <span class="taics-plan-badge taics-plan-pro">PRO</span>
+                        <span class="taics-plan-badge taics-plan-pro">FREE</span>
                     </div>
                     <div class="taics-template-info">
                         <h4><?php esc_html_e('2. Single Image Layout', 'technodrome-ai-content-assistant'); ?></h4>
@@ -276,13 +276,13 @@ $taics_photo_positions = $taics_layout_settings['photo_positions'] ?? array();
                     </div>
                 </label>
 
-                <!-- Template 3: Two Images Vertical Layout (PRO) -->
+                <!-- Template 3: Two Images Vertical Layout (FREE) -->
                 <label class="taics-template-card taics-template-pro <?php echo $taics_selected_template == 3 ? 'selected' : ''; ?>"
-                     data-template="3" data-photos="2" data-plan="pro">
+                     data-template="3" data-photos="2" data-plan="free">
                      <input type="radio" name="layout_template" value="3" <?php checked($taics_selected_template, 3); ?> class="taics-hidden-radio">
                     <div class="taics-template-header">
                         <span class="taics-template-number">3</span>
-                        <span class="taics-plan-badge taics-plan-pro">PRO</span>
+                        <span class="taics-plan-badge taics-plan-pro">FREE</span>
                     </div>
                     <div class="taics-template-info">
                         <h4><?php esc_html_e('3. Vertical Split Layout', 'technodrome-ai-content-assistant'); ?></h4>

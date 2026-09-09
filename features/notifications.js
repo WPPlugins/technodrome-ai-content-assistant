@@ -58,9 +58,7 @@
             if (status === 'active') {
                 switch(plan.toLowerCase()) {
                     case 'free':
-                        return `${planUpper} version active - Basic features unlocked`;
-                    case 'pro':
-                        return `${planUpper} version active - Advanced features unlocked`;
+                        return `${planUpper} version active - All standard features unlocked`;
                     case 'premium':
                         return `${planUpper} version active - All features unlocked`;
                     default:

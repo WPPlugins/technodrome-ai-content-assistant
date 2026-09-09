@@ -148,12 +148,12 @@ class TAICS_License_Manager {
      * Component format: XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX
      */
     private function validate_local_license($license_key) {
-        // Test keys for development
+        // Test keys for development (v6.0.0: only FREE + PREMIUM exist)
         $test_keys = array(
-            'test-pro-uros2000' => 'pro',
+            'test-pro-uros2000' => 'free',
             'test-premium-uros2000' => 'premium',
             'AIASS-DEMO-TEST-2025' => 'premium',
-            'AIASS-PRO-TRIAL-2025' => 'pro',
+            'AIASS-PRO-TRIAL-2025' => 'free',
             'AIASS-FREE-BASIC-2025' => 'free'
         );
 
@@ -183,14 +183,13 @@ class TAICS_License_Manager {
         }
 
         // Original pattern matching for AI-PREM/AI-PRO/AI-FREE formats
+        // v6.0.0: only FREE + PREMIUM exist; legacy PRO keys map to FREE
         $patterns = array(
             'premium' => array(
                 '/^AI-PREM-[0-9]{4}-[A-Z0-9]{8}-[A-Z]{4,6}$/'
             ),
-            'pro' => array(
-                '/^AI-PRO-[0-9]{4}-[A-Z0-9]{8}-[A-Z]{4,6}$/'
-            ),
             'free' => array(
+                '/^AI-PRO-[0-9]{4}-[A-Z0-9]{8}-[A-Z]{4,6}$/',
                 '/^AI-FREE-[0-9]{4}-[A-Z0-9]{8}-[A-Z]{4,6}$/'
             )
         );
@@ -261,8 +260,9 @@ class TAICS_License_Manager {
         }
 
         // Determine plan from license data
-        $license_type = isset($license_data['license_type']) ? $license_data['license_type'] : 'pro';
-        $plan = $license_type === 'premium' ? 'premium' : 'pro';
+        // v6.0.0: only FREE + PREMIUM exist; legacy 'pro' maps to FREE
+        $license_type = isset($license_data['license_type']) ? strtolower($license_data['license_type']) : 'free';
+        $plan = $license_type === 'premium' ? 'premium' : 'free';
 
         $cached_data = array(
             'license_key' => $license_key,
@@ -320,8 +320,8 @@ class TAICS_License_Manager {
 
         // Valid if sum >= 1000 AND modulo 11 equals 0
         if ($sum >= 1000 && $sum % 11 === 0) {
-            // Assume pro plan for valid component keys
-            $plan = 'pro';
+            // v6.0.0: only FREE + PREMIUM exist; checksum keys map to FREE
+            $plan = 'free';
             $cached_data = array(
                 'license_key' => $license_key,
                 'status' => 'active',
@@ -343,34 +343,25 @@ class TAICS_License_Manager {
 
     /**
      * Get features by plan type
+     * v6.0.0: only FREE + PREMIUM exist. Everything that was PRO is FREE.
      */
     private function get_features_by_plan($plan) {
+        $plan = strtolower((string) $plan);
+        if ($plan === 'pro') {
+            $plan = 'free'; // legacy PRO keys still pass as FREE
+        }
         $features = array(
             'free' => array(
-                'profiles_allowed' => 1,
-                'content_lengths' => array('short', 'medium'),
-                'templates_allowed' => array(1),
-                'photo_positions' => array(),
-                'video_slots' => 1, // 1 video slot for free
-                'video_platforms' => array('youtube'), // Only YouTube for free
-                'generation_modes' => array('ai_only'),
-                'content_rules' => false,
-                'web_sources' => false,
-                'schedule_publishing' => false,
-                'bulk_generation' => false,
-                'advanced_themes' => false
-            ),
-            'pro' => array(
                 'profiles_allowed' => 3,
                 'content_lengths' => array('short', 'medium', 'long'),
                 'templates_allowed' => array(1, 2, 3),
-                'photo_positions' => array(1),
-                'video_slots' => 2, // 2 video slots for pro
-                'video_platforms' => array('youtube', 'vimeo'), // YouTube + Vimeo for pro
-                'generation_modes' => array('ai_only', 'ai_with_rules'),
+                'photo_positions' => array(1, 2, 3),
+                'video_slots' => 0,
+                'video_platforms' => array('youtube'),
+                'generation_modes' => array('ai_only', 'ai_with_rules', 'rules_only'),
                 'content_rules' => true,
-                'web_sources' => false,
-                'schedule_publishing' => true,
+                'web_sources' => true,
+                'schedule_publishing' => false,
                 'bulk_generation' => false,
                 'advanced_themes' => false
             ),
@@ -477,8 +468,14 @@ class TAICS_License_Manager {
 
         $plan = get_user_meta($user_id, 'taics_user_plan', true);
 
+        // v6.0.0: only FREE + PREMIUM exist; legacy PRO still passes as FREE.
+        if (strtolower((string) $plan) === 'pro') {
+            update_user_meta($user_id, 'taics_user_plan', 'free');
+            return 'free';
+        }
+
         // If the user plan is not stored in user meta, or is invalid, we must determine it.
-        if (empty($plan) || !in_array($plan, ['free', 'pro', 'premium'])) {
+        if (empty($plan) || !in_array($plan, ['free', 'premium'])) {
             if ($this->is_valid()) {
                 // is_valid() triggers validation and updates the central license option.
                 // We read the plan from there and permanently save it to user_meta.

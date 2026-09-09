@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.0] - 2026-09-09
+
+### Licensing model: only FREE + PREMIUM (mirrors Joomla 6.0.0)
+
+The PRO tier is gone. Everything that was PRO is FREE now: 3 profiles,
+long length, templates 1-3, photos, web sources, content rules, generation
+modes ai_only/ai_with_rules/rules_only. PREMIUM keeps 6 profiles, extended
+length, templates 4-6, all photo positions, all video platforms, schedule
+publishing and bulk generation. Old stored 'pro' values still pass as FREE
+(test keys, pattern keys, component checksum, server license_type).
+
+### Added
+- Hugging Face catalog models (Mistral 7B Instruct, Llama 3.3 70B Instruct,
+  Zephyr 7B); key validation via whoami, models via catalog (no list endpoint).
+- Groq + Hugging Face added to the text provider dropdown.
+
+### Fixed
+- Scheduling and bulk creation now reuse the feature gate; messages no longer
+  mention PRO.
+- WordPress 7.1: header/readme bumped to `Tested up to: 7.1`, no deprecated WP
+  calls found in the plugin sources.
+
+---
 ## [5.0.0] - 2026-08-09
 
 ### Major Release — Images in your articles

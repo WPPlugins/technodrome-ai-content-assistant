@@ -32,7 +32,12 @@ class TAICS_Settings {
      * @return bool
      */
     public function set_user_plan($user_id, $plan) {
-        $valid_plans = array('free', 'pro', 'premium');
+        // v6.0.0: only FREE + PREMIUM exist; legacy PRO still passes as FREE
+        $plan = strtolower((string) $plan);
+        if ($plan === 'pro') {
+            $plan = 'free';
+        }
+        $valid_plans = array('free', 'premium');
         if (!in_array($plan, $valid_plans)) {
             return false;
         }

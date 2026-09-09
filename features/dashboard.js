@@ -170,7 +170,7 @@
         },
 
         addUpgradeTooltips: function(restrictions) {
-            const upgradeMessage = 'Upgrade to PRO/PREMIUM to unlock this feature';
+            const upgradeMessage = 'Upgrade to PREMIUM to unlock this feature';
             
             // Dodaj tooltips na zaključana polja
             $('.taics-locked-option, .taics-field-locked, .taics-locked-template, .taics-locked-position, .taics-locked-profile').attr('title', upgradeMessage);
