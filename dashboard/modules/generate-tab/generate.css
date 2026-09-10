@@ -693,40 +693,6 @@ select#taics-generation-mode option[disabled] {
     gap: 10px;
 }
 
-/* Capability Message */
-.taics-ai-image-capability {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 500;
-    transition: all 0.3s ease;
-}
-
-.taics-ai-image-capability.supported {
-    background: linear-gradient(135deg, #d1e7dd 0%, #d4edda 100%);
-    border: 1px solid #badbcc;
-    color: #0f5132;
-}
-
-.taics-ai-image-capability.not-supported {
-    background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
-    border: 1px solid #f1b0b7;
-    color: #842029;
-}
-
-.taics-capability-icon {
-    font-size: 16px;
-    flex-shrink: 0;
-}
-
-.taics-capability-text {
-    flex: 1;
-    line-height: 1.4;
-}
-
 /* Help Text */
 .taics-ai-image-help {
     margin: 0;
@@ -745,11 +711,6 @@ select#taics-generation-mode option[disabled] {
         flex-direction: column;
         align-items: flex-start;
         gap: 10px;
-    }
-
-    .taics-ai-image-capability {
-        font-size: 12px;
-        padding: 8px 12px;
     }
 }
 /* ============================================================
@@ -843,23 +804,6 @@ select#taics-generation-mode option[disabled] {
     font-weight: 700;
 }
 
-/* Capability line sits under the row and wraps freely */
-.taics-model-image-row .taics-ai-image-capability {
-    display: block;
-    margin-top: 5px;
-    font-size: 11px;
-    line-height: 1.3;
-    overflow-wrap: break-word;
-}
-
-.taics-model-image-row .taics-ai-image-capability.supported {
-    color: #1e7a3c;
-}
-
-.taics-model-image-row .taics-ai-image-capability.not-supported {
-    color: #9a4b12;
-}
-
 body.taics-dark-mode .taics-refresh-models {
     background: #22303f;
     border-color: #3d5266;
@@ -868,14 +812,6 @@ body.taics-dark-mode .taics-refresh-models {
 
 body.taics-dark-mode .taics-refresh-models:hover:not(:disabled) {
     background: #2b3d50;
-}
-
-body.taics-dark-mode .taics-model-image-row .taics-ai-image-capability.supported {
-    color: #7ee2a0;
-}
-
-body.taics-dark-mode .taics-model-image-row .taics-ai-image-capability.not-supported {
-    color: #ffc48a;
 }
 
 /* Narrow panels: allow a second line rather than overflowing */
@@ -892,6 +828,46 @@ body.taics-dark-mode .taics-model-image-row .taics-ai-image-capability.not-suppo
     .taics-refresh-models { order: 0; }
     .taics-model-image-line .taics-toggle-switch { order: 2; }
     .taics-ai-image-caption { order: 3; }
+}
+
+/* ============================================================
+   v6.0.1: Connection status (traffic light) moved from footer
+   into the AI Provider panel. Reuses footer.css colours via
+   .taics-api-status-btn, but spans the full panel width.
+   ============================================================ */
+.taics-provider-status-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    width: 100%;
+}
+
+.taics-provider-status-row .taics-api-status-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-height: 32px;
+    height: auto;
+    padding: 6px 10px;
+    text-align: left;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+/* footer.css gives .taics-status-text "flex: 0" (zero width). Together with
+   overflow-wrap: anywhere that stacked the text one letter per line. Let the
+   text take its natural width and wrap only between words. */
+.taics-provider-status-row .taics-status-text {
+    flex: 0 1 auto;
+    min-width: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
 }
 
 /* ============================================================

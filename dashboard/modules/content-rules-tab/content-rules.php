@@ -41,7 +41,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                     <label for="taics-article-headings">
                         🔢
                         <?php esc_html_e('Article Headings', 'technodrome-ai-content-assistant'); ?>
-                        <span class="taics-pro-badge">PRO</span>
+                        <span class="taics-pro-badge">FREE</span>
                     </label>
 
                     <div class="taics-headings-list" id="taics-headings-list">
@@ -65,7 +65,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                     <label for="taics-writing-guidelines">
                         🖊️
                         <?php esc_html_e('Writing Guidelines', 'technodrome-ai-content-assistant'); ?>
-                        <span class="taics-pro-badge">PRO</span>
+                        <span class="taics-pro-badge">FREE</span>
                     </label>
 
                     <textarea id="taics-writing-guidelines"

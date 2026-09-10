@@ -671,21 +671,6 @@
     flex: 0 0 auto;
 }
 
-.taics-ai-image-highlight .taics-ai-image-capability {
-    font-size: 11px;
-    line-height: 1.35;
-    margin-bottom: 8px;
-    overflow-wrap: break-word;
-}
-
-.taics-ai-image-highlight .taics-ai-image-capability.supported {
-    color: #1e7a3c;
-}
-
-.taics-ai-image-highlight .taics-ai-image-capability.not-supported {
-    color: #9a4b12;
-}
-
 .taics-ai-image-row {
     margin-bottom: 10px;
     min-width: 0;
@@ -735,14 +720,6 @@ body.taics-dark-mode .taics-ai-image-highlight .taics-field:focus {
 
 body.taics-dark-mode .taics-ai-image-highlight .taics-field-help {
     color: #b9d6f2;
-}
-
-body.taics-dark-mode .taics-ai-image-highlight .taics-ai-image-capability.supported {
-    color: #7ee2a0;
-}
-
-body.taics-dark-mode .taics-ai-image-highlight .taics-ai-image-capability.not-supported {
-    color: #ffc48a;
 }
 
 /* ---------- FIT TO FIELD ----------

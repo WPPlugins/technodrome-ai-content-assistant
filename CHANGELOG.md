@@ -5,7 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [6.0.0] - 2026-09-09
+## [6.0.1] - 2026-09-10
+
+### Changed (mirrors Joomla 6.0.1)
+- **Connection status (traffic light) moved into the AI Provider panel.** It
+  replaced the provider name / "API Key manage" link row under the model
+  select. The button keeps `#taics-api-status-btn` / `#taics-status-text` /
+  `#taics-status-dot` so `api-status.js` works unchanged; new
+  `.taics-provider-status-row` CSS spans the full panel width. The footer copy
+  was removed (Clear Model Cache stays in the footer).
+- **Removed the "This provider does (NOT) support AI image generation" line**
+  under the AI Model row. The ring around the AI IMAGE switch already says it:
+  red ring = locked, provider cannot make images (also the default until the
+  provider is known); green ring = provider can make images; green ring +
+  green track = switched on.
+- **AI Image toggle stays beside the 🎨 AI IMAGE caption at every width**
+  (desktop keeps them on one line; below 782px the model select wraps but
+  toggle + caption remain adjacent in order 2/3).
 
 ### Licensing model: only FREE + PREMIUM (mirrors Joomla 6.0.0)
 
@@ -22,6 +38,22 @@ publishing and bulk generation. Old stored 'pro' values still pass as FREE
 - Groq + Hugging Face added to the text provider dropdown.
 
 ### Fixed
+- **Connection status text in the AI Provider panel was written one letter per
+  line.** `footer.css` gives `.taics-status-text` `flex: 0`, which combined with
+  `overflow-wrap: anywhere` gave the text zero width; it now reads
+  horizontally and wraps only between words.
+- **AI IMAGE switch stayed locked with no ring after the page or a profile
+  loaded, even for Gemini and OpenAI.** Image capability was only evaluated when
+  the user changed provider or model; it is now also evaluated on page load and
+  whenever a profile is loaded.
+- **Manual ZIP upload installed a second copy instead of updating.** With the
+  plugin files at the ZIP root, WordPress names the plugin folder after the
+  uploaded ZIP as saved on the server; when that name changed (e.g. a `-1`
+  suffix) the upload became a new plugin with an "Activate" button. The plugin
+  now renames the uploaded package folder to the installed folder
+  (`upgrader_source_selection`), so an upload always offers "Replace current
+  with uploaded". Takes effect for uploads made while 6.0.1 or newer is the
+  installed version.
 - Scheduling and bulk creation now reuse the feature gate; messages no longer
   mention PRO.
 - WordPress 7.1: header/readme bumped to `Tested up to: 7.1`, no deprecated WP

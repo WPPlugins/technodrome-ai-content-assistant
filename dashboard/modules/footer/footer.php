@@ -182,7 +182,7 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
                             <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>
                             title="<?php
                                 if ($taics_user_plan === 'free') {
-                                    esc_attr_e('Upgrade to PRO to remove credits', 'technodrome-ai-content-assistant');
+                                    esc_attr_e('Upgrade to PREMIUM to remove credits', 'technodrome-ai-content-assistant');
                                 } else {
                                     esc_attr_e('Show Technodrome credits in articles', 'technodrome-ai-content-assistant');
                                 }
@@ -196,7 +196,9 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
                 </div>
             </div>
 
-            <!-- Buttons Row: Clear Model Cache + AI Status (v3.5.1) -->
+            <!-- Buttons Row: Clear Model Cache
+                 v6.1.0/6.0.1: the AI status (traffic light) moved into the
+                 AI Provider panel (Generate tab). -->
             <div class="taics-buttons-row">
                 <!-- Clear Model Cache Button -->
                 <button
@@ -205,18 +207,6 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
                     class="taics-cache-btn"
                     title="<?php esc_attr_e('Clear cached AI models and load fresh model lists', 'technodrome-ai-content-assistant'); ?>">
                     <?php esc_html_e('Clear Model Cache', 'technodrome-ai-content-assistant'); ?>
-                </button>
-
-                <!-- AI Status Button -->
-                <button
-                    class="taics-api-status-btn taics-api-status-<?php echo esc_attr($taics_current_status['color']); ?>"
-                    id="taics-api-status-btn"
-                    title="<?php esc_attr_e('AI Provider Connection Status - Click to refresh', 'technodrome-ai-content-assistant'); ?>">
-                    <span class="taics-status-dot taics-status-dot-<?php echo esc_attr($taics_current_status['color']); ?>" id="taics-status-dot"></span>
-                    <span class="taics-status-text" id="taics-status-text">
-                        <?php echo esc_html($taics_current_status['text']); ?>
-                    </span>
-                    <span class="taics-status-refresh" id="taics-status-refresh">🔄</span>
                 </button>
             </div>
         </div>

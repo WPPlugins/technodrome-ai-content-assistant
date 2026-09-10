@@ -42,6 +42,9 @@
             this.currentProvider = $('#taics-ai-provider').val() || 'google';
             this.updateModelOptions();
             this.updateProviderDisplay(); // Update API key section visibility
+            // v6.0.1: set the AI IMAGE switch (ring + lock) on page load too,
+            // not only when the user changes provider or model
+            this.updateAIImageCapability($('#taics-ai-model').val());
             this.bindEvents();
             this.isInitializing = false;
         },
@@ -585,6 +588,9 @@
             this.updateModelOptions(model);
             this.updateProviderDisplay();
 
+            // v6.0.1: a loaded profile can switch provider - re-check the AI IMAGE switch
+            this.updateAIImageCapability($('#taics-ai-model').val());
+
             this.isInitializing = false;
 
             $(document).trigger('taics_ai_settings_updated', {
@@ -677,9 +683,6 @@
 
             // Get UI elements
             const $toggle = $('#taics-ai-image-toggle');
-            const $capability = $('#taics-ai-image-capability');
-            const $icon = $capability.find('.taics-capability-icon');
-            const $text = $capability.find('.taics-capability-text');
 
             const $caption = $toggle.closest('.taics-model-image-line').find('.taics-ai-image-caption');
 
@@ -693,14 +696,7 @@
                 $toggle.addClass('taics-image-available').removeClass('taics-image-unavailable');
                 $caption.addClass('is-available').removeClass('is-unavailable');
 
-                // Update capability message - supported
-                $capability
-                    .removeClass('not-supported')
-                    .addClass('supported')
-                    .prop('title', providerCapabilities.message); // v3.5.0: Add tooltip
-
-                $icon.text('✅');
-                $text.text('This provider can generate images alongside the article');
+                // v6.0.1: the capability message line was removed - the ring says it
                 $toggle.prop('title', 'Enable AI-generated images for this article'); // v3.5.0: Tooltip on toggle
 
 
@@ -717,14 +713,6 @@
                 $toggle.addClass('taics-image-unavailable').removeClass('taics-image-available');
                 $caption.addClass('is-unavailable').removeClass('is-available');
 
-                // Update capability message - not supported
-                $capability
-                    .removeClass('supported')
-                    .addClass('not-supported')
-                    .prop('title', providerCapabilities.message); // v3.5.0: Add tooltip explaining why
-
-                $icon.text('❌');
-                $text.text('This provider does NOT support AI image generation');
                 $toggle.prop('title', 'Image generation not available for this provider'); // v3.5.0: Tooltip on toggle
 
 

@@ -3,7 +3,7 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 6.0.0
+ * Version: 6.0.1
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -29,7 +29,7 @@ if (defined('TAICS_PLUGIN_LOADED')) {
 define('TAICS_PLUGIN_LOADED', true);
 
 // Plugin constants
-define('TAICS_VERSION', '6.0.0');
+define('TAICS_VERSION', '6.0.1');
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -119,6 +119,9 @@ class TAICS_Plugin {
         register_activation_hook(__FILE__, array($this, 'activate'));
         register_deactivation_hook(__FILE__, 'taics_deactivate');
         register_uninstall_hook(__FILE__, 'taics_uninstall');
+
+        // Manual ZIP upload must replace this copy, never install a second one (v6.0.1)
+        add_filter('upgrader_source_selection', 'taics_keep_plugin_folder', 10, 3);
     }
 
     /**
@@ -781,6 +784,67 @@ class TAICS_Plugin {
         );
         printf('<div class="notice notice-error"><p>%s</p></div>', esc_html($message));
     }
+}
+
+/**
+ * Keep a manual ZIP upload an update of the installed plugin (v6.0.1)
+ *
+ * When the plugin files sit at the root of the ZIP, WordPress names the plugin
+ * folder after the ZIP file as it was saved on the server. If the upload is
+ * saved under another name (e.g. "technodrome-ai-content-assistant-1.zip"),
+ * WordPress installs a second plugin and offers "Activate" instead of
+ * "Replace current with uploaded". When the uploaded package is this plugin,
+ * its folder is given the name of the installed folder, so the upload always
+ * replaces the installed copy.
+ *
+ * @param string|WP_Error $source        Folder WordPress will install from.
+ * @param string          $remote_source Unpacked working folder.
+ * @param WP_Upgrader     $upgrader      Upgrader instance.
+ * @return string|WP_Error
+ */
+function taics_keep_plugin_folder($source, $remote_source, $upgrader) {
+    global $wp_filesystem;
+
+    if (is_wp_error($source) || !($upgrader instanceof Plugin_Upgrader) || !$wp_filesystem) {
+        return $source;
+    }
+
+    $source_dir  = untrailingslashit($source);
+    $working_dir = untrailingslashit($remote_source);
+
+    // Not this plugin's package - leave it alone
+    if (!$wp_filesystem->exists($source_dir . '/' . basename(TAICS_PLUGIN_FILE))) {
+        return $source;
+    }
+
+    // Folder of the installed copy, e.g. "technodrome-ai-content-assistant"
+    $folder = dirname(TAICS_PLUGIN_BASENAME);
+
+    if ('.' === $folder || '' === $folder || basename($source_dir) === $folder) {
+        return $source;
+    }
+
+    $target = $working_dir . '/' . $folder;
+
+    if ($source_dir === $working_dir) {
+        // Files at the ZIP root: put them inside a folder with the installed name
+        $temp  = $working_dir . '-taics';
+        $moved = $wp_filesystem->move($working_dir, $temp, true)
+            && $wp_filesystem->mkdir($working_dir)
+            && $wp_filesystem->move($temp, $target);
+    } else {
+        // One top-level folder with a different name: rename it
+        $moved = $wp_filesystem->move($source_dir, $target, true);
+    }
+
+    if (!$moved) {
+        return new WP_Error(
+            'taics_folder_rename_failed',
+            __('AI Content Assistant: the uploaded package could not be prepared as an update, so the upload was stopped instead of installing a second copy. Please upload it again.', 'technodrome-ai-content-assistant')
+        );
+    }
+
+    return trailingslashit($target);
 }
 
 /**

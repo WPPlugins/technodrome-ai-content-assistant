@@ -121,11 +121,11 @@
             // Use existing notification system if available
             if (window.TAICS_Notifications && typeof window.TAICS_Notifications.show === 'function') {
                 window.TAICS_Notifications.show(
-                    'Removing credits requires PRO or PREMIUM plan. Please upgrade to continue.',
+                    'Removing credits requires PREMIUM plan. Please upgrade to continue.',
                     'warning'
                 );
             } else {
-                alert('Removing credits requires PRO or PREMIUM plan. Please upgrade to continue.');
+                alert('Removing credits requires PREMIUM plan. Please upgrade to continue.');
             }
         },
 

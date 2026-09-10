@@ -8,6 +8,21 @@ if (!defined('ABSPATH')) {
 $taics_current_user = wp_get_current_user();
 $taics_user_id = $taics_current_user->ID;
 
+// v6.0.1: the connection status (traffic light) moved here from the footer.
+// Same config as footer.php so the first paint matches; api-status.js keeps it
+// updated live afterwards.
+$taics_api_status_meta = get_user_meta($taics_user_id, 'taics_api_status', true);
+$taics_api_status = !empty($taics_api_status_meta) ? $taics_api_status_meta : 'ready';
+$taics_status_config = array(
+    'ready'        => array('text' => __('Google Ready', 'technodrome-ai-content-assistant'), 'color' => 'green'),
+    'connected'    => array('text' => __('Connected', 'technodrome-ai-content-assistant'), 'color' => 'green'),
+    'connecting'   => array('text' => __('Connecting...', 'technodrome-ai-content-assistant'), 'color' => 'yellow'),
+    'demo'         => array('text' => __('Demo Mode', 'technodrome-ai-content-assistant'), 'color' => 'yellow'),
+    'error'        => array('text' => __('Connection Failed', 'technodrome-ai-content-assistant'), 'color' => 'red'),
+    'disconnected' => array('text' => __('Disconnected', 'technodrome-ai-content-assistant'), 'color' => 'red'),
+);
+$taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status_config['ready'];
+
 // Use variables from dashboard scope or create fallbacks
 if (!isset($taics_categories)) {
     $taics_categories = get_categories(array('hide_empty' => false));
@@ -231,7 +246,7 @@ foreach ($taics_languages as $taics_lang) {
                     <select id="taics-generation-mode" class="taics-field">
                         <option value="ai_with_rules"><?php esc_html_e('AI Without Rules - Standard AI generation', 'technodrome-ai-content-assistant'); ?></option>
                         <option value="ai_only" <?php echo $taics_user_plan === 'free' ? 'disabled' : ''; ?>>
-                            <?php esc_html_e('AI + Content Rules - AI skills combined with your Content Rules (PRO)', 'technodrome-ai-content-assistant'); ?>
+                            <?php esc_html_e('AI + Content Rules - AI skills combined with your Content Rules (FREE)', 'technodrome-ai-content-assistant'); ?>
                             <?php if ($taics_user_plan === 'free'): ?>
                             🔒
                             <?php endif; ?>
@@ -390,7 +405,7 @@ foreach ($taics_languages as $taics_lang) {
                         <!-- AI Image switch: plain YES/NO. Model, resolution,
                              quality and style are set in the Content Rules tab. -->
                         <button type="button"
-                                class="taics-toggle-switch taics-toggle-off"
+                                class="taics-toggle-switch taics-toggle-off taics-image-unavailable"
                                 id="taics-ai-image-toggle"
                                 data-state="off"
                                 disabled
@@ -404,30 +419,24 @@ foreach ($taics_languages as $taics_lang) {
                         </span>
 
                         </div><!-- /taics-model-image-line -->
-
-                        <small class="taics-ai-image-capability not-supported" id="taics-ai-image-capability">
-                            <span class="taics-capability-icon">❌</span>
-                            <span class="taics-capability-text">
-                                <?php esc_html_e('This provider does NOT support AI image generation', 'technodrome-ai-content-assistant'); ?>
-                            </span>
-                        </small>
                     </div>
                 </div>
 
-                <!-- Provider Information - Compact Single Line -->
-                <div class="taics-settings-row taics-full-width taics-api-field show">
-                    <div class="taics-provider-info-compact">
-                        <span class="taics-provider-name" id="taics-provider-name">
-                            ⭐ <span id="taics-provider-display-name"><?php esc_html_e('OpenAI', 'technodrome-ai-content-assistant'); ?></span>
+                <!-- Provider row: v6.0.1 the connection status (traffic light)
+                     moved here from the footer, replacing the "API Key manage"
+                     link. It is driven by api-status.js, which targets
+                     #taics-api-status-btn / #taics-status-text. -->
+                <div class="taics-settings-row taics-full-width taics-provider-status-row">
+                    <button
+                        class="taics-api-status-btn taics-api-status-<?php echo esc_attr($taics_current_status['color']); ?>"
+                        id="taics-api-status-btn"
+                        title="<?php esc_attr_e('AI Provider Connection Status - Click to refresh', 'technodrome-ai-content-assistant'); ?>">
+                        <span class="taics-status-dot taics-status-dot-<?php echo esc_attr($taics_current_status['color']); ?>" id="taics-status-dot"></span>
+                        <span class="taics-status-text" id="taics-status-text">
+                            <?php echo esc_html($taics_current_status['text']); ?>
                         </span>
-                        <a href="https://platform.openai.com/api-keys"
-                           id="taics-get-api-key"
-                           class="taics-provider-link"
-                           target="_blank"
-                           rel="noopener noreferrer">
-                            🔗 <?php esc_html_e('API Key manage', 'technodrome-ai-content-assistant'); ?>
-                        </a>
-                    </div>
+                        <span class="taics-status-refresh" id="taics-status-refresh">🔄</span>
+                    </button>
                 </div>
 
                 <!-- NOTE v5.0.0: AI Image Generation moved to the Content Rules tab (column 2, above Web Sources) -->

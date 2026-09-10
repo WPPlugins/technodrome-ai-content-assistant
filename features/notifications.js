@@ -170,7 +170,7 @@
 
         showUpgradeRequired: function(feature) {
             this.showNotification(
-                `${feature} requires PRO or PREMIUM version`,
+                `${feature} requires PREMIUM version`,
                 'warning',
                 4000
             );

@@ -64,10 +64,10 @@ class TAICS_Model_Manager {
                     array('id' => 'command-r', 'name' => 'Command R'),
                 );
             case 'groq':
+                // v6.0.1: Mixtral 8x7B removed - Groq decommissioned it.
                 return array(
                     array('id' => 'llama-3.3-70b-versatile', 'name' => 'Llama 3.3 70B Versatile'),
                     array('id' => 'llama-3.1-8b-instant', 'name' => 'Llama 3.1 8B Instant'),
-                    array('id' => 'mixtral-8x7b-32768', 'name' => 'Mixtral 8x7B 32K'),
                 );
             case 'huggingface':
                 // v6.0.0: Hugging Face has no general model-list endpoint compatible
