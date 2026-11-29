@@ -28,9 +28,20 @@ class TAICS_Content_Generator {
     }
     
     /**
+     * v6.0.3: the three generation modes; anything else becomes 'ai_only'.
+     */
+    public static function normalize_mode($mode) {
+        $mode = (string) $mode;
+        return in_array($mode, array('ai_with_video_url_context', 'ai_with_video_channel_context', 'ai_with_video_context'), true) ? $mode : 'ai_only';
+    }
+
+    /**
      * Generate content based on provider
      */
     public static function generate($args) {
+        // v6.0.3: three modes. Old profiles with ai_with_rules / rules_only (or an
+        // empty value) use "AI", which applies the Content Rules when they are filled.
+        $args['generation_mode'] = self::normalize_mode($args['generation_mode'] ?? 'ai_only');
         // v4.0.0: For video context mode, topic is derived from video metadata
         // Check if we have video context metadata which will provide the topic
         $generation_mode = $args['generation_mode'] ?? 'ai_only';
@@ -69,7 +80,7 @@ class TAICS_Content_Generator {
         $generation_args = $profile;
         $generation_args['topic'] = sanitize_text_field($args['topic']);
         $generation_args['publish'] = !empty($args['publish']); // Sent from frontend
-        $generation_args['generation_mode'] = $args['generation_mode'] ?? $generation_args['generation_mode'] ?? 'ai_only';
+        $generation_args['generation_mode'] = self::normalize_mode($args['generation_mode'] ?? $generation_args['generation_mode'] ?? 'ai_only');
         
         // v4.0.3: Pass video context data to generation
         if (!empty($args['video_url'])) {
@@ -507,11 +518,35 @@ class TAICS_Content_Generator {
             'video_description'        => $args['video_description'] ?? '' // v4.1.5: Video description for richer context
         );
 
-        try {
-            $content = call_user_func([$class, 'generate'], $ai_args);
-        } catch (Exception $e) {
+        // v6.0.3: the chosen model first; when it fails for a model reason
+        // (removed, renamed, empty answer) the next catalog models of the same
+        // provider are tried. Key, credit and network errors are not retried.
+        require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
+        $first_model = TAICS_Model_Manager::migrate($ai_args['model'], $ai_provider);
+        $models = array_slice(array_values(array_unique(array_filter(array_merge(array($first_model), TAICS_Model_Manager::alternatives($ai_provider, $first_model))))), 0, 3);
+        $content = '';
+        $first_error = null;
+        foreach ($models as $model) {
+            try {
+                $ai_args['model'] = $model;
+                $content = call_user_func([$class, 'generate'], $ai_args);
+                if (!empty($content)) {
+                    break;
+                }
+                throw new Exception('Empty answer from model ' . $model);
+            } catch (Exception $e) {
+                if ($first_error === null) {
+                    $first_error = $e;
+                }
+                $content = '';
+                if (preg_match('/api key|api_key|x-api-key|unauthori|authenticat|401|403|429|quota|billing|credit|insufficient|rate limit|too many requests|network|curl|timed out|timeout/i', $e->getMessage())) {
+                    break;
+                }
+            }
+        }
+        if (empty($content) && $first_error !== null) {
             /* translators: %s: AI generation error message. */
-            throw new Exception(sprintf(esc_html__('AI generation failed: %s', 'technodrome-ai-content-assistant'), esc_html($e->getMessage())));
+            throw new Exception(sprintf(esc_html__('AI generation failed: %s', 'technodrome-ai-content-assistant'), esc_html($first_error->getMessage())));
         }
 
         if (empty($content)) {
@@ -780,14 +815,20 @@ class TAICS_Content_Generator {
             $prompt .= "LANGUAGE: {$language_name}\n";
             $prompt .= "TONE OF VOICE: {$tone}\n";
             $prompt .= "APPROXIMATE WORD COUNT: {$target_words} words\n\n";
-        } else { // Za 'rules_only' fokus je na strukturi
-            $prompt .= "You are a content structuring assistant. Your task is to create a well-organized article structure based on the provided headings and guidelines.\n\n";
+        } else {
+            // v6.0.2: 'rules_only' writes the FULL article strictly by the rules. It
+            // used to ask only for an "article structure", without tone or length,
+            // which is why these articles came out short.
+            $prompt .= "You are an expert writer. Write a complete {$content_type} that follows the HEADINGS and the GUIDELINES below exactly. Do not add sections that are not listed and do not skip any.\n\n";
             $prompt .= "TOPIC: {$topic}\n";
-            $prompt .= "LANGUAGE: {$language_name}\n\n";
+            $prompt .= "LANGUAGE: {$language_name}\n";
+            $prompt .= "TONE OF VOICE: {$tone}\n";
+            $prompt .= "APPROXIMATE WORD COUNT: {$target_words} words\n\n";
         }
 
-        // Dodajemo napredna pravila ako je mod 'ai_with_rules' ili 'rules_only'
-        if ($generation_mode === 'ai_with_rules' || $generation_mode === 'rules_only') {
+        // v6.0.3: Content Rules (headings, guidelines, web sources) are used in
+        // every mode whenever the user filled them.
+        if (true) {
             if (!empty($args['headings'])) {
                 $prompt .= "HEADINGS STRUCTURE (must be followed strictly):\n" . wp_strip_all_tags($args['headings']) . "\n\n";
             }
@@ -795,9 +836,14 @@ class TAICS_Content_Generator {
                 $prompt .= "CONTENT GUIDELINES (must be followed strictly):\n" . wp_strip_all_tags($args['guidelines']) . "\n\n";
             }
             if (!empty($args['web_sources']) && is_array($args['web_sources'])) {
-                $sources = implode(', ', array_map('esc_url', $args['web_sources']));
-                if (!empty($sources)) {
-                    $prompt .= "REFERENCE WEB SOURCES (use for information and inspiration):\n" . $sources . "\n\n";
+                // v6.0.2: the pages are really read now. Before, only the URLs were
+                // put in the prompt; a model cannot open links, so it invented facts.
+                $source_texts = self::fetch_web_sources($args['web_sources']);
+                if (!empty($source_texts)) {
+                    $prompt .= "REFERENCE SOURCES - base the facts of the article on this material, do not invent facts that are not in it:\n\n";
+                    foreach ($source_texts as $source_url => $source_text) {
+                        $prompt .= "SOURCE: {$source_url}\n{$source_text}\n\n";
+                    }
                 }
             }
         }
@@ -810,6 +856,58 @@ class TAICS_Content_Generator {
         $prompt .= "BEGIN ARTICLE:\n";
 
         return $prompt;
+    }
+
+    /**
+     * Read up to 3 web sources and return their main text (v6.0.2).
+     * Uses wp_safe_remote_get (blocks local/private addresses), caches each
+     * page for an hour and keeps at most 4000 characters per source.
+     *
+     * @param array $sources URLs or domains from the Content Rules tab
+     * @return array url => text
+     */
+    private static function fetch_web_sources($sources) {
+        $result = array();
+
+        foreach (array_slice(array_filter((array) $sources), 0, 3) as $source) {
+            $url = trim((string) $source);
+            if ($url !== '' && !preg_match('#^https?://#i', $url)) {
+                $url = 'https://' . $url;
+            }
+            $url = esc_url_raw($url);
+            if ($url === '') {
+                continue;
+            }
+
+            $cache_key = 'taics_src_' . md5($url);
+            $text = get_transient($cache_key);
+
+            if ($text === false) {
+                $response = wp_safe_remote_get($url, array(
+                    'timeout' => 10,
+                    'redirection' => 3,
+                    'limit_response_size' => 1048576,
+                    'user-agent' => 'Mozilla/5.0 (compatible; TechnodromeAIContentAssistant/' . TAICS_VERSION . ')',
+                ));
+                $text = '';
+                if (!is_wp_error($response) && wp_remote_retrieve_response_code($response) === 200) {
+                    $html = (string) wp_remote_retrieve_body($response);
+                    if (preg_match('#<(article|main)\b[^>]*>(.*?)</\1>#is', $html, $m)) {
+                        $html = $m[2];
+                    }
+                    $html = preg_replace('#<(script|style|nav|header|footer|aside|form|noscript)\b[^>]*>.*?</\1>#is', ' ', $html);
+                    $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES, 'UTF-8')));
+                    $text = mb_substr($text, 0, 4000);
+                }
+                set_transient($cache_key, $text, HOUR_IN_SECONDS);
+            }
+
+            if ($text !== '') {
+                $result[$url] = $text;
+            }
+        }
+
+        return $result;
     }
 
     /**
@@ -1416,11 +1514,35 @@ class TAICS_Content_Generator {
             'video_description' => $args['video_description'] ?? '' // v4.1.5
         );
 
-        try {
-            $content = call_user_func([$class, 'generate'], $ai_args);
-        } catch (Exception $e) {
+        // v6.0.3: the chosen model first; when it fails for a model reason
+        // (removed, renamed, empty answer) the next catalog models of the same
+        // provider are tried. Key, credit and network errors are not retried.
+        require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
+        $first_model = TAICS_Model_Manager::migrate($ai_args['model'], $ai_provider);
+        $models = array_slice(array_values(array_unique(array_filter(array_merge(array($first_model), TAICS_Model_Manager::alternatives($ai_provider, $first_model))))), 0, 3);
+        $content = '';
+        $first_error = null;
+        foreach ($models as $model) {
+            try {
+                $ai_args['model'] = $model;
+                $content = call_user_func([$class, 'generate'], $ai_args);
+                if (!empty($content)) {
+                    break;
+                }
+                throw new Exception('Empty answer from model ' . $model);
+            } catch (Exception $e) {
+                if ($first_error === null) {
+                    $first_error = $e;
+                }
+                $content = '';
+                if (preg_match('/api key|api_key|x-api-key|unauthori|authenticat|401|403|429|quota|billing|credit|insufficient|rate limit|too many requests|network|curl|timed out|timeout/i', $e->getMessage())) {
+                    break;
+                }
+            }
+        }
+        if (empty($content) && $first_error !== null) {
             /* translators: %s: AI generation error message. */
-            throw new Exception(sprintf(esc_html__('AI generation failed: %s', 'technodrome-ai-content-assistant'), esc_html($e->getMessage())));
+            throw new Exception(sprintf(esc_html__('AI generation failed: %s', 'technodrome-ai-content-assistant'), esc_html($first_error->getMessage())));
         }
 
         if (empty($content)) {

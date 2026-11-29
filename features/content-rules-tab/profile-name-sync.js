@@ -1,4 +1,4 @@
-﻿(function($) {
+(function($) {
     'use strict';
 
     const TAICS_Profile_Name_Sync = {

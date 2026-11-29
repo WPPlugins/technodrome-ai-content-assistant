@@ -1,4 +1,4 @@
-﻿(function($) {
+(function($) {
     'use strict';
 
         window.TAICS_Schedule_Picker = {

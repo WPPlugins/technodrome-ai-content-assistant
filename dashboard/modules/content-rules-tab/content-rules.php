@@ -152,8 +152,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                                 <option value="auto" selected><?php esc_html_e('Auto — use main AI model', 'technodrome-ai-content-assistant'); ?></option>
                                 <option value="gpt-image-2"><?php esc_html_e('GPT Image 2 (Best quality)', 'technodrome-ai-content-assistant'); ?></option>
                                 <option value="gpt-image-1"><?php esc_html_e('GPT Image 1', 'technodrome-ai-content-assistant'); ?></option>
-                                <option value="gpt-image-1-mini"><?php esc_html_e('GPT Image 1 Mini (Fast)', 'technodrome-ai-content-assistant'); ?></option>
-                                <option value="dall-e-2"><?php esc_html_e('DALL-E 2 (Legacy)', 'technodrome-ai-content-assistant'); ?></option>
+                                <option value="gpt-image-1.5"><?php esc_html_e('GPT Image 1.5', 'technodrome-ai-content-assistant'); ?></option>
                             </select>
                             <small class="taics-field-help">
                                 <?php esc_html_e('Auto = one call, image matches the article context', 'technodrome-ai-content-assistant'); ?>

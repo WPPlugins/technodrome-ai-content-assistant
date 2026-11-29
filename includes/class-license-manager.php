@@ -42,7 +42,6 @@ class TAICS_License_Manager {
         add_action('admin_init', array($this, 'check_and_reset_expired'));
         
         // For non-logged users if needed
-        add_action('wp_ajax_nopriv_taics_validate_license', array($this, 'ajax_validate_license'));
     }
 
     public function get_license_data() {
@@ -89,11 +88,22 @@ class TAICS_License_Manager {
 
         $domain = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : get_site_url(); 
         
+        // The license server records one usage entry per validation and reads
+        // these exact keys (validate-license.php). This call used to send only
+        // key/domain/product/version, so every AI Content Assistant entry had
+        // an empty site name and cms "unknown" - the licence screen could show
+        // which DOMAINS used a key but never which site. The version was also
+        // hardcoded to 2.5.0 and had gone stale. Note the server reads
+        // 'extension_version', not 'version'.
         $data = array(
             'license_key' => sanitize_text_field($license_key),
             'domain' => sanitize_text_field($domain),
             'product' => 'ai-content-assistant',
-            'version' => '2.5.0'
+            'version' => defined('TAICS_VERSION') ? TAICS_VERSION : '',
+            'extension_version' => defined('TAICS_VERSION') ? TAICS_VERSION : '',
+            'cms' => 'wordpress',
+            'site_name' => sanitize_text_field(get_bloginfo('name')),
+            'site_url' => esc_url_raw(get_site_url())
         );
 
         $response = wp_remote_post('https://technodrome.nasrpskom.com/api/licenses/validate-license.php', array(
@@ -413,6 +423,20 @@ class TAICS_License_Manager {
     /**
      * Check if user has access to specific feature
      */
+    /**
+     * v6.0.2: one server-side answer to "is this site PREMIUM?".
+     * A valid license whose plan is premium; everything else is FREE.
+     */
+    public function is_premium(): bool {
+        if (!$this->is_valid()) {
+            return false;
+        }
+
+        $data = $this->get_license_data();
+
+        return strtolower((string) ($data['plan'] ?? 'free')) === 'premium';
+    }
+
     public function has_feature_access($feature, $value = null) {
         if (!$this->is_valid()) {
             return false;

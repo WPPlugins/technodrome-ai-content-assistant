@@ -35,10 +35,6 @@ class TAICS_Ajax_Handler {
         add_action('wp_ajax_taics_upload_photo', [__CLASS__, 'handle_upload_photo']);
         add_action('wp_ajax_taics_delete_photo', [__CLASS__, 'handle_delete_photo']);
         add_action('wp_ajax_taics_load_more_history', [self::get_instance(), 'handle_load_more_history']);
-        add_action('wp_ajax_taics_save_settings', [__CLASS__, 'handle_save_settings']);
-        add_action('wp_ajax_taics_load_settings', [__CLASS__, 'handle_load_settings']);
-
-        add_action('wp_ajax_taics_bulk_generate', [__CLASS__, 'handle_bulk_generate']);
         add_action('wp_ajax_taics_add_to_schedule', [__CLASS__, 'handle_add_to_schedule']);
         add_action('wp_ajax_taics_get_scheduler_stats', [__CLASS__, 'handle_get_scheduler_stats']);
         add_action('wp_ajax_taics_delete_post', [__CLASS__, 'handle_delete_post']);
@@ -183,6 +179,30 @@ class TAICS_Ajax_Handler {
             require_once plugin_dir_path(__FILE__) . 'class-profile-manager.php';
             $profile_manager = new TAICS_Profile_Manager();
             $profile = $profile_manager->get_profile(intval($_POST['active_profile_id']));
+
+            // v6.0.2: PREMIUM limits are enforced here on the server. Before, only
+            // the dashboard disabled the options, so a direct request could use them.
+            $license_manager = TAICS_License_Manager::get_instance();
+            if (!$license_manager->is_premium()) {
+                $premium_error = '';
+                $template_id = isset($args['layout_template']['template_id']) ? intval($args['layout_template']['template_id'])
+                    : intval($profile['layout_template']['template_id'] ?? ($profile['selected_template'] ?? 1));
+
+                if ($is_video_context_mode) {
+                    $premium_error = __('Generating articles from videos and channels requires a PREMIUM license.', 'technodrome-ai-content-assistant');
+                } elseif (intval($args['active_profile_id']) > 3) {
+                    $premium_error = __('Profiles 4-6 require a PREMIUM license.', 'technodrome-ai-content-assistant');
+                } elseif (($profile['content_length'] ?? '') === 'extended') {
+                    $premium_error = __('Extended length requires a PREMIUM license.', 'technodrome-ai-content-assistant');
+                } elseif ($template_id > 3) {
+                    $premium_error = __('Templates 4-6 require a PREMIUM license.', 'technodrome-ai-content-assistant');
+                }
+
+                if ($premium_error !== '') {
+                    wp_send_json_error(esc_html($premium_error));
+                    return;
+                }
+            }
 
             // Handle photos - load from frontend or profile
             if (isset($_POST['photos']) && is_array($_POST['photos']) && !empty($_POST['photos'])) {
@@ -1056,34 +1076,10 @@ class TAICS_Ajax_Handler {
         ]);
     }
 
-    public static function handle_save_settings(): void {
-        check_ajax_referer('taics_ajax_nonce', 'nonce');
-        if (!current_user_can('manage_options')) {
-            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-            exit;
-        }
-        wp_send_json_error(esc_html__('Not implemented', 'technodrome-ai-content-assistant'));
-    }
-
-    public static function handle_load_settings(): void {
-        check_ajax_referer('taics_ajax_nonce', 'nonce');
-        if (!current_user_can('manage_options')) {
-            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-            exit;
-        }
-        wp_send_json_error(esc_html__('Not implemented', 'technodrome-ai-content-assistant'));
-    }
 
 
 
-    public static function handle_bulk_generate(): void {
-        check_ajax_referer('taics_ajax_nonce', 'nonce');
-        if (!current_user_can('edit_posts')) {
-            wp_send_json_error(esc_html__('Insufficient permissions', 'technodrome-ai-content-assistant'));
-            exit;
-        }
-        wp_send_json_error(esc_html__('Not implemented', 'technodrome-ai-content-assistant'));
-    }
+
 
     public static function handle_add_to_schedule(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
@@ -1126,12 +1122,12 @@ class TAICS_Ajax_Handler {
             'user_id' => get_current_user_id(),
         );
 
-        $action_id = as_schedule_single_action($time_to_schedule, 'taics_generate_scheduled_content', array($args));
+        $scheduled = TAICS_Scheduler::schedule($time_to_schedule, $args);
 
-        if (is_wp_error($action_id)) {
-            wp_send_json_error($action_id->get_error_message());
+        if (is_wp_error($scheduled)) {
+            wp_send_json_error(esc_html($scheduled->get_error_message()));
         } else {
-            wp_send_json_success(esc_html__('Article successfully scheduled with Action Scheduler!', 'technodrome-ai-content-assistant'));
+            wp_send_json_success(esc_html__('Article scheduled.', 'technodrome-ai-content-assistant'));
         }
     }
 
@@ -1143,49 +1139,36 @@ class TAICS_Ajax_Handler {
             exit;
         }
 
+        // v6.0.2: Action Scheduler or WP cron (see TAICS_Scheduler::schedule)
         $pending_articles = array();
-        if (function_exists('as_get_scheduled_actions')) {
-            $actions = as_get_scheduled_actions(array(
-                'hook'     => 'taics_generate_scheduled_content',
-                'status'   => 'pending',
-                'per_page' => -1,
-            ));
+        $current_user_id = get_current_user_id();
+        $timezone = wp_timezone();
 
-            $current_user_id = get_current_user_id();
+        foreach (TAICS_Scheduler::get_pending_jobs($current_user_id) as $job) {
+            $job_args = $job['args'];
+            $local = (new DateTime('@' . $job['timestamp']))->setTimezone($timezone);
+            $category_name = 'N/A';
+            $profile_id = isset($job_args['profile_id']) ? intval($job_args['profile_id']) : 0;
 
-            foreach ($actions as $action) {
-                $args = $action->get_args();
-                if (isset($args[0]['user_id']) && $args[0]['user_id'] == $current_user_id) {
-                    $schedule = $action->get_schedule();
-                    if ($schedule && method_exists($schedule, 'get_date')) {
-                        $scheduled_date_utc = $schedule->get_date();
-                        if ($scheduled_date_utc) {
-                            // Get category from profile instead of args
-                            $profile_id = isset($args[0]['profile_id']) ? intval($args[0]['profile_id']) : 0;
-                            $category_name = 'N/A';
-                            if ($profile_id > 0) {
-                                require_once plugin_dir_path(__FILE__) . 'class-profile-manager.php';
-                                $profile_manager = new TAICS_Profile_Manager();
-                                $profile = $profile_manager->get_profile($profile_id, $current_user_id);
-                                if (!empty($profile) && isset($profile['category'])) {
-                                    $category = get_term(intval($profile['category']));
-                                    $category_name = is_wp_error($category) ? 'N/A' : $category->name;
-                                }
-                            }
-
-                            $pending_articles[] = array(
-                                'title'    => esc_html($args[0]['title']),
-                                'date'     => esc_html($scheduled_date_utc->format('Y-m-d')),
-                                'time'     => esc_html($scheduled_date_utc->format('H:i')),
-                                'status'   => esc_html($args[0]['post_status_to_be']),
-                                'category' => esc_html($category_name),
-                            );
-                        }
-                    }
+            if ($profile_id > 0) {
+                require_once plugin_dir_path(__FILE__) . 'class-profile-manager.php';
+                $profile_manager = new TAICS_Profile_Manager();
+                $profile = $profile_manager->get_profile($profile_id, $current_user_id);
+                if (!empty($profile) && isset($profile['category'])) {
+                    $category = get_term(intval($profile['category']));
+                    $category_name = ($category && !is_wp_error($category)) ? $category->name : 'N/A';
                 }
             }
+
+            $pending_articles[] = array(
+                'title'    => esc_html($job_args['title'] ?? ''),
+                'date'     => esc_html($local->format('Y-m-d')),
+                'time'     => esc_html($local->format('H:i')),
+                'status'   => esc_html($job_args['post_status_to_be'] ?? 'publish'),
+                'category' => esc_html($category_name),
+            );
         }
-        
+
         $today = new DateTime('today', new DateTimeZone(wp_timezone_string()));
         $start_of_week = (new DateTime('monday this week', new DateTimeZone(wp_timezone_string())))->setTime(0, 0);
         $start_of_month = (new DateTime('first day of this month', new DateTimeZone(wp_timezone_string())))->setTime(0, 0);
@@ -1314,13 +1297,10 @@ class TAICS_Ajax_Handler {
 
             // Try dynamic loading if API key provided
             $api_key = isset($_POST['api_key']) ? sanitize_text_field(wp_unslash($_POST['api_key'])) : '';
-            if (!empty($api_key)) {
-                $models = TAICS_Model_Manager::get_dynamic_models($provider, $api_key);
-                $source = 'dynamic';
-            } else {
-                $models = TAICS_Model_Manager::get_hardcoded_models($provider);
-                $source = 'hardcoded';
-            }
+            // v6.0.3: curated catalog only (the provider's full list is mostly
+            // models that cannot write an article).
+            $models = TAICS_Model_Manager::get_hardcoded_models($provider);
+            $source = 'hardcoded';
 
             if (empty($models)) {
                 wp_send_json_error(esc_html__('No models available for this provider', 'technodrome-ai-content-assistant'));

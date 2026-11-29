@@ -44,8 +44,10 @@ abstract class TAICS_OpenAI_Compatible_Provider {
 
     protected static function generate_chat($args, $endpoint, $provider_name, $default_model, array $headers) {
         $prompt = TAICS_Content_Generator::build_prompt($args);
-        $model = !empty($args['model']) ? $args['model'] : $default_model;
-        $max_tokens = max(256, intval($args['word_count']) * 5);
+        // v6.0.2: retired model IDs are replaced by their successor
+        $model = !empty($args['model']) ? TAICS_Model_Manager::migrate($args['model']) : $default_model;
+        // v6.0.2: a 256-token floor cut articles when word_count was missing
+        $max_tokens = max(4096, intval($args['word_count']) * 5);
 
         $payload = array(
             'model' => $model,
@@ -83,7 +85,8 @@ abstract class TAICS_OpenAI_Compatible_Provider {
 
             throw new Exception($provider_name . ' API error: unexpected response format');
         }
-        return trim($data['choices'][0]['message']['content']);
+        // v6.0.2: reasoning models may put <think>...</think> before the article
+        return trim(preg_replace('/<think>.*?<\/think>/is', '', $data['choices'][0]['message']['content']));
     }
 }
 
@@ -292,10 +295,14 @@ class TAICS_Provider_Openai extends TAICS_OpenAI_Compatible_Provider {
 
         // v5.0.0: dall-e-3 was retired by OpenAI on 2026-03-04. Old profiles still
         // holding it are remapped instead of failing.
+        // v6.0.2: dall-e-2 was removed from the API and gpt-image-1-mini shuts down 01.12.2026
+        if (in_array($model, array('dall-e-2', 'gpt-image-1-mini'), true)) {
+            $model = 'gpt-image-2';
+        }
         if ($model === 'dall-e-3') {
             $model = 'gpt-image-2';
         }
-        if (!in_array($model, array('gpt-image-2', 'gpt-image-1', 'gpt-image-1-mini', 'dall-e-2'), true)) {
+        if (!in_array($model, array('gpt-image-2', 'gpt-image-1.5', 'gpt-image-1'), true)) {
             $model = 'gpt-image-2';
         }
 
@@ -315,7 +322,7 @@ class TAICS_Provider_Openai extends TAICS_OpenAI_Compatible_Provider {
      * @throws Exception When every model in the chain is unavailable.
      */
     private static function request_image_with_fallback_chain($args) {
-        $chain = array('gpt-image-2', 'gpt-image-1', 'gpt-image-1-mini', 'dall-e-2');
+        $chain = array('gpt-image-2', 'gpt-image-1.5', 'gpt-image-1');
         $last_error = '';
 
         foreach ($chain as $candidate) {
@@ -391,8 +398,8 @@ class TAICS_Provider_Anthropic {
     public static function generate($args) {
         $prompt = TAICS_Content_Generator::build_prompt($args);
         $payload = array(
-            'model' => !empty($args['model']) ? $args['model'] : 'claude-sonnet-5',
-            'max_tokens' => max(256, intval($args['word_count']) * 5),
+            'model' => !empty($args['model']) ? TAICS_Model_Manager::migrate($args['model']) : TAICS_Model_Manager::default_model('anthropic'),
+            'max_tokens' => max(4096, intval($args['word_count']) * 5),
             'messages' => array(array('role' => 'user', 'content' => $prompt)),
         );
         $response = TAICS_HTTP_Transport::post_json('https://api.anthropic.com/v1/messages', $payload, array('x-api-key' => $args['api_key'], 'anthropic-version' => '2023-06-01'), 120);
@@ -408,18 +415,36 @@ class TAICS_Provider_Anthropic {
 class TAICS_Provider_Google {
     public static function generate($args) {
         $prompt = TAICS_Content_Generator::build_prompt($args);
-        $model = !empty($args['model']) ? $args['model'] : 'gemini-3.5-flash';
+        $model = !empty($args['model']) ? TAICS_Model_Manager::migrate($args['model']) : TAICS_Model_Manager::default_model('google');
         $payload = array(
             'contents' => array(array('parts' => array(array('text' => $prompt)))),
-            'generationConfig' => array('temperature' => 0.7, 'maxOutputTokens' => max(256, intval($args['word_count']) * 5)),
+            'generationConfig' => array('temperature' => 0.7, 'maxOutputTokens' => max(16000, intval($args['word_count']) * 8)),
         );
-        $url = add_query_arg('key', rawurlencode($args['api_key']), 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent');
-        $response = TAICS_HTTP_Transport::post_json($url, $payload, array(), 120);
+        // v6.0.2: the key goes in the x-goog-api-key header, not in the URL
+        // (URLs end up in server and proxy logs).
+        $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent';
+        $response = TAICS_HTTP_Transport::post_json($url, $payload, array('x-goog-api-key' => $args['api_key']), 120);
         $data = TAICS_HTTP_Transport::decode_json_response($response, 'Google');
-        if (empty($data['candidates'][0]['content']['parts'][0]['text'])) {
+
+        // v6.0.2: join every text part and skip "thought" parts of thinking models;
+        // reading only parts[0] could return a fragment or the model's notes.
+        $text = '';
+        foreach ((array) ($data['candidates'][0]['content']['parts'] ?? array()) as $part) {
+            if (!empty($part['thought']) || !isset($part['text'])) {
+                continue;
+            }
+            $text .= $part['text'];
+        }
+
+        if (trim($text) === '') {
+            $reason = (string) ($data['candidates'][0]['finishReason'] ?? '');
+            if ($reason === 'MAX_TOKENS') {
+                throw new Exception(esc_html__('Google Gemini used the whole output limit before writing the article. Choose a shorter length or a Flash model.', 'technodrome-ai-content-assistant'));
+            }
             throw new Exception(esc_html__('Google API error: Unexpected response format.', 'technodrome-ai-content-assistant'));
         }
-        return trim($data['candidates'][0]['content']['parts'][0]['text']);
+
+        return trim($text);
     }
     /**
      * v5.0.0: Gemini native image output.
@@ -440,8 +465,20 @@ class TAICS_Provider_Google {
 
         // Only the *-image models return picture data; fall back when the article
         // was written by a text-only Gemini model.
+        // v6.0.2: Gemini image IDs change often - try the next one if a model is not available.
         if ($model === '' || strpos($model, 'image') === false) {
-            $model = 'gemini-3.1-flash-image';
+            $last_error = null;
+            foreach (array('gemini-3.1-flash-image', 'gemini-3-pro-image', 'gemini-2.5-flash-image') as $candidate) {
+                try {
+                    return self::generate_image_native(array_merge($args, array('main_model' => $candidate)));
+                } catch (Exception $e) {
+                    $last_error = $e;
+                    if (!preg_match('/not found|not supported|404|is not available|does not exist/i', $e->getMessage())) {
+                        throw $e;
+                    }
+                }
+            }
+            throw $last_error;
         }
 
         $payload = array(
@@ -453,13 +490,9 @@ class TAICS_Provider_Google {
             ),
         );
 
-        $url = add_query_arg(
-            'key',
-            rawurlencode($args['api_key']),
-            'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent'
-        );
+        $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent';
 
-        $response = TAICS_HTTP_Transport::post_json($url, $payload, array(), 180);
+        $response = TAICS_HTTP_Transport::post_json($url, $payload, array('x-goog-api-key' => $args['api_key']), 180);
         $data = TAICS_HTTP_Transport::decode_json_response($response, 'Google Image');
 
         $base64 = '';
@@ -496,44 +529,59 @@ class TAICS_Provider_Google {
 }
 
 class TAICS_Provider_Deepseek extends TAICS_OpenAI_Compatible_Provider {
-    public static function generate($args) { return self::generate_chat($args, 'https://api.deepseek.com/v1/chat/completions', 'DeepSeek', 'deepseek-chat', array('Authorization' => 'Bearer ' . $args['api_key'])); }
+    public static function generate($args) { return self::generate_chat($args, 'https://api.deepseek.com/v1/chat/completions', 'DeepSeek', 'deepseek-v4-flash', array('Authorization' => 'Bearer ' . $args['api_key'])); }
     public static function get_available_models($api_key = '') { require_once plugin_dir_path(__FILE__) . 'class-model-manager.php'; return TAICS_Model_Manager::get_hardcoded_models('deepseek'); }
 }
 class TAICS_Provider_Groq extends TAICS_OpenAI_Compatible_Provider {
-    public static function generate($args) { return self::generate_chat($args, 'https://api.groq.com/openai/v1/chat/completions', 'Groq', 'llama-3.3-70b-versatile', array('Authorization' => 'Bearer ' . $args['api_key'])); }
+    public static function generate($args) { return self::generate_chat($args, 'https://api.groq.com/openai/v1/chat/completions', 'Groq', 'openai/gpt-oss-120b', array('Authorization' => 'Bearer ' . $args['api_key'])); }
     public static function get_available_models($api_key = '') { require_once plugin_dir_path(__FILE__) . 'class-model-manager.php'; return TAICS_Model_Manager::get_hardcoded_models('groq'); }
 }
 class TAICS_Provider_Together extends TAICS_OpenAI_Compatible_Provider {
-    public static function generate($args) { return self::generate_chat($args, 'https://api.together.xyz/v1/chat/completions', 'Together AI', 'meta-llama/Llama-3.3-70B-Instruct-Turbo', array('Authorization' => 'Bearer ' . $args['api_key'])); }
+    public static function generate($args) { return self::generate_chat($args, 'https://api.together.xyz/v1/chat/completions', 'Together AI', 'openai/gpt-oss-120b', array('Authorization' => 'Bearer ' . $args['api_key'])); }
     public static function get_available_models($api_key = '') { require_once plugin_dir_path(__FILE__) . 'class-model-manager.php'; return TAICS_Model_Manager::get_hardcoded_models('together'); }
 }
 class TAICS_Provider_Mistral extends TAICS_OpenAI_Compatible_Provider {
-    public static function generate($args) { return self::generate_chat($args, 'https://api.mistral.ai/v1/chat/completions', 'Mistral AI', 'mistral-large-2512', array('Authorization' => 'Bearer ' . $args['api_key'])); }
+    public static function generate($args) { return self::generate_chat($args, 'https://api.mistral.ai/v1/chat/completions', 'Mistral AI', 'mistral-medium-latest', array('Authorization' => 'Bearer ' . $args['api_key'])); }
     public static function get_available_models($api_key = '') { require_once plugin_dir_path(__FILE__) . 'class-model-manager.php'; return TAICS_Model_Manager::get_hardcoded_models('mistral'); }
 }
 class TAICS_Provider_GLM extends TAICS_OpenAI_Compatible_Provider {
-    public static function generate($args) { return self::generate_chat($args, 'https://open.bigmodel.cn/api/paas/v4/chat/completions', 'GLM', 'glm-5.1', array('Authorization' => 'Bearer ' . $args['api_key'])); }
+    public static function generate($args) { return self::generate_chat($args, 'https://open.bigmodel.cn/api/paas/v4/chat/completions', 'GLM', 'glm-5', array('Authorization' => 'Bearer ' . $args['api_key'])); }
     public static function get_available_models($api_key = '') { require_once plugin_dir_path(__FILE__) . 'class-model-manager.php'; return TAICS_Model_Manager::get_hardcoded_models('glm'); }
 }
 
+/**
+ * Hugging Face Inference Providers router (OpenAI-compatible). v6.0.2: the
+ * provider was offered in the dashboard but had no class, so it always failed.
+ */
+class TAICS_Provider_Huggingface extends TAICS_OpenAI_Compatible_Provider {
+    public static function generate($args) { return self::generate_chat($args, 'https://router.huggingface.co/v1/chat/completions', 'Hugging Face', 'openai/gpt-oss-120b', array('Authorization' => 'Bearer ' . $args['api_key'])); }
+    public static function get_available_models($api_key = '') { require_once plugin_dir_path(__FILE__) . 'class-model-manager.php'; return TAICS_Model_Manager::get_hardcoded_models('huggingface'); }
+}
+
+/**
+ * Cohere Chat API v2 (v6.0.2; v1 is legacy).
+ */
 class TAICS_Provider_Cohere {
     public static function generate($args) {
         $prompt = TAICS_Content_Generator::build_prompt($args);
         $payload = array(
-            'model' => !empty($args['model']) ? $args['model'] : 'command-a-03-2025',
-            'message' => $prompt,
-            'max_tokens' => max(256, intval($args['word_count']) * 5),
+            'model' => !empty($args['model']) ? TAICS_Model_Manager::migrate($args['model']) : TAICS_Model_Manager::default_model('cohere'),
+            'messages' => array(array('role' => 'user', 'content' => $prompt)),
+            'max_tokens' => min(4000, max(1024, intval($args['word_count']) * 5)),
             'temperature' => 0.7,
         );
-        $response = TAICS_HTTP_Transport::post_json('https://api.cohere.ai/v1/chat', $payload, array('Authorization' => 'Bearer ' . $args['api_key']), 120);
+        $response = TAICS_HTTP_Transport::post_json('https://api.cohere.com/v2/chat', $payload, array('Authorization' => 'Bearer ' . $args['api_key']), 120);
         $data = TAICS_HTTP_Transport::decode_json_response($response, 'Cohere');
-        if (!empty($data['text'])) {
-            return trim($data['text']);
+        $text = '';
+        foreach ((array) ($data['message']['content'] ?? array()) as $part) {
+            if (($part['type'] ?? '') === 'text') {
+                $text .= $part['text'];
+            }
         }
-        if (!empty($data['message']['content'][0]['text'])) {
-            return trim($data['message']['content'][0]['text']);
+        if (trim($text) === '') {
+            throw new Exception(esc_html__('Cohere API error: unexpected response format', 'technodrome-ai-content-assistant'));
         }
-        throw new Exception('Cohere API error: unexpected response format');
+        return trim($text);
     }
     public static function get_available_models($api_key = '') { require_once plugin_dir_path(__FILE__) . 'class-model-manager.php'; return TAICS_Model_Manager::get_hardcoded_models('cohere'); }
 }
@@ -587,17 +635,7 @@ class TAICS_AI_Providers {
     }
 
     public static function get_default_model($provider) {
-        $defaults = array(
-            'openai' => 'gpt-5.6-luna',
-            'anthropic' => 'claude-sonnet-5',
-            'google' => 'gemini-3.5-flash',
-            'deepseek' => 'deepseek-chat',
-            'cohere' => 'command-a-03-2025',
-            'groq' => 'llama-3.3-70b-versatile',
-            'together' => 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-            'mistral' => 'mistral-large-2512',
-            'glm' => 'glm-5.1',
-        );
-        return isset($defaults[$provider]) ? $defaults[$provider] : '';
+        require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
+        return TAICS_Model_Manager::default_model($provider);
     }
 }

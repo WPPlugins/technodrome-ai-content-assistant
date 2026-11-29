@@ -5,6 +5,62 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.3] - 2026-11-29
+
+### Fixed
+- AI models updated (29.11.2026), newest first, with one proven model per provider: OpenAI GPT-6 Luna/Sol/Astra (+ GPT-5.6 Luna proven), Google Gemini 3.8 Flash, Gemini 4 Argon, 3.5 Flash-Lite (+ 3.6 Flash proven), DeepSeek Flash V4.1 and V4 Pro, Cohere Command A+, Mistral Large/Medium/Small (latest), GLM-5.1. Retired IDs in saved profiles are replaced automatically.
+- When the chosen model fails, the proven model of the same provider is tried right away, then the others.
+- Generation modes reduced to three: AI (uses the Content Rules tab automatically when it is filled), AI + Video, AI + YT Channel (test). Profiles saved with the old "AI + Rules" or "Only Rules" modes use "AI".
+- Model list: only the checked catalog is shown again. 6.0.2 loaded the provider's full list once a key was entered (hundreds of Google models, old gpt-4o), and many of them cannot write articles.
+- Models load by themselves as soon as the API key is entered, and the recommended model is selected and saved. No extra click on the dropdown.
+- When a chosen model is removed or renamed by the provider, the next model of the same provider is tried automatically.
+
+## [6.0.2] - 2026-11-29
+
+### AI models (checked 29.11.2026)
+- One model catalog (Joomla `Helper/ModelCatalog`, WordPress
+  `TAICS_Model_Manager`, same list): newest text models plus one older,
+  proven model per provider. Removed models that no longer work or do not
+  write text: `deepseek-chat`/`deepseek-reasoner` (shut down 24.07.2026, were
+  the DeepSeek default), Groq Llama 3.x (no longer on free/developer plans),
+  `gemini-3.5-flash`, `gemini-2.5-pro`, `mistral-large-2512`, `ministral`,
+  Mistral 7B/Zephyr on Hugging Face, `dall-e-2`, `gpt-image-1-mini`.
+- Retired model IDs saved in old profiles are replaced automatically by
+  their successor (no failed generations after the update).
+- "Reload models" with an API key asks the provider for its live list and
+  shows only text-generation models (recommended ones first), so the list
+  no longer goes stale. Without a key the catalog is used.
+- New API endpoints where the old ones were retired: Hugging Face router,
+  MiniMax `api.minimax.io`, Cohere Chat v2. Reasoning models' `<think>`
+  blocks are removed from the article. Gemini image generation tries the
+  next image model when one is not available.
+
+### Design
+- New UI layer (`modern.css`, loaded last): calmer indigo header, clean
+  underline tabs, card-style canvas, consistent inputs, visible keyboard
+  focus, dark action bar with a clear Generate button, reduced-motion
+  support. Fixed: truncated model field, the lock icon covering "YES" on the
+  Credit switch, toasts covering the header (WordPress), three "loaded"
+  toasts on every page load (WordPress).
+
+### Fixed
+- **Scheduling works on every site.** The plugin called `as_schedule_single_action()` but shipped only an empty placeholder of Action Scheduler, so scheduling was a fatal error unless another plugin (WooCommerce) provided it. `TAICS_Scheduler::schedule()` now uses Action Scheduler when present and WordPress cron otherwise; the stats list reads both.
+- **Scheduled articles failed for unnamed profiles.** The scheduler rejected every profile without a name (the name is optional and empty by default). Scheduled articles are now also generated as their author (`wp_set_current_user`).
+- **Generation Mode labels were swapped.** "AI Without Rules" sent `ai_with_rules` (rules applied) and "AI + Content Rules" sent `ai_only` (rules ignored). Values and labels now match; all three text modes are FREE, as in the license map.
+- **"Only with Content Rules" writes a complete article** with tone and target length (the prompt asked only for an outline).
+- **Web sources are read.** `fetch_web_sources()` downloads up to 3 pages with `wp_safe_remote_get`, keeps the main text (4000 characters each, cached 1 hour) and gives it to the model; before, the model only got the links.
+- **Long articles were cut.** Output limits raised (minimum 4096 tokens, Gemini 16000 because thinking tokens count against it). Gemini now joins all text parts, skips thought parts, reports MAX_TOKENS clearly and receives the API key in the `x-goog-api-key` header instead of the URL.
+
+### Security
+- PREMIUM limits are enforced in `handle_generate_content()` (video modes, profiles 4-6, extended length, templates 4-6) via `TAICS_License_Manager::is_premium()`.
+- Removed the unauthenticated `wp_ajax_nopriv_taics_validate_license` hook.
+
+### Removed / cleaned
+- Inline `<script>` blocks: the video-slot code moved to `features/layout-templates-tab/video-slots.js`; the header fallback was never reached.
+- UTF-8 BOM removed from 5 scripts; empty files, the Action Scheduler placeholder, the non-existent `TAICS_Database` call, the `taics_daily_cleanup` event and the three "Not implemented" AJAX handlers removed.
+- Uninstall now removes all options, user settings, transients and scheduled jobs (generated posts stay).
+- readme.txt: "External services" section (required by WordPress.org). CHANGELOG.txt merged into this file.
+
 ## [6.0.1] - 2026-09-10
 
 ### Changed (mirrors Joomla 6.0.1)
@@ -399,5 +455,519 @@ When using Video Context modes, only ONE video slot is active:
 | AI + Video Channel Context | 🔒 Locked | 🔓 Active |
 | Regular modes | 🎬 Normal | 🎬 Normal |
 
+---
 
+## Older history (formerly CHANGELOG.txt)
+
+## Version 5.0.0 - 2026-08-09
+
+Major release - images in your articles.
+
+SAFETY (why 4.9.1 could lock people out of wp-admin, and why 5.0.0 cannot)
+- load_dependencies() used 16 bare require_once calls. If an update left ANY of those files missing or unreadable, PHP raised a fatal error on every single request - including wp-login.php and wp-admin - locking the owner out of their own site. Every dependency is now checked with is_readable() first; a missing file makes the plugin switch itself OFF and show an admin notice naming the missing files, instead of taking WordPress down.
+- init_plugin() now aborts cleanly when dependencies are incomplete, so no hook is registered against a class that was never loaded.
+
+- NEW: Auto mode - the same AI model that writes the article also generates the image, in one call. OpenAI via the Responses API image_generation tool, Google Gemini via native image output (responseModalities).
+- NEW: Gemini is now an image-capable provider. Previously selecting it disabled image generation entirely.
+- NEW: Resolution now includes 16:9 (1280x720) and 9:16 (720x1280) alongside square/wide/tall.
+- NEW: Quality setting (Low / Standard / High), separate from pixel resolution, mapped to each provider's own quality scale.
+- NEW: Image Description box (2 rows) and Style picker moved into the dashboard.
+- FIX: dall-e-3 was retired by OpenAI on 2026-03-04 but was still the default image model, so image generation failed by default. Replaced with GPT Image 2; existing profiles are remapped transparently.
+- CHANGED: AI Image Generation moved from the Generate tab to the Content Rules tab (right column, above Web Sources), highlighted as a FREE feature with light and dark mode styling.
+- CHANGED: AI Provider panel reordered into 1. AI Provider - 2. API Key - 3. AI Model.
+- CHANGED: Image capability is now detected per provider instead of a per-model whitelist that went stale with each model release.
+- CHANGED: All new controls are constrained to the dashboard column, so longer option labels cannot widen or break the layout.
+- CHANGED: The YES/NO switch sits in the Generate tab, row 3 next to AI Model (refresh | AI Model | switch | AI IMAGE); the settings stay in Content Rules and are dimmed, not hidden, while the switch is off.
+- NEW: The AI Image switch shows availability with a coloured ring, separate from on/off: green ring = provider can make images (even while off), green ring + green track = on, red ring + grey track = locked.
+- NEW: Refresh button reloads the provider's model list without a page reload, keeping the current selection.
+- FIX: Auto mode produced no image and an error naming the old image model. The main model was read from the wrong array key, so every Auto request used a hardcoded fallback model; and the resolution list offered sizes the image models reject.
+- FIX: Auto now falls back to gpt-image-2 when the chat model returns no image - the GPT-5.6 Luna/Terra/Sol variants do not drive the image tool.
+- FIX: Requested resolutions are clamped to the nearest ratio the chosen model supports, so no dashboard choice can cause an API error.
+- CLEANUP: Removed the dead build_image_prompt() method and stale DALL-E wording.
+- FIX: Only gpt-4o-mini could write an article. The GPT-5 family and the o-series reject 'max_tokens' and custom 'temperature' - they require 'max_completion_tokens' - so every GPT-5.4/5.5/5.6 request returned HTTP 400. The payload is now built per model family, and only for OpenAI's own endpoint.
+- FIX: Reasoning budget raised for the GPT-5 family. Reasoning tokens are billed against the same allowance, so a tight budget could be spent entirely on thinking and return an empty message with finish_reason "length". That case is now reported in plain words instead of "unexpected response format".
+- FIX: OpenAI grants image-model access per PROJECT, so a valid key can answer "Project proj_... does not have access to model gpt-image-2". The image fallback now walks gpt-image-2 -> gpt-image-1 -> gpt-image-1-mini -> dall-e-2 instead of giving up on the first refusal.
+- CHANGED: Auto is now the default image resolution and sends no size parameter at all - an explicit size is the only thing that can cause an "unsupported size" error, and the model's own default is also the cheapest in tokens.
+- CHANGED: Claude Opus 5 added to the Anthropic model list (it was missing).
+- CHANGED: Of the GPT-5.6 variants only Luna is offered. It is the cheapest and uses low reasoning effort, so it does not spend the token budget thinking before it writes.
+- CHANGED: With the image description empty the picture is drawn from the subject - the video title in the video modes, the article title otherwise. With a description supplied, the subject is appended as extra context so the image is more precise, not less.
+
+## Version 4.9.1 - 2026-08-02
+
+- CRITICAL FIX: Removed UTF-8 BOM from 10 PHP files (including the main plugin file) that caused "Cannot modify header information - headers already sent" and broke wp-login.php and wp-admin.
+- Removed trailing "?>" close tags from 4 files, including class-profile-manager.php which emitted 6 bytes of whitespace on every init.
+- Moved ABSPATH guard to the top of the main plugin file.
+- Removed 4 empty dead class files that were loaded on every request.
+
+## Version 4.9.0 - 2026-07-11
+
+- Provider defaults and central model catalog aligned with Joomla 4.9.0.
+- Added central HTTP transport with SSL verification, WordPress proxy/CA behavior, and IPv4 retry for hosting-level connection failures.
+- Fixed missing Photo Manager class and hardened image upload validation.
+- Added GPT Image model handling for URL and base64 image responses.
+- Removed console debug output and stale backup file from the package.
+# Changelog - Technodrome AI Content Assistant
+
+## Version 4.8.6 - 2026-06-13
+
+### WORDPRESS 7.0 COMPATIBILITY + VERSION ALIGNMENT
+- **Version Sync:** WordPress plugin version aligned to `4.8.6` to match the Joomla release line
+- **Metadata Update:** `Tested up to` updated from `6.9` to `7.0`
+- **Maintenance Cleanup:** Internal version markers and release notes synchronized for future updates
+- **Audit:** Local bootstrap/admin compatibility review completed with no immediate WordPress 7.0 blockers found
+- **Article-Only Catalog:** WordPress main dropdown now uses a curated June 2026 text/article shortlist
+- **Provider Cleanup:** `Groq` and `GLM` removed from the main provider selector for this release
+- **Safer Defaults:** Default provider switched from Google to OpenAI, with legacy profile selections normalized to supported article models
+
+---
+
+## Version 4.0.6 - 2026-02-15
+
+### DYNAMIC AI MODELS (API FETCH)
+- **OpenAI:** Already had API fetch (`/v1/models`)
+- **Google Gemini:** Now fetches models from API (`/v1beta/models`) instead of hardcoded list
+- **DeepSeek:** Now fetches models from API (`/v1/models`) instead of hardcoded list
+- **Cohere:** Now fetches models from API (`/v1/models`) instead of hardcoded list
+- **Groq:** Now fetches models from API (`/v1/models`) instead of hardcoded list
+- **Together AI:** Now fetches models from API (`/v1/models`) instead of hardcoded list
+- **Mistral:** Now fetches models from API (`/v1/models`) instead of hardcoded list
+- **Anthropic:** No public API - still uses hardcoded list (only provider without API)
+- **Result:** 7 of 8 providers now use dynamic API fetch - users always see latest models
+
+### UI IMPROVEMENTS
+- **Numbered Fields:** Added step numbers to AI Provider (1.), API Key (2.), AI Model (3.)
+
+---
+
+## Version 4.0.5 - 2026-02-15
+
+### CODE QUALITY IMPROVEMENTS
+- **Added PHP 8.0+ Type Hints:** All AJAX handler methods now have return type declarations (`: void`)
+  - 29 static methods updated with proper return types
+  - Improved code documentation and IDE support
+  - Better type safety
+
+---
+
+## Version 4.0.5 - 2026-02-15
+
+### WOOCOMMERCE HPOS COMPATIBILITY
+- **Added WooCommerce HPOS Support:** Plugin now compatible with WooCommerce High-Performance Order Storage
+  - Uses standard WordPress CRUD functions (wp_insert_post, get_post, get_post_meta)
+  - No custom SQL queries that could break with HPOS
+  - Tested with WooCommerce 7.0 - 9.0
+
+---
+
+## Version 4.0.5 - 2026-02-15
+
+### CODE QUALITY IMPROVEMENTS
+- **AJAX Handler Refactoring (DRY Principle):** Created centralized `sanitize_profile_data()` method to eliminate code duplication
+  - Replaced 3 duplicate code blocks with single method call
+  - Reduced ~100 lines of redundant code
+  - Improved maintainability and consistency
+
+- **Removed Fake View Data:** Replaced simulated random view counts with "N/A"
+  - WordPress doesn't have built-in view counter (unlike Joomla)
+  - Fake data was misleading to users
+  - Now shows "N/A" when no analytics plugin tracks views
+  - Files affected: class-ajax-handler.php, history.php
+
+---
+
+## Version 4.0.3 - 2026-01-21
+
+### CRITICAL BUG FIXES
+- **Structure Name Not Persisting + Profile Button Not Updating:** CRITICAL FIX - Structure Name now saves and updates profile button names
+  - Problem: structure_name was collected and saved but profile buttons weren't being updated with the value
+  - Root Cause: updateProfileButtonsStatus() didn't ažurirati button text; switchProfile() wasn't calling it
+  - FIX #1: Enhanced updateProfileButtonsStatus() to extract structure_name from profile and display on button (max 7 chars, uppercase)
+  - FIX #2: Added updateProfileButtonsStatus() call in switchProfile() to update button when profile changes
+  - FIX #3: Fixed 500ms debounce for structure_name changes (was 3000ms) for faster response
+  - FIX #4: Fixed save_profile() to properly handle update_user_meta false return (false = data identical, not an error)
+  - Result: Structure Name now serves as profile nickname - type "SPORT" and button shows "SPORT" instead of "Profile 1"
+
+- **Default Tone AutoSave:** Fixed Default Tone field not saving to profile
+  - Added missing DefaultTone sync in loadCompleteProfileData()
+  - Default Tone now persists correctly across profile switches
+
+---
+
+## Version 4.0.2 - 2026-01-21
+
+### NEW FEATURES
+- **Custom Profile Names:** Rename profiles (Profile 1-6) with custom 7-character labels for better organization
+  - Type in Structure Name field → Profile button updates instantly
+  - Examples: SPORT, NEWS, BLOG, TECH for quick identification
+  - Names persist across sessions
+
+### IMPROVEMENTS
+- Enhanced profile navigation and identification
+- Simplified profile management workflow
+
+---
+
+## Version 4.0.1 - 2026-01-21
+
+### NEW FEATURES
+- **Dual Tab Navigation:** Access tab controls from both top and bottom of dashboard
+  - Better UX for long content areas
+  - Automatic synchronization between top and bottom tabs
+  - Smooth auto-scroll when clicking bottom navigation
+
+### IMPROVEMENTS
+- Visual enhancement with blue gradient active tab highlighting
+- Improved navigation accessibility
+- Enhanced visual feedback for tab selection
+
+---
+
+## Version 4.0.0 - 2025-12-28
+
+### NEW FEATURES
+- **Credit Toggle Control:** PRO/PREMIUM users can optionally hide Technodrome credits from generated articles
+  - FREE users: Credits are mandatory (toggle disabled)
+  - PRO/PREMIUM users: Can toggle credits YES/NO globally
+
+- **Auto-Reset on License Changes:** Automatically resets to FREE tier when:
+  - License key is removed
+  - License key becomes invalid
+  - License expires
+
+### IMPROVEMENTS
+- Better license management experience
+- Cleaner article footer control for premium users
+- Automated license state management
+
+---
+
+## Version 3.8.3 - 2026-01-04
+
+### IMPROVEMENTS
+- **License Key Format Flexibility:** License keys now accept multiple formats
+  - Automatic format normalization (spaces → dashes)
+  - Paste keys in any format, plugin handles conversion
+  - Reduces validation errors and user frustration
+
+---
+
+## Version 3.8.0 - 2025-12-20
+
+### IMPROVEMENTS
+- Enhanced model availability system across all AI providers
+- Improved model loading reliability
+
+---
+
+## Version 3.5.3 - 2025-12-28
+
+### NEW FEATURES
+- **License Expiration Monitoring:** Automatic detection of expired licenses
+  - Auto-resets to free tier on page load when license expires
+  - Displays expiration banner for awareness
+  - Seamless transition without disrupting workflow
+
+---
+
+## Version 3.5.1 - 2025-12-16
+
+### NEW FEATURES
+- **Clear Model Cache:** One-click button to refresh AI model lists
+  - Eliminates 24-hour wait for new models to appear
+  - Useful when upgrading to new API plans or changing API keys
+
+### IMPROVEMENTS
+- Faster model availability updates
+- Better support for API changes without waiting
+
+---
+
+## Version 3.5.0 - 2025-12-16
+
+### IMPROVEMENTS
+- Enhanced API key validation performance
+- Reduced redundant API calls during profile operations
+- Better error messaging for API issues
+- Improved stability for all AI providers
+
+---
+
+## Version 3.3.3 - 2025-12-13
+
+### BUG FIXES
+- Fixed AI image generation toggle behavior
+- Improved model capability detection accuracy
+
+---
+
+## Version 3.3.2 - 2025-12-13
+
+### BUG FIXES
+- Fixed article generation with custom layout templates
+- Enhanced template initialization stability
+
+---
+
+## Version 3.3.1 - 2025-12-13
+
+### BUG FIXES
+- Fixed API key handling and validation across all providers
+- Improved data integrity during profile operations
+
+---
+
+## Version 3.3.0 - 2025-12-13
+
+### NEW FEATURES
+- **AI Image Generation:** Automatically generate featured images for articles using DALL-E 3
+  - Works with OpenAI API
+  - Generated images auto-saved to WordPress Media Library
+  - Images set as featured images for articles
+  - Non-blocking: Article generation continues even if image generation fails
+
+### IMPROVEMENTS
+- Real-time model capability detection
+- Visual indicators for image-capable models
+- Better image generation error handling
+
+---
+
+## Version 3.2.9 - 2025-12-09
+
+### IMPROVEMENTS
+- Enhanced schedule publishing with full template support
+- Scheduled articles now use selected layout templates
+- Better category handling in scheduled posts
+
+---
+
+## Version 3.2.7 - 2025-11-22
+
+### IMPROVEMENTS
+- Production code cleanup
+- Improved performance and code quality
+
+---
+
+## Version 3.2.6 - 2025-11-20
+
+### NEW FEATURES
+- **Global Video System:** 2 video slots for adding videos to custom layouts
+  - Support for YouTube, Vimeo, TikTok, X/Twitter, Instagram
+  - Auto-embed conversion for proper display
+  - Videos persist globally across profiles
+
+### BUG FIXES
+- Fixed character encoding for international languages (Serbian Cyrillic, etc.)
+- Improved UTF-8 handling across the plugin
+
+---
+
+## Version 3.2.5 - 2025-11-04
+
+### IMPROVEMENTS
+- Enhanced web sources integration for better AI research
+- Improved URL validation and feedback
+- Better integration of sources into AI prompts
+
+---
+
+## Version 3.2.3 - 2025-10-16
+
+### BUG FIXES
+- Fixed custom template layout persistence after login
+- Improved canvas preview reliability across profile switches
+
+---
+
+## Version 3.2.2 - 2025-10-14
+
+### NEW FEATURES
+- **Full Interface Localization:** Complete translations for 8 languages
+  - Spanish, French, Serbian, Russian, German, Japanese, Chinese
+  - Automatic language switching based on WordPress settings
+  - Fallback to English for missing translations
+
+---
+
+## Version 3.2.1 - 2025-10-13
+
+### IMPROVEMENTS
+- Enhanced template positioning and naming
+
+---
+
+## Version 3.2.0 - 2025-10-12
+
+### NEW FEATURES
+- **Bulk Article Generation:** Generate multiple articles in one session
+  - Batch processing (1-5 articles at a time)
+  - Real-time queue management with Pause/Resume/Cancel
+  - Live statistics and progress tracking
+  - Intelligent delays to prevent API throttling
+  - Error recovery and tracking
+
+### IMPROVEMENTS
+- Enhanced queue visualization
+- Better progress estimation
+- Improved error handling for batch operations
+
+---
+
+## Version 3.1.1 - 2025-10-11
+
+### BUG FIXES
+- Improved custom template canvas persistence
+- Better async module initialization handling
+
+---
+
+## Version 3.1.0 - 2025-10-10
+
+### NEW FEATURES
+- **Content Structure Builder:** Organize and structure AI-generated content
+  - Custom structure naming
+  - Writing guidelines editor for AI instructions
+  - Web sources input with validation
+  - Real-time structure preview
+
+### IMPROVEMENTS
+- Enhanced AI content quality with improved token management
+- Better Unicode character support for international languages
+- Improved template persistence across sessions
+
+---
+
+## Version 3.0.0 - 2025-10-09
+
+### NEW FEATURES
+- **Custom Builder (Template 6):** Revolutionary drag & drop canvas system
+  - Create custom article layouts with multiple elements
+  - Draggable components: AI Text, Photos, Custom Text, Videos, Embeds
+  - Full canvas persistence in user profiles
+  - Real-time preview and layout editing
+
+### IMPROVEMENTS
+- Enhanced progress notifications during generation (7-step detailed feedback)
+- Better layout template organization
+- Improved visual feedback during content creation
+
+---
+
+## Version 2.7.1 - 2024-10-08
+
+### NEW FEATURES
+- **Photo Links:** Make article images clickable with custom URLs
+  - Images link to custom destinations
+  - Automatic target="_blank" for new tab opening
+  - Persistent across profile switches
+
+---
+
+## Version 2.6.1 - 2025-10-07
+
+### IMPROVEMENTS
+- **Dynamic History Tab:** Fully AJAX-powered history management
+  - No page reloads needed for any action
+  - Auto-switch to History tab after article generation
+  - Instant inline deletion with animations
+  - Real-time list updates
+
+---
+
+## Version 2.6.0 - 2025-10-06
+
+### IMPROVEMENTS
+- Robust HTML parsing for reliable image insertion
+- Better photo position data handling
+- Improved photo persistence across operations
+
+---
+
+## Version 2.5.0 - 2025-09-15
+
+### NEW FEATURES
+- **Schedule Publishing:** Automated content generation and publishing
+  - Schedule articles for future dates and times
+  - Set content generation parameters in advance
+  - Automated publishing at scheduled time
+  - PRO/PREMIUM feature
+
+### IMPROVEMENTS
+- Better scheduler statistics filtering
+- Improved user-specific scheduling
+
+---
+
+## Version 2.4.2 - 2025-09-10
+
+### IMPROVEMENTS
+- Enhanced user interface for content title input
+- Improved visual feedback for generate button
+
+---
+
+## Version 2.4.0 - 2025-09-05
+
+### IMPROVEMENTS
+- Simplified content generation logic
+- Better data flow from profiles to generation
+- Improved reliability and predictability
+
+---
+
+## Version 2.3.0 - 2025-08-28
+
+### NEW FEATURES
+- **Default Tone Selector:** Set consistent writing tone for content
+  - Available for all generation modes
+  - Persists across articles
+
+### IMPROVEMENTS
+- Better notification handling
+- Enhanced dark mode support
+- Visual refinements throughout
+
+---
+
+## Version 2.2.0 - 2025-08-20
+
+### IMPROVEMENTS
+- Enhanced footer with real-time profile statistics
+- Better output escaping for security
+- Improved plugin check compliance
+
+---
+
+## Version 2.1.0 - 2025-08-15
+
+### IMPROVEMENTS
+- Overhauled license validation system
+- Unified nonce system across all AJAX calls
+- Better error handling and initialization
+
+---
+
+## Version 2.0.0 - 2025-08-01
+
+### MAJOR REWRITE
+- Complete plugin architecture modernization
+- Modular design with separated concerns
+- Multiple AI provider integration (OpenAI, Anthropic, Google, DeepSeek, Cohere)
+- User profile system (6 profiles)
+- Layout templates with media integration
+- Content rules system
+- Schedule publishing and bulk generation
+- Dark mode support
+- Comprehensive license system
+- Enhanced security measures
+
+---
+
+## Version 1.0.0 - 2025-07-01
+
+### INITIAL RELEASE
+- Basic AI article generation
+- Simple profile management
+- Basic layout and interface
 

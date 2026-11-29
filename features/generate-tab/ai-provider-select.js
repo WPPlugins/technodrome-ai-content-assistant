@@ -1,4 +1,4 @@
-﻿/**
+/**
  * TAICS AI Provider Select Handler - Hardcoded Models Only
  * 
  * @package TAICS_Content_Assistant
@@ -161,82 +161,74 @@
                 normalized.provider = legacyProviderMap[normalized.provider];
             }
 
+            // v6.0.2: retired model IDs => replacement (same list as
+            // TAICS_Model_Manager on the server). The old map pointed several NEW
+            // models back to retired ones (e.g. deepseek-v4-flash => deepseek-chat).
             const legacyModelMap = {
-                openai: {
-                    // v5.0.0: the key was repeated 12 times - in JavaScript only the
-                    // last one survived, so 11 of them never did anything. One entry
-                    // each is all that was ever needed.
-                    'legacy-openai': 'gpt-5.6-luna',
-                    'legacy-openai-reasoning': 'gpt-5.6-luna',
-                    'legacy-glm': 'glm-5.1',
-                    // v5.0.0: Sol and Terra are no longer offered - Luna is the
-                    // cheapest GPT-5.6 and uses low reasoning effort. Move any saved
-                    // profile still holding them so the dropdown is not left blank.
-                    'gpt-5.6-sol': 'gpt-5.6-luna',
-                    'gpt-5.6-terra': 'gpt-5.6-luna'
+                "deepseek": {
+                    "deepseek-chat": "deepseek-v4-flash",
+                    "deepseek-reasoner": "deepseek-v4-pro",
+                    "deepseek-v3.2": "deepseek-v4-flash",
+                    "deepseek-v3": "deepseek-v4-flash",
+                    "deepseek-r1": "deepseek-v4-pro"
                 },
-                anthropic: {
-                    'legacy-claude': 'claude-sonnet-5',
-                    'legacy-claude': 'claude-sonnet-5',
-                    'legacy-claude': 'claude-sonnet-5',
-                    'claude-3-5-haiku-20241022': 'claude-haiku-4-5-20251001',
-                    'legacy-claude': 'claude-sonnet-5',
-                    'legacy-claude': 'claude-sonnet-5',
-                    'claude-3-haiku-20240307': 'claude-haiku-4-5-20251001'
+                "google": {
+                    "gemini-3.5-flash": "gemini-3.6-flash",
+                    "gemini-3.7-flash": "gemini-3.8-flash",
+                    "gemini-3-flash": "gemini-3.6-flash",
+                    "gemini-3-pro": "gemini-3.6-flash",
+                    "gemini-3-pro-preview": "gemini-3.6-flash",
+                    "gemini-3.1-pro-preview": "gemini-3.6-flash",
+                    "gemini-2.5-pro": "gemini-2.5-flash",
+                    "gemini-2.0-flash": "gemini-2.5-flash",
+                    "gemini-1.5-flash": "gemini-2.5-flash",
+                    "gemini-1.5-pro": "gemini-2.5-flash"
                 },
-                google: {
-                    'gemini-3.1-pro-preview': 'gemini-3.5-flash',
-                    'gemini-3.1-flash-lite': 'gemini-3.1-flash-lite',
-                    'gemini-3-flash': 'gemini-3.5-flash',
-                    'gemini-3-pro': 'gemini-3.5-flash',
-                    'gemini-3-flash-lite': 'gemini-3.1-flash-lite',
-                    'gemini-2.0-pro': 'gemini-2.5-pro',
-                    'gemini-2.0-flash': 'gemini-3.5-flash',
-                    'gemini-2.0-flash-lite': 'gemini-3.1-flash-lite',
-                    'gemini-1.5-pro': 'gemini-2.5-pro',
-                    'gemini-1.5-flash': 'gemini-3.5-flash'
+                "anthropic": {
+                    "claude-opus-5": "claude-opus-5-5",
+                    "claude-sonnet-5": "claude-sonnet-5-5",
+                    "claude-fable-5": "claude-fable-5-2",
+                    "claude-opus-4-8": "claude-opus-5-5",
+                    "claude-haiku-4-5-20251001": "claude-haiku-5-5",
+                    "claude-3-5-haiku-20241022": "claude-haiku-5-5",
+                    "claude-3-haiku-20240307": "claude-haiku-5-5"
                 },
-                deepseek: {
-                    'deepseek-v4-pro': 'deepseek-chat',
-                    'deepseek-v4-flash': 'deepseek-chat',
-                    'deepseek-v3.2': 'deepseek-chat',
-                    'deepseek-v3': 'deepseek-chat',
-                    'deepseek-r1': 'deepseek-chat',
-                    'deepseek-reasoner': 'deepseek-chat'
+                "openai": {
+                    "gpt-4o-mini": "gpt-5.6-luna",
+                    "gpt-4o": "gpt-5.6-luna",
+                    "gpt-5.6-terra": "gpt-5.6-luna",
+                    "gpt-5.6-sol": "gpt-5.6-luna"
                 },
-                cohere: {
-                    'command-r-plus-08-2024': 'command-r-plus',
-                    'command-r-08-2024': 'command-r',
-                    'command-light': 'command-a-03-2025',
-                    'command-nightly': 'command-a-03-2025'
+                "cohere": {
+                    "command-r-plus": "command-r-plus-08-2024",
+                    "command-r": "command-a-03-2025",
+                    "command-light": "command-a-03-2025",
+                    "command-nightly": "command-a-03-2025"
                 },
-                together: {
-                    'meta-llama/Llama-4-Maverick-17B-Instruct': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'meta-llama/Llama-4-Scout-17B-Instruct': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'nvidia/Llama-3.1-Nemotron-70B-Instruct': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'deepseek-ai/DeepSeek-V3': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'Qwen/Qwen3-72B-Instruct': 'Qwen/Qwen3.7-Max',
-                    'Qwen/Qwen2.5-7B-Instruct': 'Qwen/Qwen3.7-Max',
-                    'mistralai/Mixtral-8x22B-Instruct-v0.1': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'mistralai/Mistral-7B-Instruct-v0.3': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'databricks/dbrx-instruct': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'meta-llama/llama-4-scout-17b-16e-instruct': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'meta-llama/llama-4-maverick-17b-128e-instruct': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'llama-3.3-70b-versatile': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'llama-3.3-70b-specdec': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'llama-3.1-8b-instant': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'gemma2-9b-it': 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
-                    'qwen-2.5-72b': 'Qwen/Qwen3.7-Max',
-                    'mixtral-8x7b-32768': 'meta-llama/Llama-3.3-70B-Instruct-Turbo'
+                "groq": {
+                    "llama-3.3-70b-versatile": "openai/gpt-oss-120b",
+                    "llama-3.1-8b-instant": "openai/gpt-oss-20b",
+                    "mixtral-8x7b-32768": "openai/gpt-oss-20b"
                 },
-                mistral: {
-                    'mistral-large-2411': 'mistral-large-2512',
-                    'ministral-8b-2512': 'ministral-14b-2512',
-                    'ministral-3b-2512': 'ministral-14b-2512',
-                    'codestral-2501': 'mistral-small-latest',
-                    'ministral-8b-latest': 'ministral-14b-2512',
-                    'ministral-3b-latest': 'ministral-14b-2512',
-                    'open-mistral-nemo': 'mistral-small-latest'
+                "together": {
+                    "Qwen/Qwen3.7-Max": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+                    "moonshotai/Kimi-K2.5": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+                    "mistralai/Mistral-7B-Instruct-v0.3": "openai/gpt-oss-120b"
+                },
+                "huggingface": {
+                    "mistralai/Mistral-7B-Instruct-v0.3": "openai/gpt-oss-120b",
+                    "HuggingFaceH4/zephyr-7b-beta": "openai/gpt-oss-120b"
+                },
+                "mistral": {
+                    "mistral-large-2512": "mistral-large-latest",
+                    "mistral-large-2411": "mistral-large-latest",
+                    "ministral-14b-2512": "mistral-small-latest",
+                    "codestral-2501": "mistral-medium-latest",
+                    "open-mistral-nemo": "mistral-small-latest"
+                },
+                "glm": {
+                    "glm-5.1": "glm-5",
+                    "glm-5-turbo": "glm-5"
                 }
             };
 

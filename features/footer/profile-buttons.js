@@ -1,4 +1,4 @@
-﻿(function($) {
+(function($) {
     'use strict';
 
     const TAICS_Profile_Buttons = {
@@ -158,10 +158,6 @@
                             }, 100);
                         }
 
-                        this.showNotification(
-                            `Profiles loaded - ${Object.keys(this.profiles).length} saved profiles found`,
-                            'info'
-                        );
                         
                         $(document).trigger('taics_all_profiles_loaded', [this.profiles]);
                     } else {
@@ -367,7 +363,9 @@
             $('#taics-content-type').val(profileData.content_type || 'news');
             $('#taics-content-length').val(profileData.content_length || 'medium');
             $('#taics-category').val(profileData.category || '1');
-            $('#taics-generation-mode').val(profileData.generation_mode || 'ai_with_rules');
+            // v6.0.3: three modes; old ai_with_rules / rules_only become "AI"
+            const taicsMode = profileData.generation_mode || 'ai_only';
+            $('#taics-generation-mode').val($('#taics-generation-mode option[value="' + taicsMode + '"]').length ? taicsMode : 'ai_only');
 
             if (window.TAICS_Default_Tone && typeof window.TAICS_Default_Tone.setValue === 'function') {
                 window.TAICS_Default_Tone.setValue(profileData.default_tone || 'article-specific');
@@ -508,7 +506,7 @@
                 $('#taics-category').val('1');
             }
 
-            $('#taics-generation-mode').val('ai_with_rules');
+            $('#taics-generation-mode').val('ai_only');
 
             // Reset AI settings from profile - don't use localStorage
             if (window.TAICS_AI_Provider_Select && typeof window.TAICS_AI_Provider_Select.updateProviderAndModel === 'function') {

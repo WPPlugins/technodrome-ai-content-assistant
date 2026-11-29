@@ -51,25 +51,24 @@
         },
 
         handlePlanRestrictions: function(mode) {
-            // Check user plan for restrictions
+            // v6.0.2: all three text modes are FREE (same as the license map on the
+            // server). Only the two video modes need PREMIUM; the server checks it too.
             const userPlan = window.taicsData ? window.taicsData.user.plan : 'free';
+            const premiumModes = ['ai_with_video_url_context', 'ai_with_video_channel_context'];
 
-            if (mode === 'rules_only' && userPlan !== 'premium') {
-                alert('Only Premium users can use "Rules Only" generation mode.');
-                // Revert to default mode
-                $('#taics-generation-mode').val('ai_with_rules');
-                // Trigger AutoSave to save the reverted mode
-                $(document).trigger('taics_field_changed.autosave', ['generation_mode', 'ai_with_rules']);
-                $(document).trigger('taics_generation_mode_changed', 'ai_with_rules');
+            if (premiumModes.indexOf(mode) !== -1 && userPlan !== 'premium') {
+                $('#taics-generation-mode').val('ai_only');
+                $(document).trigger('taics_field_changed.autosave', ['generation_mode', 'ai_only']);
+                $(document).trigger('taics_generation_mode_changed', 'ai_only');
             }
         },
 
         getValue: function() {
-            return $('#taics-generation-mode').val() || 'ai_with_rules';
+            return $('#taics-generation-mode').val() || 'ai_only';
         },
 
         setValue: function(value) {
-            $('#taics-generation-mode').val(value);
+            $('#taics-generation-mode').val($('#taics-generation-mode option[value="' + value + '"]').length ? value : 'ai_only');
         }
     };
 

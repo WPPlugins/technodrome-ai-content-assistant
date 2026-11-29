@@ -22,6 +22,65 @@ class TAICS_Scheduler {
     }
 
     /**
+     * Schedule one article (v6.0.2).
+     *
+     * Uses Action Scheduler when another plugin (e.g. WooCommerce) provides it,
+     * otherwise WordPress cron. Before 6.0.2 the plugin called
+     * as_schedule_single_action() directly while shipping only an empty
+     * placeholder of the library, so scheduling was a fatal error on most sites.
+     *
+     * @param int   $timestamp UTC timestamp
+     * @param array $args      title, post_status_to_be, profile_id, user_id
+     * @return true|WP_Error
+     */
+    public static function schedule($timestamp, array $args) {
+        if (function_exists('as_schedule_single_action')) {
+            $id = as_schedule_single_action($timestamp, 'taics_generate_scheduled_content', array($args));
+            return $id ? true : new WP_Error('taics_schedule_failed', __('The article could not be scheduled.', 'technodrome-ai-content-assistant'));
+        }
+
+        $result = wp_schedule_single_event($timestamp, 'taics_generate_scheduled_content', array($args), true);
+        return is_wp_error($result) ? $result : true;
+    }
+
+    /**
+     * Pending scheduled articles of a user, from Action Scheduler and WP cron.
+     *
+     * @param int $user_id
+     * @return array list of ['timestamp' => int, 'args' => array]
+     */
+    public static function get_pending_jobs($user_id) {
+        $jobs = array();
+
+        if (function_exists('as_get_scheduled_actions')) {
+            foreach (as_get_scheduled_actions(array('hook' => 'taics_generate_scheduled_content', 'status' => 'pending', 'per_page' => -1)) as $action) {
+                $args = $action->get_args();
+                $schedule = $action->get_schedule();
+                $date = ($schedule && method_exists($schedule, 'get_date')) ? $schedule->get_date() : null;
+                if (isset($args[0]['user_id']) && (int) $args[0]['user_id'] === (int) $user_id && $date) {
+                    $jobs[] = array('timestamp' => $date->getTimestamp(), 'args' => $args[0]);
+                }
+            }
+        }
+
+        foreach ((array) _get_cron_array() as $timestamp => $hooks) {
+            if (empty($hooks['taics_generate_scheduled_content'])) {
+                continue;
+            }
+            foreach ($hooks['taics_generate_scheduled_content'] as $event) {
+                $args = $event['args'][0] ?? array();
+                if (isset($args['user_id']) && (int) $args['user_id'] === (int) $user_id) {
+                    $jobs[] = array('timestamp' => (int) $timestamp, 'args' => $args);
+                }
+            }
+        }
+
+        usort($jobs, function ($a, $b) { return $a['timestamp'] <=> $b['timestamp']; });
+
+        return $jobs;
+    }
+
+    /**
      * Constructor to hook into WordPress
      */
     public function __construct() {
@@ -116,11 +175,19 @@ class TAICS_Scheduler {
             require_once plugin_dir_path(__FILE__) . 'class-profile-manager.php';
             $profile_manager = new TAICS_Profile_Manager();
             $profile = $profile_manager->get_profile(intval($profile_id), $post->post_author);
-            if (empty($profile) || !$profile['name']) {
+            // v6.0.2: a profile without a name is valid (the name is optional and
+            // empty by default). The old "!$profile['name']" check made every
+            // scheduled article fail for profiles that were never named.
+            if (empty($profile)) {
                 throw new Exception('Could not load settings for the specified profile. It might be empty or missing.');
             }
 
-            $this->log('Profile loaded: ' . $profile['name']);
+            // v6.0.2: generate as the author (cron runs without a user), the same
+            // way the channel monitor does, so content filters and capabilities
+            // are those of the person who scheduled the article.
+            wp_set_current_user((int) $post->post_author);
+
+            $this->log('Profile loaded: ' . ($profile['name'] !== '' ? $profile['name'] : 'Profile ' . intval($profile_id)));
 
             // Prepare arguments for our content-only generator.
             // This structure MUST match what generate_content_only expects.

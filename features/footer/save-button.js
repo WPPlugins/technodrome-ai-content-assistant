@@ -104,7 +104,7 @@
                 content_length: $('#taics-content-length').val() || 'medium',
                 category: $('#taics-category').val() || '1',
                 language: languageCode,
-                generation_mode: $('#taics-generation-mode').val() || 'ai_with_rules',
+                generation_mode: $('#taics-generation-mode').val() || 'ai_only',
                 default_tone: $('#taics-default-tone').val() || 'professional',
                 ai_settings: {
                     ai_provider: $('#taics-ai-provider').val() || 'demo',

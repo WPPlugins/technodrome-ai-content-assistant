@@ -166,33 +166,6 @@ if (is_admin()) {
         }
     }
     
-    // Fallback: output inline script if no script was localized
-    if (!$taics_script_localized) {
-        ?>
-        <script type="text/javascript">
-        window.taics_license = {
-            ajax_url: '<?php echo esc_url(admin_url('admin-ajax.php')); ?>',
-            nonce: '<?php echo esc_js(wp_create_nonce('taics_ajax_nonce')); ?>',
-            user_id: <?php echo intval($taics_current_user->ID); ?>,
-            site_url: '<?php echo esc_js($taics_site_url); ?>',
-            messages: {
-                validating: '<?php echo esc_js(__('Validating license...', 'technodrome-ai-content-assistant')); ?>',
-                valid: '<?php echo esc_js(__('License valid!', 'technodrome-ai-content-assistant')); ?>',
-                invalid: '<?php echo esc_js(__('Invalid license key', 'technodrome-ai-content-assistant')); ?>',
-                error: '<?php echo esc_js(__('Validation error. Please try again.', 'technodrome-ai-content-assistant')); ?>',
-                empty_key: '<?php echo esc_js(__('Please enter a license key.', 'technodrome-ai-content-assistant')); ?>',
-                key_copied: '<?php echo esc_js(__('License key copied to clipboard!', 'technodrome-ai-content-assistant')); ?>'
-            }
-        };
-        
-        window.taics_header = {
-            user_name: '<?php echo esc_js($taics_user_name); ?>',
-            user_plan: '<?php echo esc_js($taics_user_plan); ?>',
-            version: '', // Removed version to avoid confusion
-            site_url: '<?php echo esc_js($taics_site_url); ?>',
-            has_license: <?php echo !empty($taics_license_key) ? 'true' : 'false'; ?>
-        };
-        </script>
-        <?php
-    }
+    // v6.0.2: no inline <script> fallback - add-licence.js is always enqueued on
+    // the dashboard page, so the data above is always localized.
 }

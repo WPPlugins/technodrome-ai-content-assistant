@@ -4,7 +4,7 @@ Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 6.0.1
+Stable tag: 6.0.3
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,7 +38,51 @@ Technodrome AI Content Assistant is a powerful WordPress plugin that enables you
 3.  Configure your AI provider API keys in the plugin settings.
 4.  Start generating AI content!
 
+== External services ==
+
+This plugin connects to outside services only when you use a feature that needs them. Nothing is sent when the plugin is only installed.
+
+= AI providers (article text and images) =
+When you click Generate (or a scheduled or channel article runs), the article prompt you set up (topic, language, tone, content rules, the text of your web sources) is sent with your own API key to the provider selected in the profile. The provider returns the article text or image. Only the provider you selected is contacted.
+
+* OpenAI - https://api.openai.com - [Terms](https://openai.com/policies/terms-of-use) - [Privacy](https://openai.com/policies/privacy-policy)
+* Anthropic (Claude) - https://api.anthropic.com - [Terms](https://www.anthropic.com/legal/commercial-terms) - [Privacy](https://www.anthropic.com/legal/privacy)
+* Google (Gemini) - https://generativelanguage.googleapis.com - [Terms](https://ai.google.dev/gemini-api/terms) - [Privacy](https://policies.google.com/privacy)
+* DeepSeek - https://api.deepseek.com - [Terms](https://platform.deepseek.com/downloads/DeepSeek%20Open%20Platform%20Terms%20of%20Service.html) - [Privacy](https://platform.deepseek.com/downloads/DeepSeek%20Privacy%20Policy.html)
+* Cohere - https://api.cohere.ai - [Terms](https://cohere.com/terms-of-use) - [Privacy](https://cohere.com/privacy)
+* Groq - https://api.groq.com - [Terms](https://groq.com/terms-of-use/) - [Privacy](https://groq.com/privacy-policy/)
+* Together AI - https://api.together.xyz - [Terms](https://www.together.ai/terms-of-service) - [Privacy](https://www.together.ai/privacy)
+* Mistral AI - https://api.mistral.ai - [Terms](https://mistral.ai/terms) - [Privacy](https://mistral.ai/terms#privacy-policy)
+* Hugging Face - https://huggingface.co - [Terms](https://huggingface.co/terms-of-service) - [Privacy](https://huggingface.co/privacy)
+* Zhipu GLM - https://open.bigmodel.cn - [Terms and privacy](https://open.bigmodel.cn/)
+
+= Web sources =
+When a profile has web sources in Content Rules, the plugin downloads those pages (only the addresses you entered) to give the AI real material to write from.
+
+= Video platforms =
+When you add a video URL or subscribe to a channel, the plugin asks the platform for the public video title, author and thumbnail (YouTube, Vimeo, TikTok, Instagram, X/Twitter, Dailymotion, Rumble, Bilibili, or noembed.com as a fallback). Generated articles can embed the video player of that platform, which then loads in your visitors' browsers.
+
+= Technodrome license server =
+Only when you enter a license key: the key, your site domain, site name, site URL and the plugin version are sent to https://technodrome.nasrpskom.com to check the license. The answer is cached on your site. [Terms and privacy](https://technodrome.nasrpskom.com/)
+
 == Changelog ==
+
+= 6.0.3 (2026-11-29) =
+*   **AI MODELS**: newest text models (GPT-6, Gemini 3.8 Flash / Gemini 4 Argon, Claude 5.5, DeepSeek Flash V4.1, Command A+, Mistral Large) plus one proven model per provider; the proven model is tried automatically when the chosen one fails.
+*   **SIMPLER**: three generation modes - AI (uses your Content Rules when filled), AI + Video, AI + YT Channel (test). Models load and the recommended one is selected by itself.
+
+= 6.0.2 (2026-11-29) =
+*   **AI MODELS UPDATED (29.11.2026)**: current text models plus one proven older model per provider; retired models (DeepSeek chat/reasoner, Groq Llama, old Gemini/Mistral) removed and replaced automatically in saved profiles; "Reload models" shows the provider live list (text models only). Hugging Face works (new router), Cohere uses Chat v2.
+*   **NEW DESIGN**: cleaner modern dashboard, readable model field, no toasts over the header.
+*   **FIX - Scheduling works on every site**: it used Action Scheduler without shipping it (fatal error unless WooCommerce was active). Now it uses Action Scheduler when present, otherwise WordPress cron.
+*   **FIX - Scheduled articles failed for profiles without a name** (the name is optional). Scheduled articles are generated as their author.
+*   **FIX - Generation Mode labels were swapped**: "AI Without Rules" applied your Content Rules and "AI + Content Rules" ignored them. All three text modes are FREE.
+*   **FIX - "Only with Content Rules" writes a full article** with tone and length (it asked only for an outline).
+*   **FIX - Web sources are really read**: the text of each page is given to the AI (it only received the links before).
+*   **FIX - Long articles were cut**: higher output limits; Gemini thinking models no longer run out of tokens; Gemini API key is sent in a header, not in the URL.
+*   **SECURITY - PREMIUM limits are checked on the server** (video modes, profiles 4-6, extended length, templates 4-6).
+*   **CLEANUP**: no inline scripts, BOM removed from 5 scripts, empty files and unused handlers removed, complete uninstall cleanup, External services section.
+
 
 = 5.0.0 (2026-08-09) =
 *   **NEW - Images in your articles**: new **Auto** mode lets the same AI model that writes the article also draw the picture, in a single call. OpenAI uses the Responses API `image_generation` tool; Google Gemini uses native image output (`responseModalities`). Gemini is now an image-capable provider - previously selecting it disabled image generation entirely.

@@ -25,31 +25,9 @@
         },
 
         showPluginInitialization: function() {
-            // Get license info from global data
-            const userPlan = window.taicsData?.user?.plan || 'free';
-            const licenseStatus = window.taicsData?.license?.status || 'inactive';
-
-            // Main initialization message (without version number)
-            this.showNotification(
-                'AI Content Assistant loaded successfully',
-                'success',
-                4000
-            );
-
-            // License and plan info (slight delay for better UX)
-            setTimeout(() => {
-                const planMessage = this.getPlanMessage(userPlan, licenseStatus);
-                this.showNotification(planMessage, 'info', 5000);
-            }, 1000);
-
-            // Default profile loaded message (another slight delay)
-            setTimeout(() => {
-                this.showNotification(
-                    'Profile 1 loaded as default profile',
-                    'info',
-                    3000
-                );
-            }, 2000);
+            // v6.0.2: no toasts on page load - three "loaded" messages on every
+            // visit were noise and covered the header. Toasts now only answer
+            // something the user did.
         },
 
         getPlanMessage: function(plan, status) {

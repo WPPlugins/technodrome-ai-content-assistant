@@ -1,4 +1,4 @@
-﻿/**
+/**
  * TAICS Web Sources Input Module
  * Manages web sources list with simple URL validation and traffic light indicators
  * Part of Content Rules Tab (PREMIUM feature)

@@ -3,7 +3,7 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 6.0.1
+ * Version: 6.0.3
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -29,7 +29,7 @@ if (defined('TAICS_PLUGIN_LOADED')) {
 define('TAICS_PLUGIN_LOADED', true);
 
 // Plugin constants
-define('TAICS_VERSION', '6.0.1');
+define('TAICS_VERSION', '6.0.3');
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -186,7 +186,6 @@ class TAICS_Plugin {
             'includes/class-video-manager.php',
             'includes/class-scheduler.php',
             'includes/class-channel-monitor.php',
-            'includes/lib/action-scheduler/action-scheduler.php',
         );
 
         $missing = array();
@@ -369,6 +368,15 @@ class TAICS_Plugin {
                 'all'
             );
         }
+
+        // v6.0.2: modern UI layer, loaded after every module stylesheet
+        wp_enqueue_style(
+            'taics-modern-css',
+            TAICS_PLUGIN_URL . 'dashboard/modern.css',
+            array_map(function ($handle) { return 'taics-' . $handle . '-css'; }, array_keys($modules)),
+            TAICS_VERSION,
+            'all'
+        );
     }
 
     /**
@@ -410,6 +418,7 @@ class TAICS_Plugin {
             'photo-positions' => 'layout-templates-tab/photo-positions.js',
             'video-manager' => 'layout-templates-tab/video-manager.js',
             'video-slot-transformation' => 'layout-templates-tab/video-slot-transformation.js',
+            'video-slots' => 'layout-templates-tab/video-slots.js', // v6.0.2: was an inline <script> in layout-templates.php
             'channel-monitor'          => 'layout-templates-tab/channel-monitor.js',
             'advanced-template' => 'layout-templates-tab/advanced-template.js',
 
@@ -667,30 +676,14 @@ class TAICS_Plugin {
             wp_die(esc_html__('Plugin cannot be activated because the requirements are not met.', 'technodrome-ai-content-assistant'));
         }
 
-        // Create necessary database tables
-        $this->create_database_tables();
-
         // Set default options
         $this->set_default_options();
 
         // Create upload directories
         $this->create_upload_directories();
 
-        // Schedule events
-        $this->schedule_events();
-
         // Flush rewrite rules
         flush_rewrite_rules();
-    }
-
-    /**
-     * Create database tables
-     */
-    private function create_database_tables() {
-        if (class_exists('TAICS_Database')) {
-            $database = TAICS_Database::get_instance();
-            $database->create_tables();
-        }
     }
 
     /**
@@ -748,15 +741,6 @@ class TAICS_Plugin {
         }
         
         return $wp_filesystem;
-    }
-
-    /**
-     * Schedule events
-     */
-    private function schedule_events() {
-        if (!wp_next_scheduled('taics_daily_cleanup')) {
-            wp_schedule_event(time(), 'daily', 'taics_daily_cleanup');
-        }
     }
 
     /**
@@ -861,42 +845,47 @@ function taics_deactivate() {
 
 /**
  * Plugin uninstall
+ *
+ * v6.0.2: removes everything the plugin stores (options, user settings,
+ * scheduled jobs). Articles that were generated are normal posts and stay.
  */
 function taics_uninstall() {
-    // Remove options
     $options = array(
-        'taics_version',
-        'taics_license_status',
-        'taics_license_key',
-        'taics_default_language',
-        'taics_default_ai_provider',
-        'taics_max_content_length',
-        'taics_enable_debug'
+        'taics_version', 'taics_license_status', 'taics_license_key', 'taics_license_expires',
+        'taics_license_data', 'taics_default_language', 'taics_default_ai_provider',
+        'taics_max_content_length', 'taics_enable_debug', 'taics_active_monitor',
     );
-
     foreach ($options as $option) {
         delete_option($option);
     }
 
-    // Remove user meta using WordPress cache-safe method
-    delete_metadata('user', 0, 'taics_profile_1', '', true);
-    delete_metadata('user', 0, 'taics_profile_2', '', true);
-    delete_metadata('user', 0, 'taics_profile_3', '', true);
-    delete_metadata('user', 0, 'taics_profile_4', '', true);
-    delete_metadata('user', 0, 'taics_profile_5', '', true);
-    delete_metadata('user', 0, 'taics_profile_6', '', true);
-    delete_metadata('user', 0, 'taics_user_plan', '', true);
-    delete_metadata('user', 0, 'taics_dark_mode', '', true);
+    $meta_keys = array(
+        'taics_user_plan', 'taics_dark_mode', 'taics_active_profile', 'taics_api_status', 'taics_auto_publish',
+        'taics_cleanup_completed', 'taics_content_rules', 'taics_current_language', 'taics_current_photos',
+        'taics_current_profile', 'taics_current_videos', 'taics_language_preference', 'taics_migrated_to_autosave',
+        'taics_photos', 'taics_profile_edit_mode', 'taics_show_credits',
+    );
+    for ($i = 1; $i <= 6; $i++) {
+        $meta_keys[] = 'taics_profile_' . $i;
+        $meta_keys[] = 'taics_profile_' . $i . '_name';
+    }
+    foreach ($meta_keys as $meta_key) {
+        delete_metadata('user', 0, $meta_key, '', true);
+    }
 
-    // Remove custom posts
-    $posts = get_posts(array(
-        'post_type' => 'taics_history',
-        'posts_per_page' => -1,
-        'post_status' => 'any'
-    ));
+    foreach (get_users(array('fields' => 'ID')) as $user_id) {
+        delete_option('taics_profile_log_' . intval($user_id));
+    }
 
-    foreach ($posts as $post) {
-        wp_delete_post($post->ID, true);
+    foreach (array('openai', 'anthropic', 'google', 'deepseek', 'cohere', 'groq', 'huggingface', 'together', 'mistral', 'glm', 'xai', 'minimax') as $provider) {
+        delete_transient('taics_models_' . $provider);
+    }
+
+    wp_clear_scheduled_hook('taics_daily_cleanup');
+    wp_clear_scheduled_hook('taics_channel_monitor_check');
+    wp_unschedule_hook('taics_generate_scheduled_content');
+    if (function_exists('as_unschedule_all_actions')) {
+        as_unschedule_all_actions('taics_generate_scheduled_content');
     }
 
     // Remove upload directory using WP_Filesystem

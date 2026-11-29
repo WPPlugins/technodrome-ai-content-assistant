@@ -244,27 +244,16 @@ foreach ($taics_languages as $taics_lang) {
                         <?php esc_html_e('Generation Mode', 'technodrome-ai-content-assistant'); ?>
                     </label>
                     <select id="taics-generation-mode" class="taics-field">
-                        <option value="ai_with_rules"><?php esc_html_e('AI Without Rules - Standard AI generation', 'technodrome-ai-content-assistant'); ?></option>
-                        <option value="ai_only" <?php echo $taics_user_plan === 'free' ? 'disabled' : ''; ?>>
-                            <?php esc_html_e('AI + Content Rules - AI skills combined with your Content Rules (FREE)', 'technodrome-ai-content-assistant'); ?>
-                            <?php if ($taics_user_plan === 'free'): ?>
-                            🔒
-                            <?php endif; ?>
-                        </option>
-                        <option value="rules_only" <?php echo $taics_user_plan !== 'premium' ? 'disabled' : ''; ?>>
-                            <?php esc_html_e('Only with Content Rules - Uses only your rules (PREMIUM)', 'technodrome-ai-content-assistant'); ?>
-                            <?php if ($taics_user_plan !== 'premium'): ?>
-                            🔒
-                            <?php endif; ?>
-                        </option>
+                        <?php // v6.0.3: three modes. "AI" uses the Content Rules tab automatically when it is filled. ?>
+                        <option value="ai_only"><?php esc_html_e('AI - uses your Content Rules when they are filled', 'technodrome-ai-content-assistant'); ?></option>
                         <option value="ai_with_video_url_context" <?php echo $taics_user_plan === 'free' ? 'disabled' : ''; ?>>
-                            🏆 <?php esc_html_e('AI + Video URL Context - Generate article from single video URL (PREMIUM)', 'technodrome-ai-content-assistant'); ?>
+                            🏆 <?php esc_html_e('AI + Video - article from one video (PREMIUM)', 'technodrome-ai-content-assistant'); ?>
                             <?php if ($taics_user_plan === 'free'): ?>
                             🔒
                             <?php endif; ?>
                         </option>
                         <option value="ai_with_video_channel_context" <?php echo $taics_user_plan === 'free' ? 'disabled' : ''; ?>>
-                            📡 <?php esc_html_e('AI + Video Channel Context - Generate article from entire channel (PREMIUM)', 'technodrome-ai-content-assistant'); ?>
+                            📡 <?php esc_html_e('AI + YT Channel (test) - article from a whole channel (PREMIUM)', 'technodrome-ai-content-assistant'); ?>
                             <?php if ($taics_user_plan === 'free'): ?>
                             🔒
                             <?php endif; ?>
