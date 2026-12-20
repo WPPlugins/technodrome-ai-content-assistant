@@ -6,6 +6,7 @@
         schedulerInterval: null,
 
         init: function() {
+            if (this.schedulerInterval) return;
             this.bindEvents();
             this.updateSchedulerData(); // Initial load
             this.schedulerInterval = setInterval(this.updateSchedulerData.bind(this), 20000); // Refresh every 20 seconds
@@ -18,7 +19,8 @@
 
         handleScheduleClick: function(e) {
             e.preventDefault();
-            const self = this; // Save the correct context
+            if (e.currentTarget.disabled) return;
+            const self = this;
 
             const title = $('#taics-schedule-title').val();
             const date = $('#taics-publish-date').val();
@@ -81,6 +83,7 @@
             $('#taics-publish-date').val('');
             $('#taics-publish-time').val('09:00');
             $('#taics-schedule-notes').val('');
+            $('#taics-publish-status').val('draft');
         },
 
         updateSchedulerData: function() {
@@ -143,6 +146,7 @@
             $('#taics-clear-schedule').off('click');
             if (this.schedulerInterval) {
                 clearInterval(this.schedulerInterval);
+                this.schedulerInterval = null;
             }
         }
     };

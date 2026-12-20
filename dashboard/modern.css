@@ -149,3 +149,185 @@ body:not(.taics-dark-mode) .taics-dashboard-container .taics-toggle-label {
     min-width: 0;
     max-width: none;
 }
+
+
+/* Generation and explicit opt-ins */
+#taics-generate-content-btn.generating {
+    position: relative;
+    overflow: hidden;
+    opacity: 1;
+    cursor: progress;
+    color: white;
+    background: linear-gradient(110deg, #4338ca, #6d28d9, #4338ca);
+    background-size: 200% 100%;
+    animation: taics-glow 2.4s ease-in-out infinite alternate;
+}
+#taics-generate-content-btn.generating::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 44%;
+    height: 4px;
+    background: #a5f3fc;
+    border-radius: 4px;
+    animation: taics-sweep 1.7s ease-in-out infinite;
+}
+#taics-generate-content-btn.generating .taics-generate-icon::before { content: none; }
+#taics-generate-content-btn.generating .taics-generate-icon, #taics-article-progress[data-kind="working"] .taics-run-icon {
+    display: inline-block;
+    border: 3px solid currentColor;
+    border-right-color: transparent;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    animation: taics-run-spin .85s linear infinite;
+}
+#taics-generate-content-btn.generating .taics-run-label { display: grid; gap: 3px; }
+#taics-generate-content-btn.generating .taics-btn-text-single { letter-spacing: .8px; word-spacing: normal; font-size: 15px; }
+#taics-generate-content-btn.generating .taics-run-time { letter-spacing: .4px; word-spacing: normal; font-size: 13px; text-transform: none; }
+
+#taics-article-progress {
+    --run-accent: #4338ca;
+    --run-ink: #0f172a;
+    --run-sub: #475569;
+    --run-bg: #fff;
+    width: min(400px, calc(100vw - 40px));
+    max-height: 72vh;
+    overflow: auto;
+    background: var(--run-bg);
+    color: var(--run-ink);
+    border: 1px solid #94a3b8;
+    border-left: 5px solid var(--run-accent);
+    border-radius: 12px;
+    padding: 16px;
+    margin: 0 0 10px auto;
+    pointer-events: auto;
+    box-shadow: 0 12px 34px #0f172a33;
+    font: 14px/1.45 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+    animation: taics-pop .22s ease-out;
+}
+#taics-article-progress[data-kind="success"] { --run-accent: #047857; }
+#taics-article-progress[data-kind="warning"] { --run-accent: #92400e; }
+#taics-article-progress[data-kind="error"] { --run-accent: #b91c1c; }
+body.taics-dark-mode #taics-article-progress {
+    --run-bg: #111c31;
+    --run-ink: #f8fafc;
+    --run-sub: #cbd5e1;
+    --run-accent: #a5b4fc;
+}
+body.taics-dark-mode #taics-article-progress[data-kind="success"] { --run-accent: #6ee7b7; }
+body.taics-dark-mode #taics-article-progress[data-kind="warning"] { --run-accent: #fcd34d; }
+body.taics-dark-mode #taics-article-progress[data-kind="error"] { --run-accent: #fca5a5; }
+.taics-run-head { display: flex; gap: 9px; align-items: center; }
+.taics-run-head strong { flex: 1; font-size: 15px; color: var(--run-ink); }
+.taics-run-head time { font-variant-numeric: tabular-nums; color: var(--run-sub); }
+.taics-run-head button { border: 0; background: transparent; color: inherit; font-size: 22px; padding: 2px 6px; line-height: 1; }
+.taics-run-icon { font: 800 21px/1 system-ui; color: var(--run-accent); flex-shrink: 0; }
+.taics-run-context { margin: 9px 0 5px; color: var(--run-sub); font-size: 13px; }
+.taics-run-message { white-space: pre-wrap; }
+#taics-article-progress details { margin: 8px 0 0; font-size: 13px; background: transparent; padding: 8px; border: 1px solid #94a3b8; }
+#taics-article-progress summary { background: transparent; padding: 0; color: var(--run-accent); font-weight: 700; cursor: pointer; }
+#taics-article-progress ol { margin: 8px 0 0; padding-left: 22px; color: var(--run-sub); }
+#taics-article-progress li:last-child { color: var(--run-accent); font-weight: 600; }
+@keyframes taics-run-spin { to { transform: rotate(360deg); } }
+@keyframes taics-glow { to { background-position: 100% 50%; box-shadow: 0 0 20px #818cf8ab; } }
+@keyframes taics-sweep { from { transform: translateX(-110%); } to { transform: translateX(240%); } }
+@keyframes taics-pop { from { opacity: 0; transform: translateY(-12px); } }
+@media (prefers-reduced-motion: reduce) {
+    #taics-article-progress, #taics-article-progress .taics-run-icon { animation: none !important; }
+}
+#taics-article-progress { position: fixed; z-index: 1000100; top: 56px; right: 18px; box-sizing: border-box; }
+#taics-article-progress button { cursor: pointer; }
+#taics-generate-content-btn.generating .taics-generate-icon { font-size: 0 !important; color: white; box-sizing: border-box; flex-shrink: 0; }
+#taics-generate-content-btn .taics-run-label { line-height: 1.2; }
+#taics-generate-content-btn .taics-run-time:empty { display: none; }
+.taics-dashboard-container :is(#taics-ai-image-toggle,#taics-publish-toggle) {
+    display: inline-flex; box-sizing: border-box; position: relative;
+    width: 50px; height: 28px; flex: 0 0 50px; padding: 0;
+    border: 2px solid #94a3b8; background: #475569; border-radius: 20px; opacity: 1;
+}
+.taics-dashboard-container :is(#taics-ai-image-toggle,#taics-publish-toggle)[aria-checked="true"] {
+    background: #047857; border-color: #34d399;
+}
+.taics-dashboard-container :is(#taics-ai-image-toggle,#taics-publish-toggle) .taics-toggle-slider {
+    position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+    background: #fff; border-radius: 50%; transform: translateX(0); transition: transform .2s;
+}
+.taics-dashboard-container :is(#taics-ai-image-toggle,#taics-publish-toggle)[aria-checked="true"] .taics-toggle-slider { transform: translateX(22px); }
+.taics-dashboard-container .taics-model-image-line .taics-ai-image-caption {
+    color: #1e293b; opacity: 1; display: inline-flex; align-items: center; gap: 7px; font-weight: 700;
+}
+#taics-image-note { display: block; font-size: 12px; color: #334155; margin-top: 6px; line-height: 1.45; }
+body.taics-dark-mode #taics-image-note, body.taics-dark-mode .taics-model-image-line .taics-ai-image-caption { color: #f1f5f9; }
+.taics-dashboard-container :is(#taics-publish-toggle,#taics-ai-image-toggle) ~ * .taics-toggle-status,
+.taics-dashboard-container #taics-publish-toggle + .taics-toggle-status {
+    display: inline-block; font: 800 12px/1.5 system-ui; padding: 2px 7px; border-radius: 5px;
+    min-width: 28px; text-align: center; color: #fff; background: #334155; opacity: 1;
+}
+.taics-dashboard-container #taics-ai-image-toggle[aria-checked="true"] ~ * .taics-toggle-status,
+.taics-dashboard-container #taics-publish-toggle[aria-checked="true"] + .taics-toggle-status { background: #046348; }
+.taics-dashboard-container button:focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+    #taics-generate-content-btn.generating, #taics-generate-content-btn.generating::after,
+    #taics-generate-content-btn.generating .taics-generate-icon { animation: none !important; }
+}
+
+body .taics-dashboard-container #taics-ai-image-toggle[aria-checked="false"] { box-shadow: none; }
+body .taics-dashboard-container #taics-ai-image-toggle[aria-checked="true"],
+body .taics-dashboard-container #taics-publish-toggle[aria-checked="true"] { background: #047857 !important; }
+
+body:has(#taics-article-progress) #taics-toast-container { top: auto !important; bottom: 24px; }
+#taics-article-progress .taics-run-head button { color: var(--run-ink); }
+#taics-article-progress .taics-run-head strong { line-height: 1.35; }
+#taics-article-progress .taics-run-head time { white-space: nowrap; }
+#taics-article-progress .taics-run-icon { box-sizing: border-box; }
+#taics-article-progress .taics-run-context { overflow-wrap: anywhere; }
+#taics-article-progress .taics-run-message { max-height: 22vh; overflow: auto; }
+#taics-generate-content-btn.generating { cursor: progress !important; opacity: 1 !important; }
+
+@media (max-width: 1430px) {
+    .taics-dashboard-container .taics-footer-main-content {
+        grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "left center" "right right";
+    }
+    .taics-dashboard-container .taics-footer-right { align-items: center; }
+    .taics-dashboard-container .taics-footer-left, .taics-dashboard-container .taics-footer-center,
+    .taics-dashboard-container .taics-buttons-row { justify-content: center; }
+}
+@media (max-width: 990px) {
+    .taics-dashboard-container .taics-footer-main-content {
+        display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "left" "center" "right";
+        padding: 16px 12px;
+    }
+    .taics-dashboard-container .taics-footer-main-content > div { width: 100%; min-width: 0; margin: 0; }
+    .taics-dashboard-container .taics-profile-buttons-wide {
+        grid-template-columns: repeat(3,minmax(0,1fr)) !important; width: 100%; gap: 6px !important;
+    }
+    .taics-dashboard-container .taics-profile-btn-wide {
+        width: 100% !important; min-width: 0; padding: 4px !important; gap: 5px !important;
+    }
+    .taics-dashboard-container .taics-profile-text { font-size: 11px !important; }
+    .taics-dashboard-container #taics-generate-content-btn {
+        min-width: 0 !important; max-width: 100%; width: 310px; margin: 0; padding: 10px 16px;
+    }
+    .taics-dashboard-container .taics-toggles-row {
+        display: grid; width: 100%; max-width: 380px; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px;
+    }
+    .taics-dashboard-container .taics-toggles-row > div { flex-direction: column; gap: 5px; min-width: 0; align-items: center; }
+    .taics-dashboard-container .taics-toggles-row label { margin: 0; white-space: nowrap; }
+    .taics-dashboard-container .taics-toggle-container { gap: 4px; }
+    .taics-dashboard-container .taics-buttons-row { margin: 8px auto 0; }
+    #taics-article-progress { max-height: 55vh; }
+}
+@media (max-width: 355px) {
+    .taics-dashboard-container .taics-toggle-container { flex-direction: column; }
+    .taics-dashboard-container #taics-publish-toggle { flex: none; }
+}
+
+/* Keep History and the other tab buttons reachable while a report is visible. */
+@media (min-width: 783px) and (min-height: 620px) {
+    body.admin-bar #taics-toast-container { top: 216px !important; }
+    #taics-article-progress { top: 216px; max-height: calc(100vh - 246px); }
+}
+body.admin-bar:has(#taics-article-progress) #taics-toast-container { top: auto !important; bottom: 24px; }

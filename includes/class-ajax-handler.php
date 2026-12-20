@@ -19,6 +19,7 @@ class TAICS_Ajax_Handler {
     private static $instance = null;
     
     public static function init(): void {
+        add_action('wp_ajax_taics_generation_status', [__CLASS__, 'generation_status']);
         add_action('wp_ajax_taics_generate_content', [__CLASS__, 'handle_generate_content']);
         add_action('wp_ajax_taics_save_profile', [__CLASS__, 'ajax_save_profile']);
         add_action('wp_ajax_taics_autosave_profile', [__CLASS__, 'handle_autosave_profile']);  // AutoSave Revolution v3.4.0
@@ -123,6 +124,20 @@ class TAICS_Ajax_Handler {
         return $profile_data;
     }
         
+    private static function request_id() {
+        $id = sanitize_text_field(wp_unslash($_POST['request_id'] ?? ''));
+        return preg_match('/^[a-zA-Z0-9_-]{12,80}$/D', $id) ? $id : '';
+    }
+
+    public static function generation_status(): void {
+        check_ajax_referer('taics_ajax_nonce', 'nonce');
+        $id = self::request_id();
+        if (!$id || !current_user_can('edit_posts')) {
+            wp_send_json_error('Invalid request.', 403);
+        }
+        wp_send_json_success(['steps' => get_transient(TAICS_Generation_Progress::key($id)) ?: []]);
+    }
+
     public static function handle_generate_content(): void {
         check_ajax_referer('taics_ajax_nonce', 'nonce');
         if (!current_user_can('edit_posts')) {
@@ -131,6 +146,10 @@ class TAICS_Ajax_Handler {
         }
         
         try {
+            $request_id = self::request_id();
+            if (empty($_POST['bulk'])) {
+                TAICS_Generation_Progress::start($request_id);
+            }
             // Get generation mode first to handle video context validation
             $generation_mode = isset($_POST['generation_mode']) ? sanitize_text_field(wp_unslash($_POST['generation_mode'])) : 'ai_only';
             
@@ -140,15 +159,17 @@ class TAICS_Ajax_Handler {
             $is_video_context_mode = $is_video_url_context_mode || $is_video_channel_context_mode;
             
             if (!$is_video_context_mode && (empty($_POST['topic']) || empty($_POST['active_profile_id']))) {
-                wp_send_json_error(esc_html__('Required data missing: Topic or Profile ID is empty.', 'technodrome-ai-content-assistant'));
-                return;
+                throw new RuntimeException('Topic and profile are required.');
             }
 
             $args = [
-                'topic'             => sanitize_text_field(wp_unslash($_POST['topic'])),
-                'active_profile_id' => intval(wp_unslash($_POST['active_profile_id'])),
+                'topic' => sanitize_text_field(wp_unslash($_POST['topic'] ?? '')),
+                'active_profile_id' => intval($_POST['active_profile_id'] ?? 0),
+                'request_id' => $request_id,
+                'provider' => sanitize_key(wp_unslash($_POST['provider'] ?? '')),
+                'model' => sanitize_text_field(wp_unslash($_POST['model'] ?? '')),
                 'publish'           => isset($_POST['publish']) && $_POST['publish'] === 'true',
-                'generate_ai_image' => isset($_POST['generate_ai_image']) ? sanitize_text_field(wp_unslash($_POST['generate_ai_image'])) : '0', // AI Image Generation flag (v3.3.0)
+                'generate_ai_image' => empty($_POST['bulk']) && ($_POST['generate_ai_image'] ?? '') === '1' ? '1' : '0', // AI Image Generation flag (v3.3.0)
                 'photos'            => [], // Default to empty array
                 'web_sources'       => [], // Default to empty array
                 'layout_template'   => [], // Default to empty array
@@ -178,7 +199,7 @@ class TAICS_Ajax_Handler {
             // CRITICAL FIX v3.4.2: Load profile FIRST - needed for both photos and videos
             require_once plugin_dir_path(__FILE__) . 'class-profile-manager.php';
             $profile_manager = new TAICS_Profile_Manager();
-            $profile = $profile_manager->get_profile(intval($_POST['active_profile_id']));
+            $profile = $profile_manager->get_profile($args['active_profile_id']);
 
             // v6.0.2: PREMIUM limits are enforced here on the server. Before, only
             // the dashboard disabled the options, so a direct request could use them.
@@ -199,8 +220,7 @@ class TAICS_Ajax_Handler {
                 }
 
                 if ($premium_error !== '') {
-                    wp_send_json_error(esc_html($premium_error));
-                    return;
+                    throw new RuntimeException($premium_error);
                 }
             }
 
@@ -268,7 +288,9 @@ class TAICS_Ajax_Handler {
             // v5.0.0: the dashboard may send image settings for THIS article that the
             // profile has not been autosaved with yet — those win over the stored ones.
             // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce already verified at the top of this handler
-            if (isset($_POST['ai_image_options'])) {
+            $ai_image_settings['enabled'] = $args['generate_ai_image'] === '1';
+            $ai_image_settings['prompt'] = '';
+            if ($ai_image_settings['enabled'] && isset($_POST['ai_image_options'])) {
                 // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce already verified at the top of this handler
                 $posted_image_options = json_decode(
                     sanitize_textarea_field(wp_unslash($_POST['ai_image_options'])),
@@ -367,14 +389,15 @@ class TAICS_Ajax_Handler {
                 if (empty($video_url)) {
                     // No video URL found - error
                     if ($is_video_channel_context_mode) {
-                        wp_send_json_error(esc_html__('No channel found in Video Slot 2. Please add a channel URL.', 'technodrome-ai-content-assistant'));
+                        throw new RuntimeException('No channel found in Video Slot 2. Please add a channel URL.');
                     } else {
-                        wp_send_json_error(esc_html__('No video found in Video Slot 1. Please add a video URL.', 'technodrome-ai-content-assistant'));
+                        throw new RuntimeException('No video found in Video Slot 1. Please add a video URL.');
                     }
                     return;
                 }
                 
                 // v4.0.0: For video context mode, use video/channel metadata as topic
+                TAICS_Generation_Progress::step('sources');
                 $video_manager = TAICS_Video_Manager::get_instance();
                 
                 if ($is_video_channel_context_mode) {
@@ -423,11 +446,15 @@ class TAICS_Ajax_Handler {
             require_once plugin_dir_path(__FILE__) . 'class-content-generator.php';
             
             $result = TAICS_Content_Generator::generate($args);
-            
+            $result['steps'] = TAICS_Generation_Progress::finish();
             wp_send_json_success($result);
-
-        } catch (Exception $e) {
-            wp_send_json_error($e->getMessage());
+        } catch (Throwable $e) {
+            $message = $e instanceof Exception ? $e->getMessage() : 'Generation failed. Check the WordPress error log.';
+            if (!empty($profile['ai_settings']['api_key'])) {
+                $message = str_replace($profile['ai_settings']['api_key'], '[redacted]', $message);
+            }
+            $steps = TAICS_Generation_Progress::finish();
+            wp_send_json_error($steps ? ['message' => $message, 'steps' => $steps] : $message);
         }
     }
     
@@ -1025,17 +1052,17 @@ class TAICS_Ajax_Handler {
             exit;
         }
 
-        $offset = isset($_POST['offset']) ? intval(wp_unslash($_POST['offset'])) : 0;
-        $posts_per_page = 5;
+        $offset = absint($_POST['offset'] ?? 0);
+        $posts_per_page = 10;
 
         $current_user = wp_get_current_user();
         $user_id = $current_user->ID;
         $args = [
-            'post_type' => ['post', 'page', 'product'],
+            'post_type' => ['post', 'page'],
             'posts_per_page' => $posts_per_page,
-            'post_status' => ['publish', 'draft', 'pending'],
-            'orderby' => 'date',
-            'order' => 'DESC',
+            'post_status' => ['publish', 'draft', 'pending', 'private'],
+            'orderby' => ['date' => 'DESC', 'ID' => 'DESC'],
+            'ignore_sticky_posts' => true,
             'author' => $user_id,
             'offset' => $offset
         ];
@@ -1050,7 +1077,11 @@ class TAICS_Ajax_Handler {
                 $status = get_post_status($post_id);
 
                 $items[] = [
-                    'id' => esc_html($post_id),
+                    'id' => (int) $post_id,
+                    'is_ai_generated' => get_post_meta($post_id, '_taics_generated', true) === '1'
+                        || get_post_meta($post_id, 'taics_generated', true) === '1',
+                    'ai_provider' => esc_html(get_post_meta($post_id, '_taics_provider', true)
+                        ?: get_post_meta($post_id, 'taics_ai_provider', true)),
                     'title' => esc_html(get_the_title()),
                     'date' => esc_html(get_the_date('M j, Y')),
                     'word_count' => str_word_count(wp_strip_all_tags(get_the_content())),
@@ -1100,7 +1131,11 @@ class TAICS_Ajax_Handler {
         $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : '';
         $date = isset($_POST['date']) ? sanitize_text_field(wp_unslash($_POST['date'])) : '';
         $time = isset($_POST['time']) ? sanitize_text_field(wp_unslash($_POST['time'])) : '';
-        $post_status_to_be = isset($_POST['status']) ? sanitize_key($_POST['status']) : 'publish';
+        $post_status_to_be = sanitize_key(wp_unslash($_POST['status'] ?? 'draft'));
+        if (!in_array($post_status_to_be, ['draft', 'pending', 'publish'], true)
+            || ($post_status_to_be === 'publish' && !current_user_can('publish_posts'))) {
+            wp_send_json_error('Invalid or unauthorized publication status.');
+        }
         $profile_id = isset($_POST['profile_id']) ? intval($_POST['profile_id']) : 0;
 
         if (empty($title) || empty($date) || empty($time) || empty($profile_id)) {
@@ -1108,8 +1143,12 @@ class TAICS_Ajax_Handler {
             exit;
         }
 
-        $time_to_schedule = strtotime(get_gmt_from_date($date . ' ' . $time . ':00'));
-        if ($time_to_schedule < time()) {
+        $scheduled_date = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $date . ' ' . $time, wp_timezone());
+        if (!$scheduled_date || $scheduled_date->format('Y-m-d H:i') !== $date . ' ' . $time) {
+            wp_send_json_error('Invalid date or time for the site timezone.');
+        }
+        $time_to_schedule = $scheduled_date->getTimestamp();
+        if ($time_to_schedule <= time()) {
             wp_send_json_error(esc_html__('Scheduled date must be in the future.', 'technodrome-ai-content-assistant'));
             exit;
         }
@@ -1122,6 +1161,9 @@ class TAICS_Ajax_Handler {
             'user_id' => get_current_user_id(),
         );
 
+        if (!get_user_meta(get_current_user_id(), TAICS_Profile_Manager::PROFILE_META_PREFIX . $profile_id, true)) {
+            wp_send_json_error('Save this profile before scheduling.');
+        }
         $scheduled = TAICS_Scheduler::schedule($time_to_schedule, $args);
 
         if (is_wp_error($scheduled)) {
@@ -1164,7 +1206,7 @@ class TAICS_Ajax_Handler {
                 'title'    => esc_html($job_args['title'] ?? ''),
                 'date'     => esc_html($local->format('Y-m-d')),
                 'time'     => esc_html($local->format('H:i')),
-                'status'   => esc_html($job_args['post_status_to_be'] ?? 'publish'),
+                'status'   => esc_html($job_args['post_status_to_be'] ?? 'draft'),
                 'category' => esc_html($category_name),
             );
         }
@@ -1247,7 +1289,7 @@ class TAICS_Ajax_Handler {
             return;
         }
 
-        if ($post->post_author != get_current_user_id() && !current_user_can('delete_others_posts')) {
+        if (!current_user_can('delete_post', $post_id)) {
             wp_send_json_error(esc_html__('You can only delete your own posts', 'technodrome-ai-content-assistant'));
             return;
         }
@@ -1297,20 +1339,16 @@ class TAICS_Ajax_Handler {
 
             // Try dynamic loading if API key provided
             $api_key = isset($_POST['api_key']) ? sanitize_text_field(wp_unslash($_POST['api_key'])) : '';
-            // v6.0.3: curated catalog only (the provider's full list is mostly
-            // models that cannot write an article).
-            $models = TAICS_Model_Manager::get_hardcoded_models($provider);
-            $source = 'hardcoded';
-
+            $source = ($api_key !== '' && $provider !== 'demo') ? 'dynamic' : 'hardcoded';
+            $models = TAICS_Model_Manager::get_dynamic_models($provider, $api_key);
             if (empty($models)) {
-                wp_send_json_error(esc_html__('No models available for this provider', 'technodrome-ai-content-assistant'));
-                return;
+                wp_send_json_error('No matching article models reported for this account.');
             }
 
             wp_send_json_success([
                 'models' => $models,
                 'provider' => $provider,
-                'api_valid' => true,
+                'api_valid' => $source === 'dynamic',
                 'cached' => false,
                 'source' => $source // v4.1.5: 'dynamic' or 'hardcoded'
             ]);
@@ -1336,7 +1374,7 @@ class TAICS_Ajax_Handler {
             return;
         }
 
-        // v4.2.0: No cache to clear - hardcoded models only
+        // Curated article catalog checks are not cached
         // Just return success for backward compatibility
         wp_send_json_success(array(
             'message' => 'Model cache cleared (hardcoded models - no cache needed)',
@@ -1597,6 +1635,12 @@ class TAICS_Ajax_Handler {
             return;
         }
 
+        if ($publish && !current_user_can('publish_posts')) {
+            wp_send_json_error('Insufficient permissions to publish automatically.');
+        }
+        if (!get_user_meta(get_current_user_id(), TAICS_Profile_Manager::PROFILE_META_PREFIX . $profile_id, true)) {
+            wp_send_json_error('Save this profile before starting channel monitoring.');
+        }
         $result = TAICS_Channel_Monitor::activate(
             $profile_id,
             get_current_user_id(),

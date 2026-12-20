@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.4] - 2026-12-20
+
+* Publish starts off. The result shows the status saved by WordPress and the article ID.
+* A generation popup shows elapsed time, server progress, model changes and errors. Image errors leave the article intact.
+* Duplicate requests, overlapping runs, repeated bulk topics and duplicate scheduled jobs are checked before the AI call.
+* Scheduled articles are created only after generation succeeds. Draft, pending review and publish are distinct choices.
+* Article models are filtered by provider. No automatic retry after a timeout, billing error or incomplete response.
+* AI Image requires a fresh opt-in for each manual article. Automatic jobs ignore saved image switches. A failed image request does not discard article text.
+* Check Model uses the provider catalog on demand. A saved key alone is no longer reported as a verified model.
+* Wait for pending profile saves before starting manual or bulk generation. Preserve quotes and line breaks in stored profile JSON.
+* Headings saved as lists are preserved in the article prompt.
+* History pagination no longer repeats the first page. Mobile footer controls fit on narrow screens.
+
 ## [6.0.3] - 2026-11-29
 
 ### Fixed
@@ -970,4 +983,3 @@ SAFETY (why 4.9.1 could lock people out of wp-admin, and why 5.0.0 cannot)
 - Basic AI article generation
 - Simple profile management
 - Basic layout and interface
-

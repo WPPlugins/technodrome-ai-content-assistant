@@ -3,7 +3,7 @@
  * Plugin Name: Technodrome AI Content Assistant
  * Plugin URI: https://technodrome.org/ai-content-assistant
  * Description: Advanced AI content generation plugin with multiple AI providers, profile system, layout templates, and content rules for WordPress.
- * Version: 6.0.3
+ * Version: 6.0.4
  * Author: Technodrome Team
  * Author URI: https://technodrome.org
  * Text Domain: technodrome-ai-content-assistant
@@ -29,7 +29,7 @@ if (defined('TAICS_PLUGIN_LOADED')) {
 define('TAICS_PLUGIN_LOADED', true);
 
 // Plugin constants
-define('TAICS_VERSION', '6.0.3');
+define('TAICS_VERSION', '6.0.4');
 define('TAICS_PLUGIN_FILE', __FILE__);
 define('TAICS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TAICS_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -172,6 +172,7 @@ class TAICS_Plugin {
         // file degrades the plugin to inert instead of taking the site down.
         $required = array(
             'includes/class-http-transport.php',
+            'includes/class-generation-guard.php',
             'includes/class-content-generator.php',
             'includes/class-ai-providers.php',
             'includes/class-model-manager.php',      // Centralni katalog modela (single source of truth)
@@ -855,6 +856,8 @@ function taics_uninstall() {
         'taics_license_data', 'taics_default_language', 'taics_default_ai_provider',
         'taics_max_content_length', 'taics_enable_debug', 'taics_active_monitor',
     );
+    global $wpdb;
+    $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like('taics_guard_') . '%'));
     foreach ($options as $option) {
         delete_option($option);
     }

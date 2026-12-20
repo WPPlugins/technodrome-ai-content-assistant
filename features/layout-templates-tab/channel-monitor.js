@@ -58,7 +58,7 @@
             const channelUrl  = $('#video-url-2').val() || '';
             const frequency   = $('#taics-monitor-frequency').val() || 'taics_1hour';
             const maxPosts    = $('#taics-monitor-max-posts').val() || '0';
-            const publish     = $('#taics-publish-toggle').hasClass('taics-toggle-on');
+            const publish     = $('#taics-publish-toggle').attr('aria-checked') === 'true';
 
             if (!channelUrl || channelUrl.trim().length < 10) {
                 self.showNotification('Please enter a channel URL in Slot 2 first.', 'error');
@@ -70,6 +70,7 @@
                 return;
             }
 
+            if (publish && !window.confirm('Publish articles automatically for new videos on this channel?')) return;
             $btn.prop('disabled', true).text('Starting...');
 
             $.ajax({
@@ -92,6 +93,7 @@
                             'success',
                             6000
                         );
+                        window.TAICS_Publish_Toggle?.setPublishState(false);
                         self.showActiveState(response.data.status);
                         self.startPolling();
                     } else {
@@ -206,7 +208,7 @@
         // Update status panel text
         // ----------------------------------------------------------------
         updateStatusPanel: function(status) {
-            $('#taics-monitor-last-check').text(status.last_check_label || 'never');
+            $('#taics-monitor-last-check').text((status.last_check_label || 'never') + (status.publish ? ' · Auto-publish ON' : ' · Drafts only'));
             $('#taics-monitor-last-video').text(status.last_video_title || '—');
             $('#taics-monitor-total').text(status.articles_total || '0');
 

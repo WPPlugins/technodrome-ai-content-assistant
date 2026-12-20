@@ -27,7 +27,7 @@ $taics_user_id = $current_user->ID;
 $taics_user_plan = 'free';
 $taics_active_profile = 1;
 $taics_is_dark_mode = false;
-$taics_auto_publish = true; // Default to YES
+$taics_auto_publish = false; // Publishing requires an explicit choice on this page.
 $taics_api_status = 'ready';
 $taics_profile_edit_mode = false; // Default to EDIT mode
 
@@ -49,7 +49,7 @@ $taics_active_profile = !empty($taics_stored_profile) ? intval($taics_stored_pro
 
 // Get other settings from user meta
 $taics_is_dark_mode = get_user_meta($taics_user_id, 'taics_dark_mode', true) === '1';
-$taics_auto_publish = get_user_meta($taics_user_id, 'taics_auto_publish', true) !== '0'; // Default YES
+
 $taics_show_credits = get_user_meta($taics_user_id, 'taics_show_credits', true) !== '0'; // Default YES
 $taics_stored_api_status = get_user_meta($taics_user_id, 'taics_api_status', true);
 $taics_api_status = !empty($taics_stored_api_status) ? $taics_stored_api_status : 'ready';
@@ -117,11 +117,12 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
         <div class="taics-footer-center">
             <button
                 class="taics-generate-btn-xl"
-                id="taics-generate-content-btn"
+                id="taics-generate-content-btn" type="button"
                 title="<?php esc_attr_e('Generate AI Content', 'technodrome-ai-content-assistant'); ?>">
                 <span class="taics-generate-icon">✨</span>
-                <span class="taics-btn-text-single">
-                    <?php esc_html_e('GENERATE CONTENT', 'technodrome-ai-content-assistant'); ?>
+                <span class="taics-run-label">
+                    <span class="taics-btn-text-single"><?php esc_html_e('GENERATE CONTENT', 'technodrome-ai-content-assistant'); ?></span>
+                    <span class="taics-run-time"></span>
                 </span>
             </button>
         </div>
@@ -138,13 +139,13 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
                     <div class="taics-toggle-container">
                         <button
                             class="taics-toggle-switch <?php echo $taics_auto_publish ? 'taics-toggle-on' : 'taics-toggle-off'; ?>"
-                            id="taics-publish-toggle"
+                            id="taics-publish-toggle" type="button" role="switch" aria-checked="false"
                             data-state="<?php echo $taics_auto_publish ? 'on' : 'off'; ?>"
                             title="<?php esc_attr_e('Auto-publish generated articles', 'technodrome-ai-content-assistant'); ?>">
                             <div class="taics-toggle-slider"></div>
                         </button>
                         <span class="taics-toggle-status">
-                            <?php echo $taics_auto_publish ? esc_html__('YES', 'technodrome-ai-content-assistant') : esc_html__('NO', 'technodrome-ai-content-assistant'); ?>
+                            OFF
             </span>
     </div>
 </div>
@@ -196,17 +197,10 @@ $taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status
                 </div>
             </div>
 
-            <!-- Buttons Row: Clear Model Cache
-                 v6.1.0/6.0.1: the AI status (traffic light) moved into the
-                 AI Provider panel (Generate tab). -->
             <div class="taics-buttons-row">
-                <!-- Clear Model Cache Button -->
-                <button
-                    type="button"
-                    id="taics-clear-model-cache"
-                    class="taics-cache-btn"
-                    title="<?php esc_attr_e('Clear cached AI models and load fresh model lists', 'technodrome-ai-content-assistant'); ?>">
-                    <?php esc_html_e('Clear Model Cache', 'technodrome-ai-content-assistant'); ?>
+                <button type="button" id="taics-check-model" class="taics-cache-btn"
+                    title="<?php esc_attr_e('Check the selected model against the provider catalog', 'technodrome-ai-content-assistant'); ?>">
+                    <?php esc_html_e('Check Model', 'technodrome-ai-content-assistant'); ?>
                 </button>
             </div>
         </div>
@@ -281,46 +275,5 @@ if (is_admin()) {
         )
     ));
 
-    // Clear cache button handler - v3.5.1
-    $cache_button_script = "
-(function(\$) {
-    \$(document).ready(function() {
-        \$(document).on('click', '#taics-clear-model-cache', function(e) {
-            e.preventDefault();
-            var \$btn = \$(this);
-            var nonce = (window.taics_footer && window.taics_footer.nonce) ? window.taics_footer.nonce : '';
-            if (!nonce) return;
-            var originalText = \$btn.text();
-            \$btn.prop('disabled', true).text('CLEARING...');
-            \$.ajax({
-                url: (window.taics_footer && window.taics_footer.ajax_url) ? window.taics_footer.ajax_url : '/wp-admin/admin-ajax.php',
-                type: 'POST',
-                dataType: 'json',
-                data: {
-                    action: 'taics_clear_model_cache',
-                    nonce: nonce
-                },
-                success: function(response) {
-                    if (response.success) {
-                        \$btn.text('DONE!');
-                        setTimeout(function() {
-                            \$btn.prop('disabled', false).text(originalText);
-                            if (window.TAICS_AI_Provider_Select && window.TAICS_AI_Provider_Select.loadModels) {
-                                window.TAICS_AI_Provider_Select.loadModels();
-                                window.TAICS_AI_Provider_Select.updateModelOptions();
-                            }
-                        }, 1500);
-                    } else {
-                        \$btn.prop('disabled', false).text(originalText);
-                    }
-                },
-                error: function() {
-                    \$btn.prop('disabled', false).text(originalText);
-                }
-            });
-        });
-    });
-})(jQuery);
-    ";
-    wp_add_inline_script('taics-dashboard-js', $cache_button_script);
+
 }

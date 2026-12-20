@@ -5,15 +5,16 @@
         isPublishEnabled: false,
         
         init: function() {
+            if (this.initialized) return;
+            this.initialized = true;
+            $(window).on('pageshow.taicsPublish', () => this.loadInitialState());
+            $(document).on('taics_profile_loaded.taicsPublish taics_profile_changed.taicsPublish', () => this.loadInitialState());
             this.loadInitialState();
             this.bindEvents();
         },
         
         loadInitialState: function() {
-            const $toggle = $('#taics-publish-toggle');
-            const initialState = $toggle.data('state');
-            
-            this.isPublishEnabled = (initialState === 'on');
+            this.isPublishEnabled = false;
             this.updateToggleUI();
         },
         
@@ -28,7 +29,7 @@
             
             this.isPublishEnabled = !this.isPublishEnabled;
             this.updateToggleUI();
-            this.savePublishPreference();
+
             
             // Trigger custom event for other modules
             $(document).trigger('taics_publish_toggle_changed', [this.isPublishEnabled]);
@@ -36,58 +37,11 @@
         },
         
         updateToggleUI: function() {
-            const $toggle = $('#taics-publish-toggle');
-            const $statusText = $toggle.siblings('.taics-toggle-container').find('.taics-toggle-status');
-
-            // Remove existing classes
-            $toggle.removeClass('taics-toggle-on taics-toggle-off');
-
-            if (this.isPublishEnabled) {
-                // Set to ON state
-                $toggle.addClass('taics-toggle-on');
-                $toggle.data('state', 'on');
-                $statusText.text('YES');
-                
-                // Force animation via CSS
-                $toggle.find('.taics-toggle-slider').css({
-                    'transform': 'translateX(24px)',
-                    'transition': 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-                });
-                
-            } else {
-                // Set to OFF state
-                $toggle.addClass('taics-toggle-off');
-                $toggle.data('state', 'off');
-                $statusText.text('NO');
-                
-                // Force animation via CSS
-                $toggle.find('.taics-toggle-slider').css({
-                    'transform': 'translateX(0px)',
-                    'transition': 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-                });
-            }
-
-            // Trigger a reflow to ensure animation
-            $toggle[0].offsetHeight;
-        },
-        
-        savePublishPreference: function() {
-            $.ajax({
-                url: window.taicsData?.ajax_url || '/wp-admin/admin-ajax.php',
-                method: 'POST',
-                data: {
-                    action: 'taics_save_auto_publish',
-                    nonce: taics_ajax?.nonce || '',
-                    auto_publish: this.isPublishEnabled ? '1' : '0'
-                },
-                success: (response) => {
-                    if (response.success) {
-                    } else {
-                    }
-                },
-                error: (xhr, status, error) => {
-                }
-            });
+            const on = this.isPublishEnabled;
+            $('#taics-publish-toggle').toggleClass('taics-toggle-on', on).toggleClass('taics-toggle-off', !on)
+                .attr('aria-checked', String(on)).attr('data-state', on ? 'on' : 'off')
+                .siblings('.taics-toggle-status').text(on ? 'ON' : 'OFF');
+            $('#taics-generate-content-btn').attr('title', on ? 'Generate and publish now' : 'Generate a draft');
         },
         
         // Public method to get current state
@@ -100,11 +54,14 @@
             if (this.isPublishEnabled !== enabled) {
                 this.isPublishEnabled = enabled;
                 this.updateToggleUI();
-                this.savePublishPreference();
+
             }
         },
         
         cleanup: function() {
+            this.initialized = false;
+            $(window).off('.taicsPublish');
+            $(document).off('.taicsPublish');
             $('#taics-publish-toggle').off('click.taics-publish');
         }
     };

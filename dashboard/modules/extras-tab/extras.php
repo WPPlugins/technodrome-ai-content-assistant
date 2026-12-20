@@ -92,7 +92,7 @@ if (isset($taics_categories)) {
                                 class="taics-field" 
                                 <?php echo ($taics_user_plan === 'free') ? 'disabled' : ''; ?>>
                             <option value="publish"><?php esc_html_e('Publish', 'technodrome-ai-content-assistant'); ?></option>
-                            <option value="draft"><?php esc_html_e('Draft', 'technodrome-ai-content-assistant'); ?></option>
+                            <option value="draft" selected><?php esc_html_e('Draft', 'technodrome-ai-content-assistant'); ?></option>
                             <option value="pending"><?php esc_html_e('Pending Review', 'technodrome-ai-content-assistant'); ?></option>
                         </select>
                     </div>
@@ -242,22 +242,7 @@ if (isset($taics_categories)) {
                     </div>
                 </div>
 
-                <div class="taics-form-group">
-                    <label>
-                        ⚙️
-                        <?php esc_html_e('Settings Source', 'technodrome-ai-content-assistant'); ?>
-                    </label>
-                    <div class="taics-radio-group">
-                        <label class="taics-radio-label">
-                            <input type="radio" name="taics-bulk-settings" value="active_profile" checked>
-                            <span><?php esc_html_e('Use Active Profile Settings', 'technodrome-ai-content-assistant'); ?></span>
-                        </label>
-                        <label class="taics-radio-label">
-                            <input type="radio" name="taics-bulk-settings" value="custom">
-                            <span><?php esc_html_e('Use Custom Settings for Each Topic', 'technodrome-ai-content-assistant'); ?></span>
-                        </label>
-                    </div>
-                </div>
+                <p id="taics-bulk-summary" role="status"><?php esc_html_e('Uses the active profile and Publish switch. Duplicate topics are skipped. AI images are off for bulk generation.', 'technodrome-ai-content-assistant'); ?></p>
 
                 <div class="taics-bulk-buttons">
                     <button type="button"

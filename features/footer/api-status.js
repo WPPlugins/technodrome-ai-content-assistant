@@ -25,6 +25,7 @@
             
             // Start monitoring provider changes
             this.startMonitoring();
+            $(document).on('taics_api_status_check.api-status', () => this.checkCurrentProvider());
             
             this.isInitialized = true;
         },
@@ -33,22 +34,18 @@
             const self = this;
             
             // Manual refresh button
-            const btn = document.getElementById('taics-api-status-btn');
-            if (btn) {
-                btn.removeEventListener('click', this.refresh.bind(this));
-                btn.addEventListener('click', this.refresh.bind(this));
-            }
+            $('#taics-api-status-btn, #taics-check-model').off('.api-status').on('click.api-status', this.refresh.bind(this));
             
             // Listen for AI provider changes
-            $(document).on('change', '#taics-ai-provider', function() {
+            $(document).on('change.api-status', '#taics-ai-provider', function() {
                 setTimeout(() => self.checkCurrentProvider(), 200);
             });
             
-            $(document).on('change', '#taics-ai-model', function() {
+            $(document).on('change.api-status', '#taics-ai-model', function() {
                 setTimeout(() => self.checkCurrentProvider(), 200);
             });
             
-            $(document).on('input blur', '#taics-api-key', function() {
+            $(document).on('input.api-status blur.api-status', '#taics-api-key', function() {
                 setTimeout(() => self.checkCurrentProvider(), 300);
             });
             
@@ -76,137 +73,21 @@
             }, 3000);
         },
 
+        selection: function() {
+            return JSON.stringify([$('#taics-ai-provider').val(), $('#taics-ai-model').val(), $('#taics-api-key').val()]);
+        },
+
         checkCurrentProvider: function() {
-            // Get current values directly from DOM
-            const provider = $('#taics-ai-provider').val() || 'demo';
-            const apiKey = $('#taics-api-key').val() || '';
-
-            let status = 'disconnected';
-            let displayText = 'Disconnected';
-
-            if (provider === 'demo') {
-                status = 'demo';
-                displayText = 'Demo Mode';
-                this.lastCheckedApiKey = ''; // Reset for demo mode
-                this.setStatus(status, displayText);
-            } else if (apiKey && apiKey.trim().length > 10) {
-                // Only validate if API key has changed OR we haven't validated yet
-                const keyChanged = apiKey !== this.lastCheckedApiKey;
-
-                // First check basic format validation
-                if (this.validateApiKeyFormat(provider, apiKey)) {
-                    // Format is valid
-                    if (keyChanged && !this.isValidating) {
-                        // Only call API validation if key changed and we're not already validating
-                        this.lastCheckedApiKey = apiKey;
-                        this.validateApiKeyWithAPI(provider, apiKey);
-                        return; // Will update status via AJAX callback
-                    } else if (!keyChanged && this.lastValidStatus === 'connected') {
-                        // Key hasn't changed and was previously valid, skip re-validation
-                        status = 'connected';
-                        displayText = this.getProviderDisplayName(provider) + ' Ready';
-                        this.setStatus(status, displayText);
-                    } else if (this.isValidating) {
-                        // Still validating, don't update
-                        return;
-                    } else {
-                        // First check, need to validate
-                        this.validateApiKeyWithAPI(provider, apiKey);
-                        return;
-                    }
-                } else {
-                    status = 'error';
-                    displayText = 'Invalid API Key Format';
-                    this.setStatus(status, displayText);
-                }
+            if (this.isValidating) return;
+            if ($('#taics-ai-provider').val() === 'demo') {
+                this.setStatus('demo');
+            } else if (!$('#taics-api-key').val()?.trim()) {
+                this.setStatus('disconnected');
+            } else if (this.checked === this.selection()) {
+                this.setStatus(this.checkedStatus, this.checkedMessage);
             } else {
-                status = 'disconnected';
-                displayText = 'No API Key';
-                this.lastCheckedApiKey = ''; // Reset when no key
-                this.setStatus(status, displayText);
+                this.setStatus('checking', 'Key entered · Click to check');
             }
-        },
-
-        /**
-         * Validate API key by attempting to fetch models from the API
-         * Real validation is better than just format checking
-         */
-        validateApiKeyWithAPI: function(provider, apiKey) {
-            const self = this;
-            // Get nonce from global taics_license object (set by header.php)
-            const nonce = (window.taics_license && window.taics_license.nonce) ? window.taics_license.nonce : '';
-
-
-            if (!nonce) {
-                // Fall back to format validation
-                if (this.validateApiKeyFormat(provider, apiKey)) {
-                    this.lastValidStatus = 'connected';
-                    this.setStatus('connected', this.getProviderDisplayName(provider) + ' Ready');
-                } else {
-                    this.lastValidStatus = 'error';
-                    this.setStatus('error', 'Invalid API Key Format');
-                }
-                return;
-            }
-
-            // Mark that we're validating
-            this.isValidating = true;
-
-            // Show checking status while validating
-            this.setStatus('checking', 'Validating...');
-
-            $.ajax({
-                url: ajaxurl || '/wp-admin/admin-ajax.php',
-                type: 'POST',
-                dataType: 'json',
-                data: {
-                    action: 'taics_get_available_models',
-                    nonce: nonce,
-                    provider: provider,
-                    api_key: apiKey
-                },
-                success: function(response) {
-                    self.isValidating = false; // Mark validation complete
-
-                    if (response.success && response.data && response.data.models) {
-                        // API call successful, key is valid
-                        self.lastValidStatus = 'connected';
-                        self.setStatus('connected', self.getProviderDisplayName(provider) + ' Ready');
-                    } else {
-                        // API returned error
-                        self.lastValidStatus = 'error';
-                        self.setStatus('error', 'Invalid API Key');
-                    }
-                },
-                error: function(xhr, status, error) {
-                    console.error('TAICS API Status: AJAX error - status:', status, 'error:', error);
-                    self.isValidating = false; // Mark validation complete
-                    // AJAX error - fall back to format validation result
-                    self.lastValidStatus = 'error';
-                    self.setStatus('error', 'Could not verify API key');
-                }
-            });
-        },
-
-        validateApiKeyFormat: function(provider, apiKey) {
-            const formats = {
-                // OpenAI: sk- prefix, allows alphanumeric, hyphen, underscore (48+ chars after prefix)
-                openai: /^sk-[a-zA-Z0-9_-]{48,}$/,
-                // Anthropic: sk-ant- prefix, allows alphanumeric, hyphen, underscore (95+ chars total)
-                anthropic: /^sk-ant-[a-zA-Z0-9_-]{95,}$/,
-                // Google: Alphanumeric, hyphen, underscore (20+ chars)
-                google: /^[A-Za-z0-9_-]{20,}$/,
-                // DeepSeek: sk- prefix, allows alphanumeric, hyphen, underscore (48+ chars after prefix)
-                deepseek: /^sk-[a-zA-Z0-9_-]{48,}$/,
-                // Cohere: Alphanumeric only (30+ chars)
-                cohere: /^[A-Za-z0-9]{30,}$/
-            };
-
-            if (!formats[provider]) {
-                return apiKey.length > 10; // Basic length check for unknown providers
-            }
-
-            return formats[provider].test(apiKey);
         },
 
         getProviderDisplayName: function(provider) {
@@ -223,16 +104,37 @@
         },
 
         refresh: function() {
-            this.setStatus('checking', 'Checking...');
-            
-            // Add visual feedback
-            const refreshIcon = $('#taics-status-refresh');
-            refreshIcon.addClass('fa-spin');
-            
-            setTimeout(() => {
+            const provider = $('#taics-ai-provider').val();
+            const api_key = $('#taics-api-key').val()?.trim();
+            if (!provider || provider === 'demo' || !api_key || this.isValidating) {
                 this.checkCurrentProvider();
-                refreshIcon.removeClass('fa-spin');
-            }, 1000);
+                return;
+            }
+            const selection = this.selection();
+            this.checked = '';
+            this.isValidating = true;
+            this.setStatus('checking', 'Checking models…');
+            $('#taics-refresh-models').prop('disabled', true).addClass('is-spinning');
+            $.ajax({
+                url: window.taicsData.ajax_url, method: 'POST', timeout: 25000,
+                data: {action: 'taics_get_available_models', nonce: window.taicsData.nonce, provider, api_key}
+            }).done(response => {
+                if (this.selection() !== selection) return;
+                const found = response.data?.api_valid && response.data.models?.some(m => m.id === $('#taics-ai-model').val());
+                this.checked = selection;
+                this.checkedStatus = found ? 'connected' : 'error';
+                this.checkedMessage = found ? 'Model listed by provider' : 'Model not verified';
+                const names = response.data?.models?.map(m => m.id).join(', ');
+                window.TAICS_Notifications?.show(names ? 'Listed article models: ' + names : 'No models verified. Check the key and account access.', found ? 'success' : 'warning');
+            }).fail(() => {
+                this.checked = selection;
+                this.checkedStatus = 'error';
+                this.checkedMessage = 'Could not verify models';
+            }).always(() => {
+                this.isValidating = false;
+                $('#taics-refresh-models').prop('disabled', false).removeClass('is-spinning');
+                this.checkCurrentProvider();
+            });
         },
 
         setStatus: function(status, customText = null) {
@@ -277,15 +179,8 @@
         },
 
         cleanup: function() {
-            const btn = document.getElementById('taics-api-status-btn');
-            if (btn) {
-                btn.removeEventListener('click', this.refresh.bind(this));
-            }
-            
+            $('#taics-api-status-btn, #taics-check-model').off('.api-status');
             $(document).off('.api-status');
-            $(document).off('change', '#taics-ai-provider');
-            $(document).off('change', '#taics-ai-model');
-            $(document).off('input blur', '#taics-api-key');
             
             if (this.checkInterval) {
                 clearInterval(this.checkInterval);

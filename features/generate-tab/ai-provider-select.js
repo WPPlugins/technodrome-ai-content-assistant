@@ -54,27 +54,8 @@
          * keeping the user's current choice when it still exists.
          */
         handleRefreshModels: function(e) {
-            if (e) {
-                e.preventDefault();
-            }
-
-            const $button = $('#taics-refresh-models');
-            const previousModel = $('#taics-ai-model').val();
-
-            $button.addClass('is-spinning').prop('disabled', true);
-
-            this.loadModels();
-            this.updateModelOptions();
-
-            if (previousModel && $('#taics-ai-model option[value="' + previousModel + '"]').length) {
-                $('#taics-ai-model').val(previousModel);
-            }
-
-            this.updateAIImageCapability($('#taics-ai-model').val());
-
-            setTimeout(function() {
-                $button.removeClass('is-spinning').prop('disabled', false);
-            }, 400);
+            e?.preventDefault();
+            window.TAICS_API_Status?.refresh();
         },
 
         loadModels: function() {
@@ -113,7 +94,7 @@
             $('#taics-refresh-models').on('click.taics-refresh', this.handleRefreshModels.bind(this));
 
             // Listen for profile load events to sync AI settings
-            $(document).on('taics_profile_loaded.ai-provider', (_, profileNumber) => {
+            $(document).off('taics_profile_loaded.ai-provider').on('taics_profile_loaded.ai-provider', (_, profileNumber) => {
                 // Use setTimeout to ensure TAICS_Profile_Buttons.profiles is fully updated
                 setTimeout(() => {
                     const profileData = window.TAICS_Profile_Buttons.profiles[profileNumber];
@@ -155,91 +136,10 @@
                 provider: provider || $('#taics-ai-provider').val() || 'google',
                 model: model || ''
             };
-            const legacyProviderMap = {};
-
-            if (legacyProviderMap[normalized.provider]) {
-                normalized.provider = legacyProviderMap[normalized.provider];
+            const list = this.models[normalized.provider] || [];
+            if (!list.some(entry => entry.id === normalized.model)) {
+                normalized.model = list[0]?.id || '';
             }
-
-            // v6.0.2: retired model IDs => replacement (same list as
-            // TAICS_Model_Manager on the server). The old map pointed several NEW
-            // models back to retired ones (e.g. deepseek-v4-flash => deepseek-chat).
-            const legacyModelMap = {
-                "deepseek": {
-                    "deepseek-chat": "deepseek-v4-flash",
-                    "deepseek-reasoner": "deepseek-v4-pro",
-                    "deepseek-v3.2": "deepseek-v4-flash",
-                    "deepseek-v3": "deepseek-v4-flash",
-                    "deepseek-r1": "deepseek-v4-pro"
-                },
-                "google": {
-                    "gemini-3.5-flash": "gemini-3.6-flash",
-                    "gemini-3.7-flash": "gemini-3.8-flash",
-                    "gemini-3-flash": "gemini-3.6-flash",
-                    "gemini-3-pro": "gemini-3.6-flash",
-                    "gemini-3-pro-preview": "gemini-3.6-flash",
-                    "gemini-3.1-pro-preview": "gemini-3.6-flash",
-                    "gemini-2.5-pro": "gemini-2.5-flash",
-                    "gemini-2.0-flash": "gemini-2.5-flash",
-                    "gemini-1.5-flash": "gemini-2.5-flash",
-                    "gemini-1.5-pro": "gemini-2.5-flash"
-                },
-                "anthropic": {
-                    "claude-opus-5": "claude-opus-5-5",
-                    "claude-sonnet-5": "claude-sonnet-5-5",
-                    "claude-fable-5": "claude-fable-5-2",
-                    "claude-opus-4-8": "claude-opus-5-5",
-                    "claude-haiku-4-5-20251001": "claude-haiku-5-5",
-                    "claude-3-5-haiku-20241022": "claude-haiku-5-5",
-                    "claude-3-haiku-20240307": "claude-haiku-5-5"
-                },
-                "openai": {
-                    "gpt-4o-mini": "gpt-5.6-luna",
-                    "gpt-4o": "gpt-5.6-luna",
-                    "gpt-5.6-terra": "gpt-5.6-luna",
-                    "gpt-5.6-sol": "gpt-5.6-luna"
-                },
-                "cohere": {
-                    "command-r-plus": "command-r-plus-08-2024",
-                    "command-r": "command-a-03-2025",
-                    "command-light": "command-a-03-2025",
-                    "command-nightly": "command-a-03-2025"
-                },
-                "groq": {
-                    "llama-3.3-70b-versatile": "openai/gpt-oss-120b",
-                    "llama-3.1-8b-instant": "openai/gpt-oss-20b",
-                    "mixtral-8x7b-32768": "openai/gpt-oss-20b"
-                },
-                "together": {
-                    "Qwen/Qwen3.7-Max": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-                    "moonshotai/Kimi-K2.5": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-                    "mistralai/Mistral-7B-Instruct-v0.3": "openai/gpt-oss-120b"
-                },
-                "huggingface": {
-                    "mistralai/Mistral-7B-Instruct-v0.3": "openai/gpt-oss-120b",
-                    "HuggingFaceH4/zephyr-7b-beta": "openai/gpt-oss-120b"
-                },
-                "mistral": {
-                    "mistral-large-2512": "mistral-large-latest",
-                    "mistral-large-2411": "mistral-large-latest",
-                    "ministral-14b-2512": "mistral-small-latest",
-                    "codestral-2501": "mistral-medium-latest",
-                    "open-mistral-nemo": "mistral-small-latest"
-                },
-                "glm": {
-                    "glm-5.1": "glm-5",
-                    "glm-5-turbo": "glm-5"
-                }
-            };
-
-            const providerModels = this.models[normalized.provider] || [];
-            const providerHasModel = providerModels.some(entry => entry.id === normalized.model);
-
-            if (!providerHasModel) {
-                const mappedModel = legacyModelMap[normalized.provider] && legacyModelMap[normalized.provider][normalized.model];
-                normalized.model = mappedModel || '';
-            }
-
             return normalized;
         },
         
@@ -417,11 +317,11 @@
             if (input.attr('type') === 'password') {
                 input.attr('type', 'text');
                 button.text('🚫');
-                button.attr('title', '<?php esc_attr_e(\'Hide API Key\', \'technodrome-ai-content-assistant\'); ?>');
+                button.attr('title', 'Hide API Key');
             } else {
                 input.attr('type', 'password');
                 button.text('👁️');
-                button.attr('title', '<?php esc_attr_e(\'Show API Key\', \'technodrome-ai-content-assistant\'); ?>');
+                button.attr('title', 'Show API Key');
             }
         },
         
@@ -611,8 +511,7 @@
             const model = normalized.model;
             const apiKey = originalProvider !== provider ? '' : (aiSettings.api_key || '');
             
-            // DVT v4.0.5.2: Log API key loading for debugging
-            (window.taicsDebugLog || function(){} )('TAICS: syncWithProfileData - API Key from profile: ' + (apiKey ? apiKey.substring(0, 10) + '...' : 'EMPTY'));
+
             
             this.updateProviderAndModel(provider, model, apiKey);
 
@@ -636,7 +535,7 @@
             const imageCapabilities = {
                 openai: {
                     capable: true,
-                    message: 'OpenAI can draw the image with the same model that writes the article, or with a dedicated GPT Image model'
+                    message: 'OpenAI uses a dedicated GPT Image model'
                 },
                 anthropic: {
                     capable: false,

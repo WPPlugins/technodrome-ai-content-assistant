@@ -10,6 +10,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+require_once __DIR__ . '/class-generation-guard.php';
+
 class TAICS_Content_Generator {
 
     /**
@@ -79,7 +81,7 @@ class TAICS_Content_Generator {
         // The profile itself is the array of settings
         $generation_args = $profile;
         $generation_args['topic'] = sanitize_text_field($args['topic']);
-        $generation_args['publish'] = !empty($args['publish']); // Sent from frontend
+        $generation_args['publish'] = ($args['publish'] ?? false) === true;
         $generation_args['generation_mode'] = self::normalize_mode($args['generation_mode'] ?? $generation_args['generation_mode'] ?? 'ai_only');
         
         // v4.0.3: Pass video context data to generation
@@ -122,21 +124,114 @@ class TAICS_Content_Generator {
             );
         }
         if (!empty($args['web_sources'])) {
-            $generation_args['web_sources'] = $args['web_sources'];
+            $generation_args['content_rules']['web_sources'] = $args['web_sources'];
         }
 
-        $ai_provider = sanitize_text_field($generation_args['ai_settings']['ai_provider'] ?? 'demo');
+        $provider = sanitize_key($profile['ai_settings']['ai_provider'] ?? 'demo');
+        if (!empty($args['provider']) && $args['provider'] !== $provider) {
+            throw new RuntimeException('Provider changed. Save the active profile before generating.');
+        }
+        if (!empty($args['model'])) {
+            $generation_args['ai_settings']['ai_model'] = $args['model'];
+        }
+        $generation_args['ai_provider'] = $provider;
+        $generation_args['api_key'] = trim((string) ($profile['ai_settings']['api_key'] ?? ''));
+        $generation_args['ai_image'] = $args['ai_image'] ?? [];
+        $generation_args['generate_ai_image'] = ($args['generate_ai_image'] ?? '') === '1';
+        if ($generation_args['generate_ai_image'] && (!in_array($provider, ['openai', 'google'], true) || !current_user_can('upload_files'))) {
+            throw new RuntimeException('AI image unavailable for this provider or user. Switch AI Image off to continue.');
+        }
+        $generation_args['status'] = $generation_args['publish'] ? 'publish' : (($args['status'] ?? '') === 'pending' ? 'pending' : 'draft');
+        self::check_permissions($generation_args);
+        $guard = new TAICS_Generation_Guard();
+        $generation_args['_guard'] = $guard;
+        $user = get_current_user_id();
+        try {
+            if (!empty($args['request_id'])) {
+                $guard->claim(['request', $user, $args['request_id']], DAY_IN_SECONDS);
+            }
+            if (!empty($args['_job_key'])) {
+                $job = $args['_job_key'];
+                $guard->claim(['job', $job], DAY_IN_SECONDS);
+                if (get_posts(['post_type' => ['post', 'page'], 'post_status' => array_keys(get_post_stati()),
+                    'meta_key' => '_taics_job_key', 'meta_value' => $job, 'fields' => 'ids', 'numberposts' => 1])) {
+                    throw new RuntimeException('This job has already generated an article.');
+                }
+                $generation_args['_job_key'] = $job;
+                $generation_args['photos'] = $profile['layout_template']['photos'] ?? [];
+                $generation_args['videos'] = $profile['layout_template']['videos'] ?? [];
+            }
+            $topic = TAICS_Generation_Guard::topic($generation_args['topic']);
+            if ($topic === '') {
+                throw new RuntimeException('Enter an article topic.');
+            }
+            $guard->claim(['topic', $user, (int) $args['active_profile_id'], $topic], 60);
+            TAICS_Generation_Progress::step('prepare');
+            $result = $provider === 'demo' ? self::generate_enhanced_demo_content($generation_args)
+                : self::generate_ai_content($generation_args);
+            $result['status'] = get_post_status($result['post_id']);
+            $result['published'] = $result['status'] === 'publish';
+            return $result;
+        } finally {
+            $guard->release();
+        }
+    }
 
+    private static function check_permissions($args) {
+        $type = ($args['type'] ?? '') === 'page' ? 'pages' : 'posts';
+        if (!current_user_can('edit_' . $type) || ($args['publish'] && !current_user_can('publish_' . $type))) {
+            throw new RuntimeException('Insufficient permissions for the requested article status.');
+        }
+    }
 
-        if ($ai_provider === 'demo') {
-            return self::generate_enhanced_demo_content($generation_args);
-        } else {
-            // The API key is already loaded within the profile's ai_settings.
-            // We just need to ensure it's correctly passed along.
-            $generation_args['api_key'] = $generation_args['ai_settings']['api_key'] ?? '';
-            $generation_args['ai_provider'] = $ai_provider; // Ensure ai_provider is set at the top level
-            
-            return self::generate_ai_content($generation_args);
+    public static function run_as_owner($owner, array $args) {
+        $previous = get_current_user_id();
+        try {
+            $owner = (int) $owner;
+            if (!$owner || !get_userdata($owner)) {
+                throw new RuntimeException('Missing job owner.');
+            }
+            wp_set_current_user($owner);
+            $profile = get_user_meta($owner, TAICS_Profile_Manager::PROFILE_META_PREFIX . (int) $args['active_profile_id'], true);
+            if (is_string($profile)) {
+                $profile = json_decode($profile, true);
+            }
+            if (empty($profile['ai_settings']['ai_provider'])) {
+                throw new RuntimeException('Save the profile before using automatic generation.');
+            }
+            return self::generate($args);
+        } finally {
+            wp_set_current_user($previous);
+        }
+    }
+
+    private static function request_text($class, $provider, &$args) {
+        require_once __DIR__ . '/class-model-manager.php';
+        $model = TAICS_Model_Manager::migrate($args['model'], $provider);
+        $models = array_merge([$model], TAICS_Model_Manager::alternatives($provider, $model));
+        foreach ($models as $index => $model) {
+            $args['model'] = $model;
+            if ($index) {
+                TAICS_Generation_Progress::step('fallback');
+            }
+            try {
+                $content = $class::generate($args);
+                if (!is_string($content) || trim(wp_strip_all_tags($content)) === '') {
+                    throw new RuntimeException('No article text returned by ' . $model);
+                }
+                $content = wp_kses_post($content);
+                if (trim(wp_strip_all_tags($content)) === '') {
+                    throw new RuntimeException('No usable article text returned.');
+                }
+                return $content;
+            } catch (Exception $e) {
+                $message = $e->getMessage();
+                if (!isset($models[$index + 1]) || !in_array($e->getCode(), [400, 404, 410], true)
+                    || preg_match('/quota|billing|credit|rate limit|permission|auth|api.key|access|timeout|balance/i', $message)
+                    || !preg_match('/model.{0,100}(not.found|does not exist|unavailable|retired|decommissioned|no longer supported)|unknown model/i', $message)) {
+                    throw $e;
+                }
+            }
         }
     }
 
@@ -144,6 +239,7 @@ class TAICS_Content_Generator {
      * Generate enhanced demo content with smart templates
      */
     private static function generate_enhanced_demo_content($args) {
+        TAICS_Generation_Progress::step('demo');
         usleep(wp_rand(500000, 1500000));
         $topic = sanitize_text_field($args['topic']);
         $language = sanitize_text_field($args['language'] ?? 'en-US');
@@ -515,43 +611,14 @@ class TAICS_Content_Generator {
             'guidelines'              => $args['content_rules']['guidelines'] ?? '',
             'web_sources'             => $args['content_rules']['web_sources'] ?? array(),
             'video_context_metadata'   => $args['video_context_metadata'] ?? array(), // v3.9.0: Video Context
+            'video_channel_metadata'  => $args['video_channel_metadata'] ?? [],
+            'channel_videos'           => $args['channel_videos'] ?? [],
+            'channel_description'      => $args['channel_description'] ?? '',
             'video_description'        => $args['video_description'] ?? '' // v4.1.5: Video description for richer context
         );
 
-        // v6.0.3: the chosen model first; when it fails for a model reason
-        // (removed, renamed, empty answer) the next catalog models of the same
-        // provider are tried. Key, credit and network errors are not retried.
-        require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
-        $first_model = TAICS_Model_Manager::migrate($ai_args['model'], $ai_provider);
-        $models = array_slice(array_values(array_unique(array_filter(array_merge(array($first_model), TAICS_Model_Manager::alternatives($ai_provider, $first_model))))), 0, 3);
-        $content = '';
-        $first_error = null;
-        foreach ($models as $model) {
-            try {
-                $ai_args['model'] = $model;
-                $content = call_user_func([$class, 'generate'], $ai_args);
-                if (!empty($content)) {
-                    break;
-                }
-                throw new Exception('Empty answer from model ' . $model);
-            } catch (Exception $e) {
-                if ($first_error === null) {
-                    $first_error = $e;
-                }
-                $content = '';
-                if (preg_match('/api key|api_key|x-api-key|unauthori|authenticat|401|403|429|quota|billing|credit|insufficient|rate limit|too many requests|network|curl|timed out|timeout/i', $e->getMessage())) {
-                    break;
-                }
-            }
-        }
-        if (empty($content) && $first_error !== null) {
-            /* translators: %s: AI generation error message. */
-            throw new Exception(sprintf(esc_html__('AI generation failed: %s', 'technodrome-ai-content-assistant'), esc_html($first_error->getMessage())));
-        }
-
-        if (empty($content)) {
-            throw new Exception(esc_html__('Failed to generate content from AI provider', 'technodrome-ai-content-assistant'));
-        }
+        $content = self::request_text($class, $ai_provider, $ai_args);
+        TAICS_Generation_Progress::step('written');
 
         // ========== AI IMAGE GENERATION (NEW FEATURE v3.3.0) ==========
         // Check if AI image generation is requested
@@ -559,27 +626,19 @@ class TAICS_Content_Generator {
         $ai_generated_image_id = null;
         $ai_image_message = null;
 
-        $generate_ai_image = false;
-        // Check new profile format (ai_image object with enabled flag)
-        if (isset($args['ai_image']) && is_array($args['ai_image'])) {
-            $generate_ai_image = !empty($args['ai_image']['enabled']);
-        }
-        // Fallback to old format (generate_ai_image string)
-        else if (!empty($args['generate_ai_image']) && $args['generate_ai_image'] === '1') {
-            $generate_ai_image = true;
-        }
-
+        $generate_ai_image = $args['generate_ai_image'];
         if ($generate_ai_image) {
+            TAICS_Generation_Progress::step('image');
             try {
                 // Load AI Image Generator class
                 require_once plugin_dir_path(__FILE__) . 'class-ai-image-generator.php';
 
                 // Only generate if provider supports it
                 if (TAICS_AI_Image_Generator::supports_image_generation($ai_provider)) {
-                    // v5.0.0: in Auto mode the article's own model draws the image
+                    // Use a single dedicated image request for Auto and explicit models.
                     $image_model = $args['ai_image']['model'] ?? 'auto';
                     $ai_image_message = ($image_model === 'auto' || $image_model === '')
-                        ? 'Generating image with the article model...'
+                        ? 'Generating AI image...'
                         : 'Generating AI image with ' . $image_model . '...';
 
                     // v5.0.0: honour the user's own description and style choice
@@ -598,11 +657,7 @@ class TAICS_Content_Generator {
                         'image_model' => $image_model,
                         'image_size' => $args['ai_image']['size'] ?? '1024x1024',
                         'image_quality' => $args['ai_image']['quality'] ?? 'standard',
-                        // The model that wrote the article — used by the Auto path.
-                        // NOTE: the selected model lives under ai_settings.ai_model,
-                        // NOT $args['model'] — reading the wrong key silently sent
-                        // every Auto request to the hardcoded fallback model.
-                        'main_model' => $ai_args['model'] ?? ($args['ai_settings']['ai_model'] ?? '')
+
                     );
                     $image_result = TAICS_AI_Image_Generator::generate_image($image_args);
                     $ai_image_message = 'Saving AI image to media library...';
@@ -622,23 +677,28 @@ class TAICS_Content_Generator {
                             $current_user->ID
                         );
                     }
-                    $ai_image_message = 'AI image successfully generated and saved!';
+                    if (!$ai_generated_image_id || is_wp_error($ai_generated_image_id)) {
+                        $ai_generated_image_id = null;
+                        throw new RuntimeException('Could not save the image to the Media Library.');
+                    }
+                    $ai_image_message = 'Featured image saved · ' . ($image_result['model'] ?? $image_model);
                 } else {
                     $ai_image_message = 'Provider ' . $ai_provider . ' does not support image generation - skipping.';
                 }
             } catch (Exception $e) {
                 // Log error but continue - non-blocking
-                $ai_image_message = 'AI image generation failed: ' . $e->getMessage();
+                $ai_image_message = 'AI image generation failed: ' . str_replace($api_key, '[redacted]', $e->getMessage());
                 if (defined('WP_DEBUG') && WP_DEBUG) {
                     // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                    error_log('TAICS AI Image Generation failed: ' . $e->getMessage());
+                    error_log('TAICS ' . $ai_image_message);
                 }
                 // Article generation continues even if image fails
             }
         }
-        // ========== END AI IMAGE GENERATION ==========
-
-        // Insert images and videos into the generated content
+        if ($generate_ai_image) {
+            TAICS_Generation_Progress::step($ai_generated_image_id ? 'illustrated' : 'imageFailed');
+        }
+        TAICS_Generation_Progress::step('layout');
         $content = self::insert_images_into_content($content, $args);
         $content = self::insert_videos_into_content($content, $args);
 
@@ -692,12 +752,22 @@ class TAICS_Content_Generator {
 
         // v4.0.1: Title translation - for video context modes, generate title in selected language
         $title = self::generate_translated_title($args);
+        $args['model'] = $ai_args['model'];
         $post_id = self::create_post($title, $content, $args);
 
         // Attach AI generated image if exists
         if (!empty($ai_generated_image_id)) {
             require_once plugin_dir_path(__FILE__) . 'class-ai-image-generator.php';
-            TAICS_AI_Image_Generator::attach_to_post($ai_generated_image_id, $post_id);
+            try {
+                $attached = TAICS_AI_Image_Generator::attach_to_post($ai_generated_image_id, $post_id);
+            } catch (Throwable $error) {
+                $attached = false;
+            }
+            if (!$attached) {
+                $ai_image_message = 'Image saved to Media Library but could not be set as the featured image.';
+                $ai_generated_image_id = null;
+                TAICS_Generation_Progress::step('imageFailed');
+            }
         }
 
         return array(
@@ -710,6 +780,7 @@ class TAICS_Content_Generator {
             'published'           => $args['publish'] ?? false,
             'provider'            => $provider_name,
             'api_used'            => $provider_name,
+            'model'               => $ai_args['model'],
             'ai_image_message'    => $ai_image_message,
             'ai_image_generated'  => !empty($ai_generated_image_id)
         );
@@ -828,22 +899,24 @@ class TAICS_Content_Generator {
 
         // v6.0.3: Content Rules (headings, guidelines, web sources) are used in
         // every mode whenever the user filled them.
-        if (true) {
-            if (!empty($args['headings'])) {
-                $prompt .= "HEADINGS STRUCTURE (must be followed strictly):\n" . wp_strip_all_tags($args['headings']) . "\n\n";
-            }
-            if (!empty($args['guidelines'])) {
-                $prompt .= "CONTENT GUIDELINES (must be followed strictly):\n" . wp_strip_all_tags($args['guidelines']) . "\n\n";
-            }
-            if (!empty($args['web_sources']) && is_array($args['web_sources'])) {
-                // v6.0.2: the pages are really read now. Before, only the URLs were
-                // put in the prompt; a model cannot open links, so it invented facts.
-                $source_texts = self::fetch_web_sources($args['web_sources']);
-                if (!empty($source_texts)) {
-                    $prompt .= "REFERENCE SOURCES - base the facts of the article on this material, do not invent facts that are not in it:\n\n";
-                    foreach ($source_texts as $source_url => $source_text) {
-                        $prompt .= "SOURCE: {$source_url}\n{$source_text}\n\n";
-                    }
+        if (is_array($args['headings'] ?? null)) {
+            $args['headings'] = implode("\n", array_filter($args['headings'], 'is_string'));
+        }
+        if (!empty($args['headings'])) {
+            $prompt .= "HEADINGS STRUCTURE (must be followed strictly):\n" . wp_strip_all_tags($args['headings']) . "\n\n";
+        }
+        if (!empty($args['guidelines'])) {
+            $prompt .= "CONTENT GUIDELINES (must be followed strictly):\n" . wp_strip_all_tags($args['guidelines']) . "\n\n";
+        }
+        if (!empty($args['web_sources']) && is_array($args['web_sources'])) {
+            // v6.0.2: the pages are really read now. Before, only the URLs were
+            // put in the prompt; a model cannot open links, so it invented facts.
+            TAICS_Generation_Progress::step('sources');
+            $source_texts = self::fetch_web_sources($args['web_sources']);
+            if (!empty($source_texts)) {
+                $prompt .= "REFERENCE SOURCES - base the facts of the article on this material, do not invent facts that are not in it:\n\n";
+                foreach ($source_texts as $source_url => $source_text) {
+                    $prompt .= "SOURCE: {$source_url}\n{$source_text}\n\n";
                 }
             }
         }
@@ -855,6 +928,7 @@ class TAICS_Content_Generator {
         $prompt .= "4. The response must contain ONLY the raw HTML of the article itself. Nothing before it, nothing after it.\n\n";
         $prompt .= "BEGIN ARTICLE:\n";
 
+        TAICS_Generation_Progress::step('text');
         return $prompt;
     }
 
@@ -1343,24 +1417,31 @@ class TAICS_Content_Generator {
      */
     private static function create_post($title, $content, $args) {
         $current_user = wp_get_current_user();
+        self::check_permissions($args);
+        if (trim($title) === '' || trim(wp_strip_all_tags($content)) === '') {
+            throw new RuntimeException('Empty title or article. Nothing was saved.');
+        }
 
         $post_data = array(
             'post_title'   => $title,
             'post_content' => $content,
-            'post_status'  => !empty($args['publish']) ? 'publish' : 'draft',
+            'post_status'  => $args['status'],
             'post_type'    => (!empty($args['type']) && $args['type'] === 'page') ? 'page' : 'post',
             'post_author'  => $current_user->ID,
             'post_category'=> array($args['category'] ?? 1)
         );
 
-        $post_id = wp_insert_post($post_data);
-
-        if (is_wp_error($post_id)) {
-            /* translators: %s is the error message from WordPress when creating a post fails */
-            throw new Exception(sprintf(esc_html__('Failed to create post: %s', 'technodrome-ai-content-assistant'), esc_html($post_id->get_error_message())));
+        if (!empty($args['_job_key'])) {
+            $post_data['meta_input'] = ['_taics_job_key' => $args['_job_key']];
         }
-
+        TAICS_Generation_Progress::step('save');
+        $post_id = wp_insert_post(wp_slash($post_data), true);
+        if (!$post_id || is_wp_error($post_id)) {
+            throw new RuntimeException('Failed to create post. ' . (is_wp_error($post_id) ? $post_id->get_error_message() : ''));
+        }
+        $args['_guard']->release($post_id);
         update_post_meta($post_id, '_taics_generated', '1');
+        update_post_meta($post_id, '_taics_model', $args['model'] ?? '');
         update_post_meta($post_id, '_taics_provider', $args['ai_provider'] ?? '');
         update_post_meta($post_id, '_taics_language', $args['language'] ?? '');
         update_post_meta($post_id, '_taics_tone', $args['tone'] ?? 'professional');
@@ -1381,7 +1462,7 @@ class TAICS_Content_Generator {
         if (!empty($topic)) {
             $title = ucfirst(trim($topic));
             // Clean up special characters
-            $title = preg_replace('/[^\p{L}\p{N}\s\-_]/u', '', $title);
+            $title = sanitize_text_field($title);
             return $title;
         }
         return '';
@@ -1514,40 +1595,7 @@ class TAICS_Content_Generator {
             'video_description' => $args['video_description'] ?? '' // v4.1.5
         );
 
-        // v6.0.3: the chosen model first; when it fails for a model reason
-        // (removed, renamed, empty answer) the next catalog models of the same
-        // provider are tried. Key, credit and network errors are not retried.
-        require_once plugin_dir_path(__FILE__) . 'class-model-manager.php';
-        $first_model = TAICS_Model_Manager::migrate($ai_args['model'], $ai_provider);
-        $models = array_slice(array_values(array_unique(array_filter(array_merge(array($first_model), TAICS_Model_Manager::alternatives($ai_provider, $first_model))))), 0, 3);
-        $content = '';
-        $first_error = null;
-        foreach ($models as $model) {
-            try {
-                $ai_args['model'] = $model;
-                $content = call_user_func([$class, 'generate'], $ai_args);
-                if (!empty($content)) {
-                    break;
-                }
-                throw new Exception('Empty answer from model ' . $model);
-            } catch (Exception $e) {
-                if ($first_error === null) {
-                    $first_error = $e;
-                }
-                $content = '';
-                if (preg_match('/api key|api_key|x-api-key|unauthori|authenticat|401|403|429|quota|billing|credit|insufficient|rate limit|too many requests|network|curl|timed out|timeout/i', $e->getMessage())) {
-                    break;
-                }
-            }
-        }
-        if (empty($content) && $first_error !== null) {
-            /* translators: %s: AI generation error message. */
-            throw new Exception(sprintf(esc_html__('AI generation failed: %s', 'technodrome-ai-content-assistant'), esc_html($first_error->getMessage())));
-        }
-
-        if (empty($content)) {
-            throw new Exception(esc_html__('Failed to generate content from AI provider', 'technodrome-ai-content-assistant'));
-        }
+        $content = self::request_text($class, $ai_provider, $ai_args);
 
         // ========== TEMPLATE PROCESSING FOR SCHEDULED POSTS ==========
 

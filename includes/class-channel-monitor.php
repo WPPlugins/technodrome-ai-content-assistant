@@ -70,6 +70,9 @@ class TAICS_Channel_Monitor {
 
         // Fetch current latest video as BASELINE (we want only future-new videos)
         $baseline_video = self::fetch_latest_video( $channel_url );
+        if (empty($baseline_video['video_id'])) {
+            return ['success' => false, 'message' => 'No baseline video found. Check the channel before starting.'];
+        }
         $baseline_id    = $baseline_video ? ( $baseline_video['video_id'] ?? '' ) : '';
         $baseline_title = $baseline_video ? ( $baseline_video['title'] ?? 'No recent video found' ) : 'No recent video found';
 
@@ -93,7 +96,11 @@ class TAICS_Channel_Monitor {
 
         // Remove any existing cron and reschedule with selected frequency
         wp_clear_scheduled_hook( self::CRON_HOOK );
-        wp_schedule_event( time() + 60, $frequency, self::CRON_HOOK );
+        $scheduled = wp_schedule_event(time() + 60, $frequency, self::CRON_HOOK, [], true);
+        if (!$scheduled || is_wp_error($scheduled)) {
+            delete_option(self::OPTION_KEY);
+            return ['success' => false, 'message' => 'Could not schedule channel monitoring.'];
+        }
 
         return [
             'success'        => true,
@@ -191,7 +198,7 @@ class TAICS_Channel_Monitor {
      */
     private static function get_today_post_count( int $user_id, int $profile_id ): int {
         $query = new WP_Query( [
-            'post_type'      => 'post',
+            'post_type'      => ['post', 'page'],
             'post_status'    => [ 'publish', 'draft', 'pending' ],
             'author'         => $user_id,
             'posts_per_page' => -1,
@@ -214,7 +221,7 @@ class TAICS_Channel_Monitor {
      */
     private static function article_exists_for_video( string $video_id ): bool {
         $query = new WP_Query( [
-            'post_type'      => 'post',
+            'post_type'      => ['post', 'page'],
             'post_status'    => [ 'publish', 'draft', 'pending', 'trash' ],
             'posts_per_page' => 1,
             'fields'         => 'ids',
@@ -229,7 +236,7 @@ class TAICS_Channel_Monitor {
 
     /**
      * Generate an article from video data using the stored profile settings.
-     * Follows the same pattern as TAICS_Scheduler::run_scheduled_generation().
+     * Use the shared publication and duplicate checks for the monitor owner.
      */
     private static function generate_article( array $monitor, array $video ): bool {
         if ( ! class_exists( 'TAICS_Profile_Manager' ) ) {
@@ -239,21 +246,12 @@ class TAICS_Channel_Monitor {
             require_once plugin_dir_path( __FILE__ ) . 'class-content-generator.php';
         }
 
-        // Load the profile settings for this user
-        $profile_manager = new TAICS_Profile_Manager();
-        $profile         = $profile_manager->get_profile( $monitor['profile_id'], $monitor['user_id'] );
-
-        if ( empty( $profile ) ) {
-            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-            error_log( 'TAICS Channel Monitor: Could not load profile ' . $monitor['profile_id'] );
-            return false;
-        }
 
         $video_title = $video['title'] ?? $video['video_title'] ?? 'New Video';
         $video_url   = $video['url']   ?? $video['video_url']   ?? '';
 
         // Build generation args — same structure as the scheduler
-        $generation_args                    = $profile;
+        $generation_args                    = [];
         $generation_args['topic']           = $video_title;
         $generation_args['user_id']         = $monitor['user_id'];
         $generation_args['generation_mode'] = 'ai_with_video_url_context';
@@ -274,58 +272,19 @@ class TAICS_Channel_Monitor {
             $generation_args['video_description'] = sanitize_textarea_field( $video['description'] );
         }
 
-        // Ensure AI provider/key are at top level (same as scheduler pattern)
-        if ( isset( $profile['ai_settings'] ) ) {
-            $generation_args['ai_provider'] = $profile['ai_settings']['ai_provider'] ?? 'demo';
-            $generation_args['api_key']     = $profile['ai_settings']['api_key']     ?? '';
-            $generation_args['ai_model']    = $profile['ai_settings']['ai_model']    ?? '';
-        } else {
-            $generation_args['ai_provider'] = 'demo';
-            $generation_args['api_key']     = '';
-            $generation_args['ai_model']    = '';
-        }
-
-        // Set current user so post gets correct author
-        wp_set_current_user( $monitor['user_id'] );
-
+        $generation_args['active_profile_id'] = $monitor['profile_id'];
+        $generation_args['_job_key'] = hash('sha256', 'video:' . $video['video_id']);
         try {
-            $content = TAICS_Content_Generator::generate_content_only( $generation_args );
-
-            if ( empty( $content ) ) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log( 'TAICS Channel Monitor: AI returned empty content for video: ' . $video_title );
-                return false;
-            }
-
-            $post_status = $monitor['publish'] ? 'publish' : 'draft';
-            $category    = isset( $profile['category'] ) ? intval( $profile['category'] ) : 1;
-
-            $post_id = wp_insert_post( [
-                'post_title'    => sanitize_text_field( $video_title ),
-                'post_content'  => wp_kses_post( $content ),
-                'post_status'   => $post_status,
-                'post_author'   => $monitor['user_id'],
-                'post_category' => [ $category ],
-            ], true );
-
-            if ( is_wp_error( $post_id ) ) {
-                // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-                error_log( 'TAICS Channel Monitor: wp_insert_post failed: ' . $post_id->get_error_message() );
-                return false;
-            }
-
-            // Tag the post for monitoring statistics + duplicate prevention
-            update_post_meta( $post_id, self::META_GENERATED, (string) $monitor['profile_id'] );
-            update_post_meta( $post_id, self::META_VIDEO_ID,   sanitize_text_field( $video['video_id'] ?? '' ) );
-            update_post_meta( $post_id, self::META_CHANNEL,    esc_url_raw( $monitor['channel_url'] ) );
-            update_post_meta( $post_id, '_taics_generated',    '1' );
-            update_post_meta( $post_id, '_taics_provider',     sanitize_text_field( $generation_args['ai_provider'] ) );
-
+            $result = TAICS_Content_Generator::run_as_owner($monitor['user_id'], $generation_args);
+            $post_id = $result['post_id'];
+            update_post_meta($post_id, self::META_GENERATED, (string) $monitor['profile_id']);
+            update_post_meta($post_id, self::META_VIDEO_ID, sanitize_text_field($video['video_id']));
+            update_post_meta($post_id, self::META_CHANNEL, esc_url_raw($monitor['channel_url']));
             return true;
-
-        } catch ( Exception $e ) {
-            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-            error_log( 'TAICS Channel Monitor: Exception during generation: ' . $e->getMessage() );
+        } catch (Throwable $e) {
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                error_log('TAICS Channel Monitor: ' . $e->getMessage());
+            }
             return false;
         }
     }
@@ -357,6 +316,7 @@ class TAICS_Channel_Monitor {
 
         return [
             'active'           => ! empty( $monitor['active'] ),
+            'publish'          => ($monitor['publish'] ?? false) === true,
             'profile_id'       => $monitor['profile_id'] ?? null,
             'channel_url'      => $monitor['channel_url'] ?? '',
             'frequency'        => $monitor['frequency'] ?? 'taics_1hour',

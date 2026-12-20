@@ -1,20 +1,5 @@
 <?php
-/**
- * TAICS Model Manager - central model catalog (single source of truth)
- *
- * Curated text models for articles, newest first, plus one older model that is
- * known to work ("proven") where the provider has one. Last checked 2026-11-29.
- * The Joomla component uses the same list (Helper/ModelCatalog.php).
- *
- * RETIRED maps model IDs that providers shut down to their replacement, so
- * profiles saved with an old ID keep generating instead of failing.
- *
- * With an API key, get_dynamic_models() asks the provider for its live list
- * and keeps text models only, so the list cannot go stale.
- *
- * @package TAICS_Content_Assistant
- * @version 6.0.2
- */
+/** Article models in order of preference. Live checks only narrow this list. */
 
 if (!defined('ABSPATH')) {
     exit;
@@ -22,131 +7,95 @@ if (!defined('ABSPATH')) {
 
 class TAICS_Model_Manager {
 
-    const LAST_CHECKED = '2026-11-29';
+    public const LAST_CHECKED = '2026-12-20';
 
-    private static $models = array(
-        'demo' => array(
-            array('id' => 'enhanced-demo-v2', 'name' => 'Enhanced Demo v2.0'),
-        ),
-        'openai' => array(
-            array('id' => 'gpt-6-luna', 'name' => 'GPT-6 Luna (Recommended, fast)'),
-            array('id' => 'gpt-6-sol', 'name' => 'GPT-6 Sol'),
-            array('id' => 'gpt-6-astra', 'name' => 'GPT-6 Astra (Best quality)'),
-            array('id' => 'gpt-5.6-luna', 'name' => 'GPT-5.6 Luna (Proven)'),
-        ),
-        'anthropic' => array(
-            array('id' => 'claude-sonnet-5-5', 'name' => 'Claude Sonnet 5.5 (Recommended)'),
-            array('id' => 'claude-haiku-5-5', 'name' => 'Claude Haiku 5.5 (Fast, cheapest)'),
-            array('id' => 'claude-opus-5-5', 'name' => 'Claude Opus 5.5 (Best quality)'),
-            array('id' => 'claude-fable-5-2', 'name' => 'Claude Fable 5.2 (Most capable)'),
-            array('id' => 'claude-sonnet-4-6', 'name' => 'Claude Sonnet 4.6 (Proven)'),
-        ),
-        'google' => array(
-            array('id' => 'gemini-3.8-flash', 'name' => 'Gemini 3.8 Flash (Recommended)'),
-            array('id' => 'gemini-4-argon', 'name' => 'Gemini 4 Argon (Newest, best quality)'),
-            array('id' => 'gemini-3.5-flash-lite', 'name' => 'Gemini 3.5 Flash-Lite (Fast, cheapest)'),
-            array('id' => 'gemini-3.6-flash', 'name' => 'Gemini 3.6 Flash (Proven)'),
-        ),
-        'deepseek' => array(
-            array('id' => 'deepseek-flash', 'name' => 'DeepSeek Flash V4.1 (Recommended)'),
-            array('id' => 'deepseek-v4-pro', 'name' => 'DeepSeek V4 Pro (Best quality)'),
-            array('id' => 'deepseek-v4-flash', 'name' => 'DeepSeek V4 Flash (Proven)'),
-        ),
-        'cohere' => array(
-            array('id' => 'command-a-plus-05-2026', 'name' => 'Command A+ (Recommended)'),
-            array('id' => 'command-a-03-2025', 'name' => 'Command A (Proven)'),
-        ),
-        'groq' => array(
-            array('id' => 'openai/gpt-oss-120b', 'name' => 'GPT-OSS 120B (Recommended)'),
-            array('id' => 'openai/gpt-oss-20b', 'name' => 'GPT-OSS 20B (Fast)'),
-        ),
-        'huggingface' => array(
-            array('id' => 'openai/gpt-oss-120b', 'name' => 'GPT-OSS 120B (Recommended)'),
-            array('id' => 'meta-llama/Llama-3.3-70B-Instruct', 'name' => 'Llama 3.3 70B Instruct (Proven)'),
-        ),
-        'together' => array(
-            array('id' => 'openai/gpt-oss-120b', 'name' => 'GPT-OSS 120B (Recommended)'),
-            array('id' => 'meta-llama/Llama-3.3-70B-Instruct-Turbo', 'name' => 'Llama 3.3 70B Turbo (Proven)'),
-        ),
-        'mistral' => array(
-            array('id' => 'mistral-large-latest', 'name' => 'Mistral Large (Recommended, newest)'),
-            array('id' => 'mistral-medium-latest', 'name' => 'Mistral Medium'),
-            array('id' => 'mistral-small-latest', 'name' => 'Mistral Small (Fast, cheapest)'),
-        ),
-        'glm' => array(
-            array('id' => 'glm-5.1', 'name' => 'GLM-5.1 (Recommended)'),
-            array('id' => 'glm-5', 'name' => 'GLM-5'),
-            array('id' => 'glm-4-flash', 'name' => 'GLM-4 Flash (Fast, free tier)'),
-        ),
-    );
+    private static $models = [
+        'demo' => [['id' => 'enhanced-demo-v2', 'name' => 'Enhanced Demo v2.0']],
+        'openai' => [
+            ['id' => 'gpt-6-luna', 'name' => 'GPT-6 Luna (Economy)'],
+            ['id' => 'gpt-5.6-luna', 'name' => 'GPT-5.6 Luna (Earlier version)'],
+        ],
+        'anthropic' => [
+            ['id' => 'claude-haiku-5-5', 'name' => 'Claude Haiku 5.5 (Economy)'],
+            ['id' => 'claude-sonnet-5-5', 'name' => 'Claude Sonnet 5.5 (Higher cost)'],
+        ],
+        'google' => [
+            ['id' => 'gemini-3.5-flash-lite', 'name' => 'Gemini 3.5 Flash-Lite (Economy)'],
+            ['id' => 'gemini-3.6-flash', 'name' => 'Gemini 3.6 Flash'],
+            ['id' => 'gemini-3.8-flash', 'name' => 'Gemini 3.8 Flash'],
+        ],
+        'deepseek' => [
+            ['id' => 'deepseek-flash', 'name' => 'DeepSeek Flash'],
+        ],
+        'cohere' => [
+            ['id' => 'command-r7b-12-2024', 'name' => 'Command R7B (Economy, 4k output)'],
+            ['id' => 'command-a-03-2025', 'name' => 'Command A (Multilingual, higher cost)'],
+        ],
+        'groq' => [
+            ['id' => 'openai/gpt-oss-20b', 'name' => 'GPT-OSS 20B'],
+            ['id' => 'openai/gpt-oss-120b', 'name' => 'GPT-OSS 120B (Higher cost)'],
+        ],
+        'huggingface' => [
+            ['id' => 'openai/gpt-oss-20b', 'name' => 'GPT-OSS 20B (Check routing price)'],
+            ['id' => 'openai/gpt-oss-120b', 'name' => 'GPT-OSS 120B (Check routing price)'],
+        ],
+        'together' => [
+            ['id' => 'deepseek-ai/DeepSeek-V4.1-Flash-1017', 'name' => 'DeepSeek V4.1 Flash 1017'],
+        ],
+        'mistral' => [
+            ['id' => 'mistral-small-latest', 'name' => 'Mistral Small'],
+        ],
+    ];
 
-    /** Model IDs that are not offered any more => replacement. */
-    private static $retired = array(
-        'gpt-4o' => 'gpt-6-luna',
-        'gpt-4o-mini' => 'gpt-6-luna',
-        'gpt-5.6-terra' => 'gpt-6-luna',
-        'gpt-5.6-sol' => 'gpt-6-sol',
-        'gpt-5.5' => 'gpt-6-luna',
-        'gpt-5.4' => 'gpt-6-luna',
-        'gpt-5.4-mini' => 'gpt-6-luna',
-        'deepseek-chat' => 'deepseek-flash',
-        'deepseek-reasoner' => 'deepseek-v4-pro',
-        'gemini-3.5-flash' => 'gemini-3.8-flash',
-        'gemini-3.7-flash' => 'gemini-3.8-flash',
-        'gemini-3-pro-preview' => 'gemini-4-argon',
-        'gemini-3.1-pro-preview' => 'gemini-4-argon',
-        'gemini-2.5-pro' => 'gemini-3.8-flash',
-        'gemini-2.5-flash' => 'gemini-3.8-flash',
-        'gemini-3.1-flash-lite' => 'gemini-3.5-flash-lite',
-        'llama-3.3-70b-versatile' => 'openai/gpt-oss-120b',
-        'llama-3.1-8b-instant' => 'openai/gpt-oss-20b',
-        'mixtral-8x7b-32768' => 'openai/gpt-oss-20b',
-        'mistral-large-2512' => 'mistral-large-latest',
-        'mistral-large-2411' => 'mistral-large-latest',
-        'ministral-14b-2512' => 'mistral-small-latest',
-        'grok-3' => 'grok-4.7',
-        'grok-4-0709' => 'grok-4.7',
-        'grok-4-fast' => 'grok-4.7',
-        'grok-4-fast-non-reasoning' => 'grok-4.7',
-        'grok-4-1-fast' => 'grok-4.7',
-        'command-r-plus' => 'command-a-plus-05-2026',
-        'command-r' => 'command-a-plus-05-2026',
-        'command-r-plus-08-2024' => 'command-a-plus-05-2026',
-        'claude-opus-5' => 'claude-opus-5-5',
-        'claude-sonnet-5' => 'claude-sonnet-5-5',
-        'claude-fable-5' => 'claude-fable-5-2',
-        'claude-opus-4-8' => 'claude-opus-5-5',
-        'claude-haiku-4-5-20251001' => 'claude-haiku-5-5',
-        'moonshotai/Kimi-K2.5' => 'openai/gpt-oss-120b',
-        'Qwen/Qwen3.7-Max' => 'openai/gpt-oss-120b',
-        'mistralai/Mistral-7B-Instruct-v0.3' => 'openai/gpt-oss-120b',
-        'HuggingFaceH4/zephyr-7b-beta' => 'openai/gpt-oss-120b',
-        'glm-5-turbo' => 'glm-5.1',
-    );
+    private const LEGACY = [
+        'huggingface' => ['meta-llama/Llama-3.3-70B-Instruct', 'mistralai/Mistral-7B-Instruct-v0.3', 'HuggingFaceH4/zephyr-7b-beta'],
+        'openai' => [
+            'gpt-4-turbo-2024-04-09', 'gpt-4o', 'gpt-4o-mini', 'gpt-4.1',
+            'gpt-4.1-mini', 'gpt-5.2', 'gpt-5.4-mini', 'gpt-5.4',
+            'gpt-5.5', 'gpt-5.6-terra', 'gpt-5.6-sol', 'gpt-6-sol',
+            'gpt-6-astra',
+        ],
+        'anthropic' => [
+            'claude-3-5-sonnet-20241022', 'claude-3-5-haiku-20241022', 'claude-3-haiku-20240307', 'claude-3-sonnet-20240229',
+            'claude-3-opus-20240229', 'claude-opus-4-7', 'claude-opus-4-8', 'claude-opus-5',
+            'claude-sonnet-5', 'claude-fable-5', 'claude-haiku-4-5-20251001', 'claude-sonnet-4-7',
+            'claude-sonnet-4-6', 'claude-opus-5-5', 'claude-fable-5-2',
+        ],
+        'google' => [
+            'gemini-pro', 'gemini-2.0-flash-001', 'gemini-2.0-flash', 'gemini-2.0-pro',
+            'gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash',
+            'gemini-3.7-flash', 'gemini-3-pro-preview', 'gemini-3.1-pro-preview', 'gemini-4-argon',
+        ],
+        'deepseek' => [
+            'deepseek-chat', 'deepseek-v3', 'deepseek-v3.2', 'deepseek-reasoner',
+            'deepseek-v4-flash', 'deepseek-v4-pro',
+        ],
+        'cohere' => [
+            'command-r', 'command-r-plus', 'command-r-plus-08-2024', 'command-a-plus-05-2026',
+            'command-light', 'command-nightly',
+        ],
+        'groq' => [
+            'llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'mixtral-8x7b-32768',
+        ],
+        'mistral' => [
+            'mistral-large-2512', 'mistral-large-2411', 'ministral-14b-2512', 'mistral-large-latest',
+            'mistral-medium-latest',
+        ],
+        'together' => [
+            'openai/gpt-oss-120b', 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
+        ],
+    ];
 
-    /**
-     * Curated catalog only. The provider's full list holds hundreds of old,
-     * image, audio and code models that cannot write an article.
-     */
+    /** Never escalate to a premium model or switch inference routers. */
+    public static function alternatives(string $provider, string $model): array
+    {
+        $default = self::default_model($provider);
+        return $default !== '' && $default !== $model
+            && in_array($provider, ['openai', 'google', 'anthropic', 'cohere', 'groq'], true)
+            ? [$default] : [];
+    }
     public static function get_models($provider, $api_key = '', $force_refresh = false) {
         return self::get_hardcoded_models($provider);
-    }
-
-    /** Other catalog models of the provider, tried when the chosen one fails. */
-    public static function alternatives($provider, $model) {
-        $ids = array();
-        foreach (self::get_hardcoded_models($provider) as $row) {
-            $ids[] = $row['id'];
-        }
-        $proven = array_pop($ids);
-        array_unshift($ids, $proven);
-        $out = array();
-        foreach ($ids as $id) {
-            if ($id !== null && $id !== $model) {
-                $out[] = $id;
-            }
-        }
-        return $out;
     }
 
     public static function get_hardcoded_models($provider) {
@@ -158,14 +107,17 @@ class TAICS_Model_Manager {
     }
 
     /**
-     * Replacement for a retired model ID; any other ID is returned unchanged (v6.0.2).
+     * Validate the selected model against its provider before generation.
      */
     public static function migrate($model, $provider = '') {
         $model = trim((string) $model);
-        if ($model === '' && $provider !== '') {
+        if ($provider === '' || in_array($model, array_column(self::get_hardcoded_models($provider), 'id'), true)) {
+            return $model;
+        }
+        if (self::default_model($provider) && ($model === '' || in_array($model, self::LEGACY[$provider] ?? [], true))) {
             return self::default_model($provider);
         }
-        return isset(self::$retired[$model]) ? self::$retired[$model] : $model;
+        throw new RuntimeException('Select and save a supported article model for this provider.');
     }
 
     public static function clear_cache($provider = null) {
@@ -210,15 +162,15 @@ class TAICS_Model_Manager {
             'huggingface' => array('https://router.huggingface.co/v1/models', $bearer),
             'glm' => array('https://open.bigmodel.cn/api/paas/v4/models', $bearer),
         );
-        if (empty($configs[$provider])) {
-            return self::get_hardcoded_models($provider);
+        if (empty($configs[$provider]) || empty(self::$models[$provider])) {
+            throw new RuntimeException('Unsupported provider.');
         }
 
         try {
             $response = TAICS_HTTP_Transport::get($configs[$provider][0], $configs[$provider][1], 20);
             $data = TAICS_HTTP_Transport::decode_json_response($response, ucfirst($provider));
         } catch (Exception $e) {
-            return self::get_hardcoded_models($provider);
+            throw new RuntimeException('Could not verify the provider catalog. Check your API key and model access.');
         }
 
         $items = array();
@@ -246,9 +198,7 @@ class TAICS_Model_Manager {
                 $ids[$id] = true;
             }
         }
-        if (empty($ids)) {
-            return self::get_hardcoded_models($provider);
-        }
+
 
         $models = array();
         foreach (self::get_hardcoded_models($provider) as $curated) {
@@ -256,11 +206,6 @@ class TAICS_Model_Manager {
                 $models[] = $curated;
                 unset($ids[$curated['id']]);
             }
-        }
-        $others = array_keys($ids);
-        sort($others, SORT_NATURAL | SORT_FLAG_CASE);
-        foreach ($others as $id) {
-            $models[] = array('id' => $id, 'name' => $id);
         }
 
         return $models;

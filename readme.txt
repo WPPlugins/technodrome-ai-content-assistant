@@ -2,59 +2,80 @@
 Contributors: technodrome
 Tags: ai, content, generator, openai, claude
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 6.0.3
+Stable tag: 6.0.4
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Generate high-quality AI content with curated article-first AI providers, custom profiles, templates, and content rules.
+Generate articles in WordPress with saved profiles, content rules, optional AI images and a reviewable generation log.
 
 == Description ==
 
-Technodrome AI Content Assistant is a powerful WordPress plugin that enables you to generate high-quality AI-powered content using curated article-first AI providers including OpenAI (GPT), Anthropic (Claude), Google (Gemini), DeepSeek, Cohere, Together AI, and Mistral AI.
+Start with a local Demo draft or choose an article model from OpenAI, Anthropic, Google, DeepSeek, Cohere, Groq, Hugging Face, Together AI or Mistral. External providers require your own account and may charge separately for text and images.
 
-### Key Features
+= Write and review =
 
-*   **Curated AI Providers**: Choose from a smaller article-first provider lineup with carefully shortlisted text models
-*   **Profile System**: Save and manage multiple content generation profiles with custom settings
-*   **Layout Templates**: 6 professional templates with drag-and-drop builder for custom layouts
-*   **Content Rules**: Create custom rules for headings, guidelines, and writing style
-*   **40+ Languages**: Generate content in any language with native-quality output
-*   **Article-Only Model Catalog**: Avoid confusing image, audio, reasoning-only, deprecated, and code-first model clutter
-*   **AutoSave Revolution**: Automatic profile saving and content history
+* Choose a profile, title, category, language, tone and target length. AI mode uses the headings, guidelines and web sources entered in Content Rules.
+* Choose a layout in Layout Templates. Existing layout photos are independent of AI Image. Premium options include video context and Custom Builder.
+* The Generate Content button shows the active step and elapsed time. Expand Generation log to review the server steps. Warnings and errors remain visible until dismissed or replaced by a new run.
+* Publish starts OFF. Manual generation creates a draft unless you turn it on. Check the returned post ID and actual status in History and the WordPress editor.
+* Publish and AI Image reset after an individual attempt. Switching profiles also clears these choices. Existing schedules and channel monitors keep their own publication settings.
 
-### NEW in v4.0.0 - AI + Video Context Generation
+= Images and models =
 
-*   **AI + Video URL Context (PREMIUM)**: Generate articles from single video URLs (YouTube, Vimeo, TikTok)
-*   **AI + Video Channel Context (PREMIUM)**: Generate articles from entire video channels
-*   **Video Slot Transformation**: Smart slot locking based on selected generation mode
-*   **Compact Notification**: Clear UI feedback when video context mode is active
+Choose OpenAI or Google and turn AI Image ON for the current article. In Content Rules, set an image description and style. OpenAI also offers image model, resolution and quality controls. Auto uses GPT Image 2.6 Flare for OpenAI and Gemini 3.1 Flash Image for Google. A successful image is saved to the Media Library and set as the featured image. If the image fails, the article may still be saved or published. Check the warning before trying again.
+
+Check Model compares the selected model with the provider's list. It does not generate sample text. If a provider explicitly reports a missing model, some services allow one alternative from the same provider. A billing error, timeout or incomplete response does not trigger a second generation attempt.
+
+= Automation =
+
+Bulk generation accepts one topic per line. Review the number of unique titles, profile, model and publication state before confirming. Keep the page open. Pause and Cancel affect the next items. Requests already sent can finish.
+
+Schedule Publishing uses the site time zone and a separate Draft, Pending Review or Publish choice. It uses Action Scheduler when available and WP-Cron otherwise. Check scheduled work after changing a profile or site time zone. A channel monitor checks for new video metadata after activation. Review the monitor's own publication status.
 
 == Installation ==
 
-1.  Upload the plugin files to the `/wp-content/plugins/technodrome-ai-content-assistant` directory, or install the plugin through the WordPress plugins screen directly.
-2.  Activate the plugin through the 'Plugins' screen in WordPress.
-3.  Configure your AI provider API keys in the plugin settings.
-4.  Start generating AI content!
+1. Back up the site and database before upgrading. Keep the installed plugin in place for an update. Uninstalling removes plugin settings and scheduled work.
+2. Install the plugin from the WordPress Plugins screen or place the plugin directory under /wp-content/plugins/technodrome-ai-content-assistant/. Activate it.
+3. Open AI Content in the administrator menu. Refresh the page after an update and wait for the profile to load.
+4. Select Demo, enter a title and keep both switches OFF. Click Generate Content once. Verify the draft ID in Posts.
+5. Choose your provider and model, enter your own API key, wait for autosave and use Check Model. Review a short draft before enabling publication or automation.
+
+== Frequently Asked Questions ==
+
+= What should I do after a timeout? =
+
+Check History and Posts before retrying. The server may have saved an article even if the browser lost the response. The same successful request ID is protected for 24 hours. The same topic for the same user and profile is also protected for 60 seconds after success. Use the editor to change the existing post's status.
+
+= Why is the current step not changing? =
+
+Live updates depend on the server accepting a status request while generation runs. The timer can continue while a request is waiting. Check the final log and the provider's error message. Remove credentials and private content from support screenshots.
+
+= Why did a scheduled post not appear? =
+
+Check the site time zone, saved profile, author's permissions and cron runner. A failed generation does not create a placeholder draft. A successful Pending Review article is not public.
 
 == External services ==
 
 This plugin connects to outside services only when you use a feature that needs them. Nothing is sent when the plugin is only installed.
 
 = AI providers (article text and images) =
-When you click Generate (or a scheduled or channel article runs), the article prompt you set up (topic, language, tone, content rules, the text of your web sources) is sent with your own API key to the provider selected in the profile. The provider returns the article text or image. Only the provider you selected is contacted.
+When you click Generate (or a scheduled or channel article runs), the article prompt you set up (topic, language, tone, content rules, the text of your web sources) is sent with your own API key to the provider selected in the profile. The provider returns the article text or image. The plugin sends the generation request to the selected provider.
+
+Clicking Check Model requests the provider's model list with your key. This does not generate an article. A listing does not guarantee access to inference or sufficient credit.
+
+AI Image starts off. Turn it on for one article if you want a separately billed image request. Bulk, scheduled and channel generation do not request AI images. Existing layout images are independent of this switch.
 
 * OpenAI - https://api.openai.com - [Terms](https://openai.com/policies/terms-of-use) - [Privacy](https://openai.com/policies/privacy-policy)
 * Anthropic (Claude) - https://api.anthropic.com - [Terms](https://www.anthropic.com/legal/commercial-terms) - [Privacy](https://www.anthropic.com/legal/privacy)
 * Google (Gemini) - https://generativelanguage.googleapis.com - [Terms](https://ai.google.dev/gemini-api/terms) - [Privacy](https://policies.google.com/privacy)
 * DeepSeek - https://api.deepseek.com - [Terms](https://platform.deepseek.com/downloads/DeepSeek%20Open%20Platform%20Terms%20of%20Service.html) - [Privacy](https://platform.deepseek.com/downloads/DeepSeek%20Privacy%20Policy.html)
-* Cohere - https://api.cohere.ai - [Terms](https://cohere.com/terms-of-use) - [Privacy](https://cohere.com/privacy)
+* Cohere - https://api.cohere.com - [Terms](https://cohere.com/terms-of-use) - [Privacy](https://cohere.com/privacy)
 * Groq - https://api.groq.com - [Terms](https://groq.com/terms-of-use/) - [Privacy](https://groq.com/privacy-policy/)
 * Together AI - https://api.together.xyz - [Terms](https://www.together.ai/terms-of-service) - [Privacy](https://www.together.ai/privacy)
 * Mistral AI - https://api.mistral.ai - [Terms](https://mistral.ai/terms) - [Privacy](https://mistral.ai/terms#privacy-policy)
-* Hugging Face - https://huggingface.co - [Terms](https://huggingface.co/terms-of-service) - [Privacy](https://huggingface.co/privacy)
-* Zhipu GLM - https://open.bigmodel.cn - [Terms and privacy](https://open.bigmodel.cn/)
+* Hugging Face - https://router.huggingface.co - [Terms](https://huggingface.co/terms-of-service) - [Privacy](https://huggingface.co/privacy)
 
 = Web sources =
 When a profile has web sources in Content Rules, the plugin downloads those pages (only the addresses you entered) to give the AI real material to write from.
@@ -63,9 +84,18 @@ When a profile has web sources in Content Rules, the plugin downloads those page
 When you add a video URL or subscribe to a channel, the plugin asks the platform for the public video title, author and thumbnail (YouTube, Vimeo, TikTok, Instagram, X/Twitter, Dailymotion, Rumble, Bilibili, or noembed.com as a fallback). Generated articles can embed the video player of that platform, which then loads in your visitors' browsers.
 
 = Technodrome license server =
-Only when you enter a license key: the key, your site domain, site name, site URL and the plugin version are sent to https://technodrome.nasrpskom.com to check the license. The answer is cached on your site. [Terms and privacy](https://technodrome.nasrpskom.com/)
+When a license is activated or revalidated, the key, your site domain, site name, site URL and the plugin version are sent to https://technodrome.nasrpskom.com to check the license. The answer is cached on your site. [Terms and privacy](https://technodrome.nasrpskom.com/)
 
 == Changelog ==
+
+= 6.0.4 (2026-12-20) =
+* Publish starts off. The result shows the status saved by WordPress and the article ID.
+* A generation popup shows elapsed time, server progress, model changes and errors. Image errors leave the article intact.
+* Duplicate requests, overlapping runs, repeated bulk topics and duplicate scheduled jobs are checked before the AI call.
+* Scheduled articles are created only after generation succeeds. Draft, pending review and publish are distinct choices.
+* Article models are filtered by provider. No automatic retry after a timeout, billing error or incomplete response.
+* Headings saved as lists are passed to the model in order.
+* History pagination no longer repeats the first page. Mobile footer controls fit on narrow screens.
 
 = 6.0.3 (2026-11-29) =
 *   **AI MODELS**: newest text models (GPT-6, Gemini 3.8 Flash / Gemini 4 Argon, Claude 5.5, DeepSeek Flash V4.1, Command A+, Mistral Large) plus one proven model per provider; the proven model is tried automatically when the chosen one fails.
@@ -230,6 +260,9 @@ Only when you enter a license key: the key, your site domain, site name, site UR
 
 == Upgrade Notice ==
 
+= 6.0.4 =
+Review the selected model and any existing scheduled or channel jobs. Publish and AI Image reset for each manual run. Existing scheduled statuses and monitor settings are preserved.
+
 = 4.0.4 =
 Video slot renaming and UNDER CONSTRUCTION overlay for video context modes.
 
@@ -267,5 +300,3 @@ OpenAI (GPT), Anthropic (Claude), Google (Gemini), DeepSeek, Cohere, Together AI
 == License ==
 
 This plugin is licensed under GPL v2 or later. See LICENSE file for details.
-
-

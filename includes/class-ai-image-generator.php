@@ -3,9 +3,7 @@
  * AI Image Generator Service Class
  *
  * Centralized service for AI image generation across all providers.
- * v5.0.0: routes Auto mode to the article's own model (OpenAI Responses API
- * image tool, or Gemini native image output) and handles WordPress Media
- * Library integration and featured image attachment.
+ * Saves one requested image in the Media Library and sets the featured image.
  *
  * @package TAICS_Content_Assistant
  * @version 5.0.0
@@ -24,8 +22,7 @@ class TAICS_AI_Image_Generator {
      *     @type string $prompt      The image generation prompt
      *     @type string $provider    The AI provider ('openai' or 'google')
      *     @type string $api_key     The API key for the provider
-     *     @type string $image_model The image model, or 'auto' for the article's model
-     *     @type string $main_model  The model that wrote the article (Auto mode)
+     *     @type string $image_model Explicit image model or the provider's auto setting
      * }
      * @return array {
      *     @type string $url            Temporary URL of the generated image, if any
@@ -73,19 +70,7 @@ class TAICS_AI_Image_Generator {
         return in_array($provider, $supported_providers, true);
     }
 
-    /**
-     * Build the final image prompt from the user's description, the article
-     * topic and the chosen style.
-     *
-     * v5.0.0: in Auto mode this prompt is handed to the same model that just
-     * wrote the article, so it can be an instruction rather than a full
-     * standalone description.
-     *
-     * @param string $topic       Article topic.
-     * @param string $description Optional user instruction from the dashboard.
-     * @param string $style       Style key from the Style dropdown.
-     * @return string The prompt to send.
-     */
+
     /**
      * What is the image actually about?
      *

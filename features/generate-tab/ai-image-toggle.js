@@ -21,8 +21,12 @@
          * Initialize the AI Image toggle module
          */
         init: function() {
+            if (this.initialized) return;
+            this.initialized = true;
             this.bindEvents();
-            this.syncOptionsVisibility();
+            $(window).on('pageshow.taicsImage', () => this.resetOnProfileLoad());
+            $('#taics-ai-provider').on('change.taicsImage', () => this.resetOnProfileLoad());
+            this.resetOnProfileLoad();
             // DO NOT loadInitialState() here - it causes race condition with profile loading
             // Toggle state will be set by syncWithProfileData() after profile loads
         },
@@ -47,19 +51,13 @@
             });
 
             // Accessibility: Space/Enter key support
-            $('#taics-ai-image-toggle').on('keydown', function(e) {
-                if (e.key === ' ' || e.key === 'Enter') {
-                    e.preventDefault();
-                    if (!$(this).prop('disabled')) {
-                        self.toggleImage(e);
-                    }
-                }
-            });
+
 
             // v5.0.0: the option fields are part of the profile too. Event delegation
             // is used because these live in another tab that may render later.
             $(document).on('change input', self.OPTION_SELECTOR, function() {
                 self.syncQualityVisibility();
+                self.updateToggleUI();
                 $(document).trigger('taics_ai_image_toggled.autosave', [self.isImageEnabled]);
             });
 
@@ -105,7 +103,8 @@
          */
         syncQualityVisibility: function() {
             const provider = $('#taics-ai-provider').val() || '';
-            const supportsQuality = (provider === 'openai' || provider === 'google');
+            const supportsQuality = provider === 'openai';
+            $('#taics-ai-image-size').closest('.taics-ai-image-row').toggle(supportsQuality);
 
             $('#taics-ai-image-quality').closest('.taics-ai-image-row').toggle(supportsQuality);
 
@@ -139,7 +138,7 @@
             this.syncOptionsVisibility();
 
             // AUTOSAVE REVOLUCIJA: Triggeruj autosave event umesto localStorage
-            $(document).trigger('taics_ai_image_toggled.autosave', [this.isImageEnabled]);
+
 
             // Trigger custom event for other modules to listen
             $(document).trigger('taics:ai-image-toggled', [this.isImageEnabled]);
@@ -148,30 +147,21 @@
         /**
          * Update toggle button UI
          */
+        imageModel: function() {
+            if ($('#taics-ai-provider').val() === 'google') return 'Gemini 3.1 Flash Image';
+            const model = $('#taics-ai-image-model').val();
+            return !model || model === 'auto' ? 'gpt-image-2.6-flare' : model;
+        },
+
         updateToggleUI: function() {
+            const on = this.isImageEnabled;
             const $toggle = $('#taics-ai-image-toggle');
-            // v5.0.0: the YES/NO label sits in the caption next to the switch
-            const $statusText = $toggle.closest('.taics-model-image-line').find('.taics-toggle-status');
-
-            if (this.isImageEnabled) {
-                // ON state
-                $toggle
-                    .removeClass('taics-toggle-off')
-                    .addClass('taics-toggle-on')
-                    .attr('data-state', 'on')
-                    .attr('aria-checked', 'true');
-
-                $statusText.text('YES').css('color', '#28a745');
-            } else {
-                // OFF state
-                $toggle
-                    .removeClass('taics-toggle-on')
-                    .addClass('taics-toggle-off')
-                    .attr('data-state', 'off')
-                    .attr('aria-checked', 'false');
-
-                $statusText.text('NO').css('color', '#6c757d');
-            }
+            $toggle.toggleClass('taics-toggle-on', on).toggleClass('taics-toggle-off', !on)
+                .attr('data-state', on ? 'on' : 'off').attr('aria-checked', String(on));
+            $toggle.siblings('.taics-ai-image-caption').find('.taics-toggle-status').text(on ? 'ON' : 'OFF');
+            $('#taics-image-note').text($toggle.prop('disabled')
+                ? 'AI images are available with OpenAI or Google.'
+                : (on ? 'One image · ' + this.imageModel() + ' · API charges may apply.' : 'Text only · No AI image request.'));
         },
 
         /**
@@ -179,6 +169,7 @@
          * Called by profile-buttons.js when loading profile data
          */
         loadFromProfile: function(profileData) {
+            $('#taics-ai-image-prompt').val('');
             if (!profileData || !profileData.ai_image) {
                 // Default to OFF if no profile data
                 this.isImageEnabled = false;
@@ -187,12 +178,12 @@
                 return;
             }
 
-            const aiImageEnabled = profileData.ai_image.enabled || false;
-            this.isImageEnabled = aiImageEnabled;
+            this.isImageEnabled = false;
             this.updateToggleUI();
 
             // v5.0.0: restore the saved model/resolution/quality/style/description
             this.applyOptions(profileData.ai_image);
+            this.updateToggleUI();
             this.syncOptionsVisibility();
         },
 
@@ -209,8 +200,8 @@
             }
 
             const fields = {
-                '#taics-ai-image-prompt': aiImage.prompt,
-                '#taics-ai-image-model': aiImage.model,
+                '#taics-ai-image-prompt': '',
+                '#taics-ai-image-model': ['gpt-image-2', 'gpt-image-2.5-flare', 'gpt-image-2.6-flare'].includes(aiImage.model) ? aiImage.model : 'auto',
                 '#taics-ai-image-size': aiImage.size,
                 '#taics-ai-image-quality': aiImage.quality,
                 '#taics-ai-image-style': aiImage.style
@@ -254,9 +245,8 @@
         getValue: function() {
             // v5.0.0: the profile now carries the full image configuration
             return $.extend({
-                enabled: this.isImageEnabled,
-                count: 1  // Default to 1 image
-            }, this.getOptions());
+                enabled: false, count: 1
+            }, this.getOptions(), {prompt: ''});
         },
 
         /**
@@ -268,15 +258,11 @@
             }
 
             // Extract enabled state from the object
-            const enabled = aiImageData.enabled === true;
-
-            if (this.isImageEnabled !== enabled) {
-                this.isImageEnabled = enabled;
-                this.updateToggleUI();
-            }
+            this.resetOnProfileLoad();
 
             // v5.0.0: restore the option fields alongside the toggle state
             this.applyOptions(aiImageData);
+            this.updateToggleUI();
             this.syncOptionsVisibility();
         },
 
@@ -317,6 +303,7 @@
          */
         enableToggle: function() {
             $('#taics-ai-image-toggle').prop('disabled', false);
+            this.updateToggleUI();
         },
 
         /**
@@ -324,6 +311,7 @@
          */
         disableToggle: function() {
             $('#taics-ai-image-toggle').prop('disabled', true);
+            this.updateToggleUI();
 
             // Reset to OFF when disabled
             if (this.isImageEnabled) {
@@ -337,6 +325,9 @@
          * Cleanup and destroy
          */
         cleanup: function() {
+            this.initialized = false;
+            $(window).off('.taicsImage');
+            $('#taics-ai-provider').off('.taicsImage');
             $('#taics-ai-image-toggle').off('click keydown');
             $(document).off('change input', this.OPTION_SELECTOR);
         }

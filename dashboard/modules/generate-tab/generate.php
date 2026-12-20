@@ -11,17 +11,7 @@ $taics_user_id = $taics_current_user->ID;
 // v6.0.1: the connection status (traffic light) moved here from the footer.
 // Same config as footer.php so the first paint matches; api-status.js keeps it
 // updated live afterwards.
-$taics_api_status_meta = get_user_meta($taics_user_id, 'taics_api_status', true);
-$taics_api_status = !empty($taics_api_status_meta) ? $taics_api_status_meta : 'ready';
-$taics_status_config = array(
-    'ready'        => array('text' => __('Google Ready', 'technodrome-ai-content-assistant'), 'color' => 'green'),
-    'connected'    => array('text' => __('Connected', 'technodrome-ai-content-assistant'), 'color' => 'green'),
-    'connecting'   => array('text' => __('Connecting...', 'technodrome-ai-content-assistant'), 'color' => 'yellow'),
-    'demo'         => array('text' => __('Demo Mode', 'technodrome-ai-content-assistant'), 'color' => 'yellow'),
-    'error'        => array('text' => __('Connection Failed', 'technodrome-ai-content-assistant'), 'color' => 'red'),
-    'disconnected' => array('text' => __('Disconnected', 'technodrome-ai-content-assistant'), 'color' => 'red'),
-);
-$taics_current_status = $taics_status_config[$taics_api_status] ?? $taics_status_config['ready'];
+$taics_current_status = ['text' => __('Loading profile…', 'technodrome-ai-content-assistant'), 'color' => 'yellow'];
 
 // Use variables from dashboard scope or create fallbacks
 if (!isset($taics_categories)) {
@@ -395,7 +385,7 @@ foreach ($taics_languages as $taics_lang) {
                              quality and style are set in the Content Rules tab. -->
                         <button type="button"
                                 class="taics-toggle-switch taics-toggle-off taics-image-unavailable"
-                                id="taics-ai-image-toggle"
+                                id="taics-ai-image-toggle" role="switch" aria-checked="false" aria-describedby="taics-image-note"
                                 data-state="off"
                                 disabled
                                 aria-label="<?php esc_attr_e('Toggle AI Image Generation', 'technodrome-ai-content-assistant'); ?>">
@@ -404,10 +394,11 @@ foreach ($taics_languages as $taics_lang) {
 
                         <span class="taics-ai-image-caption">
                             🎨 <?php esc_html_e('AI IMAGE', 'technodrome-ai-content-assistant'); ?>
-                            <span class="taics-toggle-status">NO</span>
+                            <span class="taics-toggle-status">OFF</span>
                         </span>
 
                         </div><!-- /taics-model-image-line -->
+                        <small id="taics-image-note" aria-live="polite"></small>
                     </div>
                 </div>
 
@@ -418,7 +409,7 @@ foreach ($taics_languages as $taics_lang) {
                 <div class="taics-settings-row taics-full-width taics-provider-status-row">
                     <button
                         class="taics-api-status-btn taics-api-status-<?php echo esc_attr($taics_current_status['color']); ?>"
-                        id="taics-api-status-btn"
+                        id="taics-api-status-btn" type="button"
                         title="<?php esc_attr_e('AI Provider Connection Status - Click to refresh', 'technodrome-ai-content-assistant'); ?>">
                         <span class="taics-status-dot taics-status-dot-<?php echo esc_attr($taics_current_status['color']); ?>" id="taics-status-dot"></span>
                         <span class="taics-status-text" id="taics-status-text">

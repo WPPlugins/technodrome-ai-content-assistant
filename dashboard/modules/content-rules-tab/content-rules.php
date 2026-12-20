@@ -114,7 +114,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         <span class="taics-ai-image-title">
                             🎨
                             <?php esc_html_e('AI Image Generation', 'technodrome-ai-content-assistant'); ?>
-                            <span class="taics-free-badge">FREE</span>
+                            <span class="taics-free-badge">API costs apply</span>
                         </span>
                         <span class="taics-ai-image-state" id="taics-ai-image-state">OFF</span>
                     </div>
@@ -148,14 +148,13 @@ if ( ! defined( 'ABSPATH' ) ) {
                                 <?php esc_html_e('Image Model', 'technodrome-ai-content-assistant'); ?>
                             </label>
                             <select id="taics-ai-image-model" class="taics-field">
-                                <!-- v5.0.0: AUTO uses the same model that writes the article -->
-                                <option value="auto" selected><?php esc_html_e('Auto — use main AI model', 'technodrome-ai-content-assistant'); ?></option>
-                                <option value="gpt-image-2"><?php esc_html_e('GPT Image 2 (Best quality)', 'technodrome-ai-content-assistant'); ?></option>
-                                <option value="gpt-image-1"><?php esc_html_e('GPT Image 1', 'technodrome-ai-content-assistant'); ?></option>
-                                <option value="gpt-image-1.5"><?php esc_html_e('GPT Image 1.5', 'technodrome-ai-content-assistant'); ?></option>
+                                <option value="auto" selected><?php esc_html_e('Auto — Flare or Gemini Flash Image', 'technodrome-ai-content-assistant'); ?></option>
+                                <option value="gpt-image-2.6-flare">GPT Image 2.6 Flare</option>
+                                <option value="gpt-image-2.5-flare">GPT Image 2.5 Flare</option>
+                                <option value="gpt-image-2">GPT Image 2 (legacy)</option>
                             </select>
                             <small class="taics-field-help">
-                                <?php esc_html_e('Auto = one call, image matches the article context', 'technodrome-ai-content-assistant'); ?>
+                                <?php esc_html_e('Auto uses GPT Image 2.6 Flare for OpenAI or Gemini 3.1 Flash Image for Google.', 'technodrome-ai-content-assistant'); ?>
                             </small>
                         </div>
 

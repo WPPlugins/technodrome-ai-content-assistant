@@ -127,12 +127,12 @@ class TAICS_Profile_Manager {
             }
 
             $meta_key = self::PROFILE_META_PREFIX . $profile_number;
-            $result = update_user_meta($user_id, $meta_key, $json_data);
+            $result = update_user_meta($user_id, $meta_key, wp_slash($json_data));
 
             // v4.0.3 FIX: update_user_meta returns false if data is identical, not if save failed
             // Only treat actual database errors as failure (return 0 from wpdb queries)
             // Success = true (data changed), false (data identical - still saved), or meta_id (new metadata)
-            if (is_wp_error($result)) {
+            if (is_wp_error($result) || ($result === false && get_user_meta($user_id, $meta_key, true) !== $json_data)) {
                 return false;
             }
 
@@ -228,14 +228,14 @@ class TAICS_Profile_Manager {
                         // Ensure ai_image is an array with enabled, count, and style
                         $current_ai_image = is_array($value) ? $value : [];
                         $sanitized[$key] = array(
-                            'enabled' => isset($current_ai_image['enabled']) ? (bool)$current_ai_image['enabled'] : false,
+                            'enabled' => false, // Per-request opt-in only.
                             'count' => isset($current_ai_image['count']) ? intval($current_ai_image['count']) : 1,
                             'style' => isset($current_ai_image['style']) ? sanitize_text_field($current_ai_image['style']) : 'photo',
                             // v5.0.0: 'auto' keeps image generation on the article's own model
                             'model' => isset($current_ai_image['model']) ? sanitize_text_field($current_ai_image['model']) : 'auto',
                             'size' => isset($current_ai_image['size']) ? sanitize_text_field($current_ai_image['size']) : '1024x1024',
                             'quality' => isset($current_ai_image['quality']) ? sanitize_text_field($current_ai_image['quality']) : 'standard',
-                            'prompt' => isset($current_ai_image['prompt']) ? sanitize_textarea_field($current_ai_image['prompt']) : ''
+                            'prompt' => ''
                         );
                         break;
                     default:

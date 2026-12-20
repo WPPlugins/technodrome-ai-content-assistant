@@ -30,6 +30,10 @@
 
         init: function() {
 
+            if (this.initialized || !$('#taics-bulk-topics').length) return;
+            this.initialized = true;
+            this.batchSize = Number($('#taics-bulk-batch-size').val()) || 1;
+            this.delayBetweenBatches = Number($('#taics-bulk-delay').val()) * 1000;
             this.activeProfileId = window.TAICS_Profile_Buttons?.activeProfile || null;
 
             $(document).on('taics_profile_changed', (e, profileId) => {
@@ -65,15 +69,14 @@
          * Update topic counter as user types
          */
         updateTopicCounter: function() {
-            const text = $('#taics-bulk-topics').val().trim();
-            const topics = text ? text.split('\n').filter(line => line.trim() !== '') : [];
-            $('#taics-topic-count').text(topics.length);
+            $('#taics-topic-count').text(this.getTopics().length);
         },
 
         /**
          * Handle Start Bulk Generation
          */
-        handleStart: function() {
+        handleStart: async function() {
+            if (this.isProcessing || this.running || this.starting) return;
             const topics = this.getTopics();
 
             if (topics.length === 0) {
@@ -89,6 +92,23 @@
             }
 
             // Initialize queue
+            const publish = $('#taics-publish-toggle').attr('aria-checked') === 'true';
+            const model = $('#taics-ai-model').val(), provider = $('#taics-ai-provider').val();
+            if (!model || !provider) return window.TAICS_Notifications.show('Select an article model first.', 'error');
+            const summary = (publish ? 'Publish immediately' : 'Save as drafts') + ' · ' + topics.length +
+                ' unique topics · Profile ' + activeProfileId + ' · ' + model + ' · AI images OFF';
+            if (!window.confirm(summary + '\nStart bulk generation?')) return;
+            this.starting = true;
+            const saved = await window.TAICS_Profile_Buttons.flushSettings();
+            this.starting = false;
+            if (!saved || activeProfileId !== this.getActiveProfileId()) {
+                window.TAICS_Notifications.show('Check and save the active profile before starting.', 'error');
+                return;
+            }
+            this.settings = {publish, model, provider,
+                layout_template: window.TAICS_Profile_Buttons?.collectLayoutTemplateDataWithCanvas?.()};
+            this.locked = $('#taics-publish-toggle, #taics-generate-content-btn, #taics-ai-image-toggle, #taics-ai-model, #taics-ai-provider, .taics-profile-btn-wide').filter(':enabled').prop('disabled', true);
+            $('#taics-bulk-summary').text(summary);
             this.initializeQueue(topics, activeProfileId);
 
             // Update UI
@@ -108,16 +128,19 @@
             const text = $('#taics-bulk-topics').val().trim();
             if (!text) return [];
 
-            return text.split('\n')
-                .map(line => line.trim())
-                .filter(line => line !== '');
+            const unique = new Map();
+            text.split('\n').forEach(line => {
+                const title = line.trim().replace(/\s+/g, ' ');
+                if (title && !unique.has(title.toLowerCase())) unique.set(title.toLowerCase(), title);
+            });
+            return Array.from(unique.values());
         },
 
         /**
          * Get active profile ID from footer
          */
                 getActiveProfileId: function() {
-            return this.activeProfileId;
+            return window.TAICS_Profile_Buttons?.activeProfile || this.activeProfileId;
         },
 
         /**
@@ -126,6 +149,7 @@
         initializeQueue: function(topics, profileId) {
             this.queue = topics.map((topic, index) => ({
                 id: Date.now() + index,
+                requestId: window.TAICS_Generate_Button.requestId(),
                 topic: topic,
                 profileId: profileId,
                 status: 'pending', // pending, processing, completed, failed
@@ -151,49 +175,27 @@
         /**
          * Process next batch of articles
          */
-        processBatch: function() {
-            if (this.isPaused) {
-                return;
+        unlock: function() {
+            window.TAICS_AI_Image_Toggle?.resetOnProfileLoad();
+            this.locked?.prop('disabled', false);
+            window.TAICS_Publish_Toggle?.setPublishState(false);
+            this.toggleButtons('idle');
+        },
+
+        processBatch: async function() {
+            if (this.running || !this.isProcessing || this.isPaused) return;
+            clearTimeout(this.nextBatch);
+            this.currentBatch = this.queue.filter(item => item.status === 'pending').slice(0, this.batchSize);
+            if (!this.currentBatch.length) return this.handleCompletion();
+            this.running = true;
+            try {
+                await Promise.all(this.currentBatch.map(item => this.processItem(item)));
+            } finally {
+                this.running = false;
+                if (!this.isProcessing) this.unlock();
+                else if (!this.queue.some(item => item.status === 'pending')) this.handleCompletion();
+                else if (!this.isPaused) this.nextBatch = setTimeout(() => this.processBatch(), this.delayBetweenBatches);
             }
-
-            if (!this.isProcessing) {
-                return;
-            }
-
-            // Get next batch of pending items
-            const pendingItems = this.queue.filter(item => item.status === 'pending');
-
-            if (pendingItems.length === 0) {
-                // All done!
-                this.handleCompletion();
-                return;
-            }
-
-            // Take batch items
-            this.currentBatch = pendingItems.slice(0, this.batchSize);
-
-            // Process each item in parallel
-            const promises = this.currentBatch.map(item => this.processItem(item));
-
-            Promise.all(promises).then(() => {
-
-                // Update stats
-                this.stats.processing = 0;
-                this.updateStats();
-                this.renderQueue();
-
-                // Delay before next batch
-                if (this.delayBetweenBatches > 0) {
-                    setTimeout(() => {
-                        this.processBatch();
-                    }, this.delayBetweenBatches);
-                } else {
-                    this.processBatch();
-                }
-            }).catch(error => {
-                console.error('❌ Batch processing error:', error);
-                this.processBatch(); // Continue anyway
-            });
         },
 
         /**
@@ -214,30 +216,28 @@
                 $.ajax({
                     url: window.taicsData.ajax_url,
                     type: 'POST',
-                    dataType: 'json',
+                    dataType: 'json', timeout: 420000,
                     data: {
                         action: 'taics_generate_content',
                         nonce: window.taicsData.nonce,
                         topic: item.topic,
                         active_profile_id: item.profileId,
-                        publish: true,
-                        // v3.4.0: Include layout_template data
-                        layout_template: (window.TAICS_Profile_Buttons && typeof window.TAICS_Profile_Buttons.collectLayoutTemplateDataWithCanvas === 'function') 
-                            ? window.TAICS_Profile_Buttons.collectLayoutTemplateDataWithCanvas() 
-                            : { template_id: 1, photos: [], videos: [], advanced_template_canvas: [] }
+                        ...this.settings,
+                        request_id: item.requestId, bulk: '1', generate_ai_image: '0'
                     },
                     success: (response) => {
                         item.endTime = Date.now();
                         const duration = item.endTime - item.startTime;
 
-                        if (response.success) {
+                        if (response.success && response.data?.post_id) {
                             item.status = 'completed';
                             item.postId = response.data.post_id;
+                            item.postStatus = response.data.status || 'unknown';
                             this.stats.completed++;
                             this.stats.completionTimes.push(duration);
                         } else {
                             item.status = 'failed';
-                            item.error = response.data || 'Unknown error';
+                        item.error = response.data?.message || (typeof response.data === 'string' ? response.data : 'No article ID returned');
                             this.stats.failed++;
                             console.error('❌ Failed:', item.topic, item.error);
                         }
@@ -250,7 +250,7 @@
                     error: (xhr, status, error) => {
                         item.endTime = Date.now();
                         item.status = 'failed';
-                        item.error = error || 'AJAX request failed';
+                        item.error = 'Unconfirmed request. Check History before retrying.';
                         this.stats.failed++;
                         this.stats.processing--;
                         console.error('❌ AJAX Error:', item.topic, error);
@@ -267,7 +267,8 @@
          */
         handleCompletion: function() {
             this.isProcessing = false;
-            this.toggleButtons('idle');
+            this.unlock();
+            $(document).trigger('taics_content_generated');
 
             const duration = Date.now() - this.stats.startTime;
             const minutes = Math.floor(duration / 60000);
@@ -283,6 +284,8 @@
          * Handle Pause
          */
         handlePause: function() {
+            if (!this.isProcessing) return;
+            clearTimeout(this.nextBatch);
             this.isPaused = true;
             this.toggleButtons('paused');
             window.TAICS_Notifications.show('Queue paused', 'info');
@@ -292,6 +295,7 @@
          * Handle Resume
          */
         handleResume: function() {
+            if (!this.isProcessing || !this.isPaused) return;
             this.isPaused = false;
             this.toggleButtons('processing');
             window.TAICS_Notifications.show('Queue resumed', 'info');
@@ -316,7 +320,9 @@
                 }
             });
 
-            this.toggleButtons('idle');
+            clearTimeout(this.nextBatch);
+            if (!this.running) this.unlock();
+            else this.toggleButtons('finishing');
             this.renderQueue();
             this.updateStats();
             window.TAICS_Notifications.show('Bulk generation cancelled', 'warning');
@@ -326,7 +332,7 @@
          * Handle Clear
          */
         handleClear: function() {
-            if (this.isProcessing) {
+            if (this.isProcessing || this.running) {
                 window.TAICS_Notifications.show('Cannot clear while processing', 'error');
                 return;
             }
@@ -410,7 +416,8 @@
                         <div class="taics-queue-item-number">${index + 1}</div>
                         <div class="taics-queue-item-content">
                             <div class="taics-queue-item-topic">${this.escapeHtml(item.topic)}</div>
-                            ${item.error ? `<div class="taics-queue-item-error">${this.escapeHtml(item.error)}</div>` : ''}
+                            ${item.postId ? '<small>#' + Number(item.postId) + ' · ' + this.escapeHtml(item.postStatus) + '</small>' : ''}
+                                                        ${item.error ? `<div class="taics-queue-item-error">${this.escapeHtml(item.error)}</div>` : ''}
                         </div>
                         <div class="taics-queue-item-status">
                             <span class="taics-status-icon">${statusIcon}</span>

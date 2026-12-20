@@ -33,21 +33,9 @@ $taics_args = array(
     'post_type' => array('post', 'page'),
     'posts_per_page' => $taics_posts_per_page,
     'post_status' => array('publish', 'draft', 'pending', 'private'),
-    'orderby' => 'date',
-    'order' => 'DESC',
+    'orderby' => ['date' => 'DESC', 'ID' => 'DESC'],
     'author' => $taics_user_id,
-    'meta_query' => array(
-        'relation' => 'OR',
-        array(
-            'key' => 'taics_generated',
-            'value' => '1',
-            'compare' => '='
-        ),
-        array(
-            'key' => 'taics_generated',
-            'compare' => 'NOT EXISTS'
-        )
-    )
+    'ignore_sticky_posts' => true,
 );
 
 $taics_history_query = new WP_Query($taics_args);
@@ -86,8 +74,10 @@ if ($taics_history_query->have_posts()) {
         }
 
         // Check if AI generated
-        $taics_is_ai_generated = get_post_meta($taics_post_id, 'taics_generated', true) === '1';
-        $taics_ai_provider = get_post_meta($taics_post_id, 'taics_ai_provider', true) ?: 'Manual';
+        $taics_is_ai_generated = get_post_meta($taics_post_id, '_taics_generated', true) === '1'
+            || get_post_meta($taics_post_id, 'taics_generated', true) === '1';
+        $taics_ai_provider = get_post_meta($taics_post_id, '_taics_provider', true)
+            ?: get_post_meta($taics_post_id, 'taics_ai_provider', true) ?: 'Manual';
 
         $taics_history_items[] = array(
             'id' => $taics_post_id,
@@ -112,20 +102,7 @@ if ($taics_history_query->have_posts()) {
 }
 
 // Localize data for JS and AJAX - Only for load more functionality
-if (is_admin() && wp_script_is('taics-dashboard-js', 'enqueued')) {
-    wp_localize_script('taics-dashboard-js', 'taics_history', array(
-        'ajax_url' => admin_url('admin-ajax.php'),
-        'nonce' => wp_create_nonce('taics_history_nonce'),
-        'user_plan' => $taics_user_plan,
-        'user_id' => $taics_user_id,
-        'posts_per_page' => $taics_posts_per_page,
-        'total_posts' => $taics_total_count,
-        'messages' => array(
-            'loading' => __('Loading...', 'technodrome-ai-content-assistant'),
-            'no_more' => __('No more articles to load.', 'technodrome-ai-content-assistant')
-        )
-    ));
-}
+
 ?>
 
 <!-- History Tab -->
@@ -232,16 +209,11 @@ if (is_admin() && wp_script_is('taics-dashboard-js', 'enqueued')) {
             </div>
         <?php endif; ?>
 
-    <?php if ($taics_total_count > $taics_posts_per_page): ?>
-    <div class="taics-history-footer">
-        <button type="button" 
-                class="taics-btn taics-btn-secondary taics-load-more"
-                data-offset="<?php echo esc_attr($taics_posts_per_page); ?>"
-                data-total="<?php echo esc_attr($taics_total_count); ?>">
-            ⬇️
-            <?php esc_html_e('Load More Articles', 'technodrome-ai-content-assistant'); ?>
-            <span class="taics-load-count">(<?php echo esc_html($taics_total_count - $taics_posts_per_page); ?> remaining)</span>
-        </button>
-    </div>
-    <?php endif; ?>
+</div>
+<div class="taics-history-footer">
+    <button type="button" class="taics-btn taics-btn-secondary taics-load-more"
+        data-offset="<?php echo esc_attr(count($taics_history_items)); ?>"
+        <?php if ($taics_total_count <= $taics_posts_per_page) echo 'hidden'; ?>>
+        <?php esc_html_e('Load More Articles', 'technodrome-ai-content-assistant'); ?>
+    </button>
 </div>

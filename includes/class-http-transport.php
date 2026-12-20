@@ -61,11 +61,11 @@ class TAICS_HTTP_Transport {
         $data = json_decode($body, true);
 
         if ($status < 200 || $status >= 300) {
-            $message = isset($data['error']['message']) ? $data['error']['message'] : wp_remote_retrieve_response_message($response);
+            $message = isset($data['error']['message']) ? $data['error']['message'] : ($data['message'] ?? wp_remote_retrieve_response_message($response));
             if (empty($message)) {
                 $message = 'HTTP ' . $status;
             }
-            throw new Exception($provider_name . ' API error: ' . esc_html($message));
+            throw new Exception($provider_name . ' API error (HTTP ' . $status . '): ' . wp_strip_all_tags((string) $message), $status);
         }
 
         if (!is_array($data)) {
@@ -80,7 +80,7 @@ class TAICS_HTTP_Transport {
             return false;
         }
         $message = strtolower($response->get_error_message());
-        foreach (array('could not resolve', 'timed out', 'timeout', 'failed to connect', 'ssl', 'connection') as $needle) {
+        foreach (array('could not resolve', 'failed to connect') as $needle) {
             if (strpos($message, $needle) !== false) {
                 return true;
             }

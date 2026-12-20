@@ -3,131 +3,50 @@
 
     const TAICS_History_LoadMore = {
 
-        initialized: false,
-
         init: function() {
-            this.bindEvents();
-            this.bindCustomEvents();
-            this.bindTabSwitching();
-        },
-
-        bindEvents: function() {
-            $('#tab-history').on('click', '.taics-load-more', this.handleLoadMore.bind(this));
-            
-            // Bind delete buttons immediately on init
+            if (this.bound) return;
+            this.bound = true;
             this.bindDeleteButtons();
-        },
-
-        bindCustomEvents: function() {
-            $(document).on('taics_content_generated', () => {
-                this.refreshHistoryList();
+            $(document).on('taics_tab_switched.taicsHistory', (_, tabId) => {
+                if (tabId === 'tab-history') this.refreshHistoryList();
+            }).on('taics_content_generated.taicsHistory', () => {
+                if ($('#tab-history').hasClass('active')) this.refreshHistoryList();
+            });
+            $('#tab-history').on('click.taicsHistory', '.taics-load-more', e => {
+                if (!this.loading) this.refreshHistoryList(Number($(e.currentTarget).data('offset')) || 0);
             });
         },
-        
-        // Auto-refresh when History tab is opened
-        bindTabSwitching: function() {
-            $(document).on('taics_tab_switched', (e, tabId) => {
-                if (tabId === 'tab-history' && !this.initialized) {
-                    this.refreshHistoryList();
-                    this.initialized = true;
+
+        refreshHistoryList: function(offset = 0) {
+            const list = $('.taics-history-list');
+            const button = $('.taics-load-more');
+            this.loading?.abort();
+            button.prop('disabled', true).text('Loading…');
+            this.loading = $.post(window.taicsData.ajax_url, {
+                action: 'taics_load_more_history', nonce: window.taicsData.nonce, offset
+            }).done(response => {
+                if (!response.success || !response.data?.items) {
+                    window.TAICS_Notifications.show('Could not load history.', 'error');
+                    return;
                 }
+                const {items, next_offset, has_more, total} = response.data;
+                if (!offset) list.empty();
+                const ids = new Set(list.find('[data-post-id].taics-history-item').map((_, el) => el.dataset.postId).get());
+                items.forEach(item => {
+                    if (!ids.has(String(item.id))) list.append(this.generateHistoryItemHTML(item));
+                    ids.add(String(item.id));
+                });
+                if (!total) list.text('No content found.');
+                button.data('offset', next_offset).prop('hidden', !has_more).toggle(has_more);
+                $('.taics-history-subtitle').text('Recent articles (showing ' + ids.size + ' of ' + total + ' total)');
+                this.bindDeleteButtons();
+            }).fail((xhr, status) => {
+                if (status !== 'abort') window.TAICS_Notifications.show('Could not load history.', 'error');
+            }).always(() => {
+                this.loading = null;
+                button.prop('disabled', false).text('Load More Articles');
             });
         },
-
-        handleLoadMore: function(e) {
-            e.preventDefault();
-            const $btn = $(e.currentTarget);
-
-            let offset = parseInt($btn.data('offset'), 10) || 0;
-            const total = parseInt($btn.data('total'), 10) || 0;
-
-            $btn.prop('disabled', true).text('Loading...');
-
-            $.ajax({
-                url: taics_history.ajax_url,
-                method: 'POST',
-                data: {
-                    action: 'taics_load_more_history',
-                    nonce: taics_history.nonce,
-                    offset: offset
-                },
-                success: (response) => {
-                    if (response.success && response.data.items.length > 0) {
-                        this.appendHistoryItems(response.data.items);
-                        offset += response.data.items.length;
-                        $btn.data('offset', offset);
-
-                        if (offset >= total) {
-                            $btn.remove();
-                        } else {
-                            $btn.prop('disabled', false).text('Load More Articles');
-                        }
-                    } else if(!response.success) {
-                        if (window.TAICS_Notifications) {
-                            window.TAICS_Notifications.showNotification('Error loading more articles: ' + response.data, 'error');
-                        }
-                        $btn.prop('disabled', false).text('Load More Articles');
-                    } else {
-                        if (window.TAICS_Notifications) {
-                            window.TAICS_Notifications.showNotification('No more articles to load.', 'info');
-                        }
-                        $btn.remove();
-                    }
-                },
-                error: () => {
-                    if (window.TAICS_Notifications) {
-                        window.TAICS_Notifications.showNotification('AJAX Error: Could not load articles.', 'error');
-                    }
-                    $btn.prop('disabled', false).text('Load More Articles');
-                }
-            });
-        },
-
-        appendHistoryItems: function(items) {
-            const $list = $('.taics-history-list');
-            items.forEach(item => {
-                const html = this.generateHistoryItemHTML(item);
-                $list.append(html);
-            });
-            this.bindDeleteButtons();
-        },
-
-        refreshHistoryList: function() {
-            const $list = $('.taics-history-list');
-            const $loadMoreBtn = $('.taics-load-more');
-
-            $list.html('<p style="text-align:center; padding:20px;">Loading history...</p>');
-
-            if ($loadMoreBtn.length) {
-                $loadMoreBtn.data('offset', 0).prop('disabled', false).text('Load More Articles');
-            }
-
-            $.ajax({
-                url: taics_history.ajax_url,
-                method: 'POST',
-                data: {
-                    action: 'taics_load_more_history',
-                    nonce: taics_history.nonce,
-                    offset: 0
-                },
-                success: (response) => {
-                    $list.empty();
-                    if (response.success && response.data && response.data.items.length > 0) {
-                        this.appendHistoryItems(response.data.items);
-                        const total = parseInt(taics_history.posts_per_page || 10, 10);
-                        if (response.data.total <= total) {
-                            $('.taics-load-more').remove();
-                        }
-                    } else {
-                        $list.html('<div class="taics-empty-history"><div class="taics-empty-icon">📄</div><h3>No content found</h3><p>Start by creating your first AI-generated content!</p></div>');
-                    }
-                },
-                error: () => {
-                    $list.html('<p style="text-align:center; padding:20px; color: red;">Error loading history.</p>');
-                }
-            });
-        },
-
         bindDeleteButtons: function() {
             const self = this;
             $('.taics-btn-delete').off('click').on('click', function(e) {
@@ -145,27 +64,16 @@
                 $button.prop('disabled', true).css('opacity', '0.5');
 
                 $.ajax({
-                    url: taics_history.ajax_url,
+                    url: window.taicsData.ajax_url,
                     method: 'POST',
                     data: {
                         action: 'taics_delete_post',
-                        nonce: taics_history.nonce,
+                        nonce: window.taicsData.nonce,
                         post_id: postId
                     },
                     success: function(response) {
                         if (response.success) {
-                            $historyItem.fadeOut(400, function() {
-                                $(this).remove();
-                                if ($('.taics-history-item').length === 0) {
-                                    $('.taics-history-list').html(
-                                        '<div class="taics-empty-history">' +
-                                        '<div class="taics-empty-icon">📄</div>' +
-                                        '<h3>No content found</h3>' +
-                                        '<p>All articles have been deleted.</p>' +
-                                        '</div>'
-                                    );
-                                }
-                            });
+                    self.refreshHistoryList();
                             
                             if (window.TAICS_Notifications) {
                                 window.TAICS_Notifications.showNotification('Article moved to trash!', 'success', 3000);
@@ -193,7 +101,7 @@
             <div class="taics-history-item" data-post-id="${item.id}">
                 <div class="taics-item-main">
                     <div class="taics-item-header">
-                        <h3 class="taics-item-title">${item.title} ${aiBadge}</h3>
+                        <h3 class="taics-item-title">${item.title} ${aiBadge} ${item.ai_provider || ''}</h3>
                         <div class="taics-item-status">
                             <span class="taics-status-badge taics-status-${item.status}">${item.status.toUpperCase()}</span>
                         </div>

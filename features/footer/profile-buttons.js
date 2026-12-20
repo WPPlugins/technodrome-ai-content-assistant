@@ -59,12 +59,12 @@
             $('#taics-generation-mode').on('change.autosave', () => this.autoSaveField('generation_mode'));
             $('#taics-default-tone').on('change.autosave', () => this.autoSaveField('default_tone'));
             $('input[name="layout_template"]').on('change.autosave', () => this.autoSaveField('layout_template.template_id'));
-            $('#taics-ai-image-toggle').on('change.autosave', () => this.autoSaveField('ai_image.enabled'));
+
 
             // Event listeners za photos, videos i druge elemente (od drugih komponenti)
             $(document).on('taics_photo_added.autosave taics_photo_removed.autosave taics_photo_link_changed.autosave', () => this.autoSaveField('layout_template.photos'));
             $(document).on('taics_video_added.autosave taics_video_removed.autosave taics_video_changed.autosave', () => this.autoSaveField('layout_template.videos'));
-            $(document).on('taics_ai_image_toggled.autosave', () => this.autoSaveField('ai_image.enabled'));
+            $(document).on('taics_ai_image_toggled.autosave', () => this.autoSaveField('ai_image.style'));
             $(document).on('taics_headings_changed.autosave', () => this.autoSaveField('content_rules.headings'));
 
             // v3.4.0: Content Rules fields - Structure Name with 3s debounce
@@ -148,6 +148,7 @@
                             }
                         }
                         this.updateProfileButtonsStatus();
+                        this.updateProfileStatus();
 
                         if (this.isFirstProfileLoad) {
                             this.loadCompleteProfileData(this.activeProfile);
@@ -201,7 +202,7 @@
             });
         },
 
-        handleProfileClick: function(e) {
+        handleProfileClick: async function(e) {
             e.preventDefault();
             const $button = $(e.currentTarget);
             const profileNumber = parseInt($button.data('profile'));
@@ -213,6 +214,10 @@
             }
             
             if (profileNumber === this.activeProfile) {
+                return;
+            }
+            if (!await this.flushSettings()) {
+                this.showNotification('Profile not saved. Check the settings before switching.', 'error');
                 return;
             }
             this.switchProfile(profileNumber);
@@ -372,7 +377,7 @@
             }
 
             // AUTOSAVE REVOLUCIJA: Load AI Image settings from profile
-            if (profileData.ai_image && window.TAICS_AI_Image_Toggle && typeof window.TAICS_AI_Image_Toggle.loadFromProfile === 'function') {
+            if (window.TAICS_AI_Image_Toggle && typeof window.TAICS_AI_Image_Toggle.loadFromProfile === 'function') {
                 window.TAICS_AI_Image_Toggle.loadFromProfile(profileData);
             }
 
@@ -837,14 +842,15 @@
             clearTimeout(this.autoSaveTimeout);
 
             this.autoSaveTimeout = setTimeout(() => {
+                this.autoSaveTimeout = null;
                 this.performAutoSave();
             }, 500); // 500ms delay (brzo, ali bezbedno)
         },
 
         performAutoSave: function() {
             if (this.autoSaveInProgress) {
-                (window.taicsDebugLog || function(){} )('TAICS: AutoSave already in progress, skipping...');
-                return;
+                this.saveQueued = true;
+                return this.saveRequest;
             }
 
             this.autoSaveInProgress = true;
@@ -866,7 +872,9 @@
             (window.taicsDebugLog || function(){} )('TAICS AutoSave - Profile number:', this.activeProfile);
             (window.taicsDebugLog || function(){} )('TAICS AutoSave - Field changed:', changedField);
 
-            $.ajax({
+            const profileNumber = this.activeProfile;
+            this.saveRequest = $.ajax({
+                timeout: 30000,
                 url: this.getAjaxUrl(),
                 method: 'POST',
                 dataType: 'json',
@@ -874,7 +882,7 @@
                 processData: false,
                 contentType: false,
                 success: (response) => {
-                    this.autoSaveInProgress = false;
+                    this.saveFailed = !response.success;
                     if (response.success) {
                         // Prikaži specifičnu toast notifikaciju
                         // v3.4.0: Show template number in notification
@@ -891,8 +899,9 @@
 
                         // v4.0.4 KRITIČNO FIX: Ažuriraj lokalni cache sa deep copy profila
                         // Bez ovoga, lokalni cache može biti kontaminiran jer dijeli iste reference
-                        this.profiles[this.activeProfile] = this.deepCopyProfile(profileData);
+                        this.profiles[profileNumber] = this.deepCopyProfile(profileData);
                         this.updateProfileButtonsStatus();
+                        this.updateProfileStatus();
                     } else {
                         console.warn('TAICS: AutoSave failed:', response.data);
                         const message = response.data?.message || 'AutoSave failed';
@@ -905,12 +914,40 @@
                     }
                 },
                 error: (xhr, status, error) => {
-                    this.autoSaveInProgress = false;
+                this.saveFailed = true;
                     console.error('TAICS: AutoSave AJAX error:', error);
                     console.error('Response status:', xhr.status, 'Response text:', xhr.responseText);
                     this.showNotification('AutoSave failed - Server error. Check console for details.', 'error');
                 }
+            }).always(() => {
+                this.autoSaveInProgress = false;
+                this.saveRequest = null;
+                if (this.saveQueued) {
+                    this.saveQueued = false;
+                    this.performAutoSave();
+                }
             });
+            return this.saveRequest;
+        },
+
+        flushSettings: async function() {
+            if (this.isFirstProfileLoad || this.isProfileSwitching) return false;
+            while (this.autoSaveTimeout || this.saveRequest) {
+                if (this.autoSaveTimeout) {
+                    clearTimeout(this.autoSaveTimeout);
+                    this.autoSaveTimeout = null;
+                    this.performAutoSave();
+                }
+                const request = this.saveRequest;
+                if (request) {
+                    try {
+                        await request;
+                    } catch (_) {
+                        return false;
+                    }
+                }
+            }
+            return !this.saveFailed;
         },
 
         getFieldDisplayName: function(fieldPath) {
